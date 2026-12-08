@@ -50,7 +50,7 @@ player = await Kasamila.create(createOptions).catch(async error => {
   throw error;
 });
 const mouth = player.getMouthConfiguration();
-if (!(mouth.parameters?.teeth_scale > 0)) {
+if (bootstrap.pipeline === 'v7' && !(mouth.parameters?.teeth_scale > 0)) {
   await player.destroy();
   throw new Error('Kasamila teeth are disabled by mouth calibration');
 }
@@ -75,7 +75,7 @@ document.querySelector('#play').addEventListener('click', async () => {
 
 document.querySelector('#stop').addEventListener('click', () => {
   player.stop();
-  show('声音已停止；IDLE 模板视频继续按当前时间轴循环播放。');
+  show('声音已停止。');
 });
 
 if (bootstrap.pipeline === 'v8') {
@@ -84,6 +84,16 @@ if (bootstrap.pipeline === 'v8') {
     const button = document.createElement('button'); button.dataset.profile = style;
     button.textContent = `${style} · ${actor}`; profiles.append(button);
   }
+  const label = document.createElement('label');
+  label.textContent = '情绪 ';
+  const select = document.createElement('select');
+  for (const emotion of bootstrap.emotions) select.add(new Option(emotion, emotion));
+  select.value = mouth.emotion;
+  select.addEventListener('change', async () => {
+    try { show(await player.setEmotion(select.value)); }
+    catch (error) { select.value = player.getMouthConfiguration().emotion; show({error: error.message}); }
+  });
+  label.append(select); profiles.after(label);
 }
 
 document.querySelector('#profiles').addEventListener('click', async event => {

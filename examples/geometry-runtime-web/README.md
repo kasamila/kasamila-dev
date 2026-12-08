@@ -1,4 +1,27 @@
-# Kasamila Web SDK 2.1.0 几何模型第三方接入样例
+# Kasamila V8 几何数字人接入样例
+
+这个样例默认请求 V8 会话。Node.js 后端保存 API Key，浏览器使用短期令牌加载官方 SDK 和开发者托管的加密资源。选择已登记的公共或本工作区私有 V8 模板。
+
+## 运行 V8
+
+1. 后端携带 API Key 向平台请求 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}`。校验响应头 `X-Content-SHA256` 对应的 ZIP 摘要。将其中的 JSON 清单和 `objects/` 原样部署到自己的 HTTPS 静态目录，并允许 SDK 源跨域读取。
+2. 在仓库根目录设置下列环境变量。验收环境需提供已登记的 V8 角色及 SDK 3.0.0。将 `KASAMILA_API_BASE` 指向该环境，给应用访问源授权。
+
+```powershell
+$env:KASAMILA_API_BASE='https://your-acceptance-api.example'
+$env:KASAMILA_AVATAR_ID='100000000041'
+$env:KASAMILA_TEMPLATE_CODE='001'
+$env:KASAMILA_SDK_VERSION='3.0.0'
+$env:KASAMILA_RESOURCE_BASE_URL='https://your-static-host.example/avatars/041/'
+$env:APP_ORIGIN='http://127.0.0.1:8788'
+node examples/geometry-runtime-web/server.mjs
+```
+
+3. 从服务端环境提供 `KASAMILA_API_KEY` 后启动样例。打开 `APP_ORIGIN`，选择录音并播放。C、M、J 分别选择 Claire、Mark、James。情绪菜单包含 Neutral 和 Anger 等 11 项。透明输出使用已发布的抠像资源，设置 `KASAMILA_OUTPUT_MODE=transparent`。
+
+## V7 兼容配置
+
+以下配置用于已发布的 SDK 2.1.0。在此模式设置 `KASAMILA_RUNTIME_PIPELINE=v7` 和 `KASAMILA_SDK_VERSION=2.1.0`。
 
 站内源文件：[服务端 server.mjs](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/server.mjs) · [浏览器 app.js](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/public/app.js) · [页面 index.html](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/public/index.html) · [原背景描述符](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/config/kasamila-media.original.example.json) · [透明背景描述符](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/config/kasamila-media.transparent.example.json)。
 

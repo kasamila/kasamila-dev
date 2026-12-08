@@ -1,4 +1,4 @@
-import { v8SessionOptions } from '../shared/v8-contract.mjs';
+import { emotions, v8SessionOptions } from '../shared/v8-contract.mjs';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
@@ -120,6 +120,7 @@ createServer(async (request, response) => {
         buildMode: runtime.build_mode,
         pipeline: runtimePipeline,
         v8Controls: runtimePipeline === 'v8' ? v8Controls : null,
+        emotions: runtimePipeline === 'v8' ? emotions : [],
         resourceBaseUrl: resourceBaseUrl || null,
         mediaDelivery: runtime.media_delivery,
         outputMode: runtime.output_mode,
