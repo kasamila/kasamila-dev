@@ -41,7 +41,7 @@ const createOptions = {
 };
 if (bootstrap.pipeline === 'v8') Object.assign(createOptions, bootstrap.v8Controls);
 if (bootstrap.resourceBaseUrl) createOptions.resourceBaseUrl = bootstrap.resourceBaseUrl;
-if (bootstrap.mediaDelivery === 'hls') {
+if (bootstrap.templateMedia && bootstrap.mediaDelivery === 'hls') {
   createOptions.templateMedia = bootstrap.templateMedia;
 }
 

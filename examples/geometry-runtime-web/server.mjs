@@ -109,8 +109,8 @@ createServer(async (request, response) => {
     // authorize the requested avatar and apply rate limits before minting a token.
     try {
       // Validate local configuration BEFORE opening a billed Runtime session.
-      const media = templateMedia();
-      if (!media) {
+      const media = runtimePipeline === 'v7' ? templateMedia() : null;
+      if (runtimePipeline === 'v7' && !media) {
         throw new Error('Geometry Runtime requires KASAMILA_MEDIA_DESCRIPTOR');
       }
       const runtime = await createRuntimeSession();
