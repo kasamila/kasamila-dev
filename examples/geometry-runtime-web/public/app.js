@@ -39,6 +39,8 @@ const createOptions = {
   element: component,
   sessionToken: bootstrap.sessionToken,
 };
+if (bootstrap.pipeline === 'v8') Object.assign(createOptions, bootstrap.v8Controls);
+if (bootstrap.resourceBaseUrl) createOptions.resourceBaseUrl = bootstrap.resourceBaseUrl;
 if (bootstrap.mediaDelivery === 'hls') {
   createOptions.templateMedia = bootstrap.templateMedia;
 }
@@ -76,11 +78,22 @@ document.querySelector('#stop').addEventListener('click', () => {
   show('声音已停止；IDLE 模板视频继续按当前时间轴循环播放。');
 });
 
+if (bootstrap.pipeline === 'v8') {
+  const profiles = document.querySelector('#profiles'); profiles.replaceChildren();
+  for (const [style, actor] of Object.entries({ C: 'Claire', M: 'Mark', J: 'James' })) {
+    const button = document.createElement('button'); button.dataset.profile = style;
+    button.textContent = `${style} · ${actor}`; profiles.append(button);
+  }
+}
+
 document.querySelector('#profiles').addEventListener('click', async event => {
   const profile = event.target.dataset.profile;
   if (!profile) return;
   try {
-    await player.setProfile(profile);
+    if (bootstrap.pipeline === 'v8') {
+      if (typeof player.setStyle !== 'function') throw new Error('Loaded SDK does not expose native V8 styles');
+      await player.setStyle(profile);
+    } else await player.setProfile(profile);
     show(player.getMouthConfiguration());
   } catch (error) {
     show({ error: error.message });

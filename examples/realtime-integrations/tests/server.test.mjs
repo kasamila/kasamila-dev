@@ -12,9 +12,13 @@ test("local TEN relay authorizes Kasamila, protects secrets and ends lease on di
   const api = createServer(async (req, res) => {
     let text = ""; for await (const chunk of req) text += chunk;
     if (req.url.endsWith("/sessions/end")) {ended++; res.end("{}"); return;}
+    if (req.url.endsWith("/releases")) {
+      res.end(JSON.stringify({data:{stable:"3.0.0",releases:{"3.0.0":{status:"supported",protocol:"kasamila-runtime-v1",
+        geometry_contract:"kasamila-native-v8",capabilities:["geometry-v8","protected-runtime-v1","license-grant-v1"]}}}})); return;
+    }
     requested = JSON.parse(text);
     res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify({data: {client_token: "test-runtime-token", sdk: {version: "2.1.0"}}}));
+    res.end(JSON.stringify({data: {client_token: "test-runtime-token", sdk: {version: "3.0.0"}}}));
   });
   await new Promise(resolve => api.listen(0, "127.0.0.1", resolve));
   const upstream = new WebSocketServer({host: "127.0.0.1", port: 0});
@@ -52,7 +56,8 @@ test("local TEN relay authorizes Kasamila, protects secrets and ends lease on di
     const response = await fetch(origin + "/api/runtime-token", {method: "POST", headers: {Origin: origin}});
     const bootstrap = await response.json();
     assert.equal(response.status, 200);
-    assert.equal(requested.client.sdk_version, "2.1.0");
+    assert.equal(requested.client.sdk_version, "3.0.0");
+    assert.deepEqual(requested.v8_controls, {style:"C",emotion:"Neutral",strength:1});
     assert.deepEqual(requested.input_modes, ["pcm_stream", "rtc"]);
     browser = new WebSocket(origin.replace("http", "ws") + "/api/provider?channel=" + bootstrap.channel, {headers: {Origin: origin}});
     const received = [];
