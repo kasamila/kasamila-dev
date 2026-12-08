@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import time
+import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -20,6 +21,8 @@ from host.runtime import sessions, finish_runtime
 
 load_dotenv()
 ROOT = Path(__file__).parent
+sys.path.insert(0, str(ROOT.resolve().parent / "shared"))
+from v8_contract import v8_session_options
 ORIGIN = os.getenv("DEMO_ORIGIN", "http://127.0.0.1:8877")
 API = os.getenv("KASAMILA_API_BASE", "https://www.kasamila.com").rstrip("/")
 TOKEN_FILE = Path(os.getenv("PLATFORM_TOKEN_FILE", "platform-token.json"))
@@ -63,8 +66,7 @@ async def new_runtime():
         response = await client.post(API + "/api/v1/runtime/sessions", headers={"Authorization": "Bearer " + os.environ["KASAMILA_API_KEY"]},
             json={"avatar_id": os.environ["KASAMILA_AVATAR_ID"], "template_code": os.getenv("KASAMILA_TEMPLATE_CODE", "001"),
                   "origin": ORIGIN, "input_modes": ["pcm_stream"], "max_duration_seconds": 600,
-                  "client": {"sdk_version": "2.1.0", "protocol": "kasamila-runtime-v1", "geometry_contract": "kasamila-geometry-track-v2",
-                    "update_policy": "pinned", "required_capabilities": ["geometry-v7", "hls", "protected-runtime-v1", "license-grant-v1"]}})
+                  **await v8_session_options(client, API)})
         response.raise_for_status()
         runtime = response.json()["data"]
     sessions[runtime["session_id"]] = runtime["client_token"]
