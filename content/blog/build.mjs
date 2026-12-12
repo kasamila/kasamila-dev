@@ -24,7 +24,7 @@ for (const [locale, t] of Object.entries(languages)) for (let i = 0; i < 2; i++)
     Object.keys(languages).map(lang => `[${lang}](https://www.kasamila.com/portal/blog/${slug}?lang=${lang})`).join(' | ') + '\n';
   const source = `---\ntitle: ${JSON.stringify(t.titles[i])}\nsummary: ${JSON.stringify(t.summaries[i])}\nlang: ${locale}\nslug: ${slug}\n---\n\n${body}`;
   const path = resolve(root, slug, locale + '.md');
-  if (process.argv.includes('--check')) assert.equal(await readFile(path, 'utf8'), source, 'Editorial source differs: ' + path);
+  if (process.argv.includes('--check')) assert.equal((await readFile(path, 'utf8')).replace(/\r\n/g, '\n'), source, 'Editorial source differs: ' + path);
   else {await mkdir(dirname(path), {recursive: true}); await writeFile(path, source);}
   documents.push({kind: 'blog', slug, locale, title: t.titles[i], summary: t.summaries[i], body_markdown: body, expected_revision: 0});
 }
