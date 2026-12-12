@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: node --test examples/audio-bridge/bridge.test.mjs
+      - run: node --test examples/audio-bridge/bridge.test.mjs examples/shared/*.test.mjs
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: examples/realtime-integrations
       - run: npm test

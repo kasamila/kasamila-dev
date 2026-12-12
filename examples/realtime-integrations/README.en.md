@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# Thirteen voice integrations and a livestream host · Kasamila SDK 2.1.0
+# Thirteen voice integrations and a livestream host · Kasamila SDK 3.0.0
 
 New [Grok / ElevenLabs / Vapi / Deepgram / Hume / Dify adapters](voice-platforms/README.en.md), plus a reusable [OBS / Streamlabs host](obs-streamlabs/README.en.md). Video-call UI: `/public/video-call.html`; host controller: `/public/studio.html`. Additional PROVIDER values: `grok|elevenlabs|vapi|deepgram|hume|dify`; backend setup is in `.env.example`.
 
@@ -8,7 +8,7 @@ This suite contains a local microphone-to-provider-to-avatar starter for OpenAI,
 
 ## Start the local PCM demo
 
-Requires Node.js 22+, Chrome/Edge or a browser with AudioWorklet, a Kasamila geometry template, its **matching** caller-hosted HLS descriptor, a Kasamila API Key and the selected provider credentials.
+Requires Node.js 22+, Chrome/Edge or a browser with AudioWorklet, a published V8 role, its matching encrypted distribution hosted on your HTTPS server, a Kasamila API Key and the selected provider credentials.
 
 ```bash
 cd examples/realtime-integrations
@@ -35,9 +35,9 @@ The user microphone goes only to the speech provider. Only the **assistant's out
 
 ## Kasamila contract and lifecycle
 
-The example backend creates `POST /api/v1/runtime/sessions` with SDK 2.1.0 pinned, `pcm_stream` and `rtc` input modes, the real browser Origin and protection capabilities. It forwards the returned `sdk` and `client_token` without rewriting them. The browser loads the official Bootstrap and supplies `templateMedia`; authorization/decryption is automatic. No customer backend needs Kasamila's encryption key.
+Use an environment with a published V8 role. Set KASAMILA_SDK_VERSION=3.0.0 and extract the encrypted distribution to your HTTPS server. Set KASAMILA_RESOURCE_BASE_URL to that directory including the trailing slash. The backend checks the release registry before requesting a session with pcm_stream, rtc and the browser Origin. The player receives the SDK descriptor, a short-lived session token and the resource URL. The defaults are Claire and Neutral. Keep the API key on the backend.
 
-Existing geometry models, original/packed-matte HLS and media hosting remain unchanged. Use `KASAMILA_OUTPUT_MODE=transparent` with the matching packed-matte descriptor for transparent avatars.
+For transparent playback, select a role with a verified source matte and set KASAMILA_OUTPUT_MODE=transparent.
 
 `stop()` stops sound but does not stop Runtime billing. End/disconnect must call `destroy()` or the authorized session-end API. The sample releases on errors/disconnect/pagehide and limits each local session to ten minutes. If an entire browser/server process crashes, the normal lease expiry still applies; never promise immediate zero billing without a confirmed end request.
 
@@ -47,7 +47,7 @@ The starter binds **only to loopback**. It is not a public gateway. Add your own
 
 The audio sink paces PCM bursts; the browser limits pending provider audio to five seconds and terminates on overflow rather than retaining minutes of queued speech. Interruptions invalidate queued turns and abort the old PCM reader before stopping the audio worklet. Do not open a new PCM reader per chunk. A model that generates very large audio chunks may require upstream chunk splitting.
 
-CSP must allow Kasamila's SDK/API and your HLS host, WebSocket relay, blob Workers/WASM and microphone AudioWorklet. Autoplay/microphone still require user permission/gesture. Framework audio track playout should have exactly one owner.
+CSP must allow Kasamila's SDK/API and your encrypted resource host, WebSocket relay, blob Workers/WASM and microphone AudioWorklet. Autoplay/microphone still require user permission/gesture. Framework audio track playout should have exactly one owner.
 
 ## Validation status
 

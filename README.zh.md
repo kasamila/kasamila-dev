@@ -33,7 +33,7 @@ curl --fail-with-body \
 - [七大实时语音平台接入](examples/realtime-integrations/README.md)
 - [Changelog](CHANGELOG.md)
 
-Current examples target Web SDK **2.1.0**, loaded from the official Kasamila site.
+[V8 几何样例](examples/geometry-runtime-web/README.md) 和 [实时语音样例](examples/realtime-integrations/README.md) 使用 SDK **3.0.0**，需要支持 V8 的环境和已发布的角色包。已有 SDK 2.1.0 集成请沿用对应的兼容指南。
 本仓库发布 SDK 接入说明与升级样例，不复制 SDK 渲染核心或声称提供独立离线 SDK。
 示例中的 `999000000001` 为虚构编号，必须替换为账户可访问的数字人编号。
 
