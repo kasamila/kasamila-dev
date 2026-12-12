@@ -2,9 +2,6 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
 import {spawn} from "node:child_process";
-import {mkdtemp, writeFile, rm} from "node:fs/promises";
-import {tmpdir} from "node:os";
-import {join} from "node:path";
 import WebSocket, {WebSocketServer} from "ws";
 
 test("local TEN relay authorizes Kasamila, protects secrets and ends lease on disconnect", async () => {
@@ -12,9 +9,13 @@ test("local TEN relay authorizes Kasamila, protects secrets and ends lease on di
   const api = createServer(async (req, res) => {
     let text = ""; for await (const chunk of req) text += chunk;
     if (req.url.endsWith("/sessions/end")) {ended++; res.end("{}"); return;}
+    if (req.url.endsWith("/releases")) {
+      res.end(JSON.stringify({data:{stable:"2.1.0",default:"2.1.0",releases:{"3.0.0":{status:"supported",protocol:"kasamila-runtime-v1",
+        geometry_contract:"kasamila-native-v8",capabilities:["geometry-v8","protected-runtime-v1","license-grant-v1"]}}}})); return;
+    }
     requested = JSON.parse(text);
     res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify({data: {client_token: "test-runtime-token", sdk: {version: "2.1.0"}}}));
+    res.end(JSON.stringify({data: {client_token: "test-runtime-token", sdk: {version: "3.0.0"}}}));
   });
   await new Promise(resolve => api.listen(0, "127.0.0.1", resolve));
   const upstream = new WebSocketServer({host: "127.0.0.1", port: 0});
@@ -26,15 +27,14 @@ test("local TEN relay authorizes Kasamila, protects secrets and ends lease on di
   }));
   const reserve = createServer(); await new Promise(resolve => reserve.listen(0, "127.0.0.1", resolve));
   const port = reserve.address().port; await new Promise(resolve => reserve.close(resolve));
-  const dir = await mkdtemp(join(tmpdir(), "kasamila-realtime-test-"));
-  const media = join(dir, "media.json"); await writeFile(media, JSON.stringify({timelineId: "synthetic-test"}));
   const origin = "http://127.0.0.1:" + port;
   const child = spawn(process.execPath, ["server.mjs"], {env: {
     ...process.env, PORT: String(port), APP_ORIGIN: origin, PROVIDER: "ten",
     TEN_WS_URL: "ws://127.0.0.1:" + upstream.address().port,
     KASAMILA_API_BASE: "http://127.0.0.1:" + api.address().port,
     KASAMILA_API_KEY: "test-only-not-real", KASAMILA_AVATAR_ID: "synthetic-test",
-    KASAMILA_MEDIA_DESCRIPTOR: media,
+    KASAMILA_MEDIA_DESCRIPTOR: "", KASAMILA_SDK_VERSION: "3.0.0",
+    KASAMILA_RESOURCE_BASE_URL: origin + "/media/v8/",
   }, stdio: ["ignore", "pipe", "pipe"]});
   let browser;
   try {
@@ -52,7 +52,10 @@ test("local TEN relay authorizes Kasamila, protects secrets and ends lease on di
     const response = await fetch(origin + "/api/runtime-token", {method: "POST", headers: {Origin: origin}});
     const bootstrap = await response.json();
     assert.equal(response.status, 200);
-    assert.equal(requested.client.sdk_version, "2.1.0");
+    assert.equal(requested.client.sdk_version, "3.0.0");
+    assert.equal(bootstrap.resourceBaseUrl, origin + "/media/v8/");
+    assert.equal(bootstrap.templateMedia, null);
+    assert.deepEqual(requested.v8_controls, {style:"C",emotion:"Neutral",strength:1});
     assert.deepEqual(requested.input_modes, ["pcm_stream", "rtc"]);
     browser = new WebSocket(origin.replace("http", "ws") + "/api/provider?channel=" + bootstrap.channel, {headers: {Origin: origin}});
     const received = [];
@@ -77,6 +80,5 @@ test("local TEN relay authorizes Kasamila, protects secrets and ends lease on di
     for (const ws of upstream.clients) ws.terminate();
     await new Promise(resolve => upstream.close(resolve));
     await new Promise(resolve => api.close(resolve));
-    await rm(dir, {recursive: true, force: true}); // owned mkdtemp only
   }
 });

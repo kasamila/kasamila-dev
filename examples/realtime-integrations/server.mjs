@@ -65,7 +65,7 @@ function requireConfig() {
   if (!["openai", "qwen", "gemini", "ten", "bridge", ...voicePlatforms].includes(provider)) throw new Error("Unknown provider");
   const required = {openai: ["OPENAI_API_KEY"], qwen: ["DASHSCOPE_API_KEY"],
     gemini: ["GEMINI_API_KEY", "GEMINI_LIVE_MODEL"], ten: ["TEN_WS_URL"], bridge: ["BRIDGE_SECRET"], ...platformKeys}[provider];
-  for (const key of [...required, "KASAMILA_API_KEY", "KASAMILA_AVATAR_ID", "KASAMILA_MEDIA_DESCRIPTOR"]) {
+  for (const key of [...required, "KASAMILA_API_KEY", "KASAMILA_AVATAR_ID"]) {
     if (!process.env[key]) throw new Error("Missing server configuration: " + key);
   }
   if (provider === "bridge" && process.env.BRIDGE_SECRET.length < 24) throw new Error("BRIDGE_SECRET needs at least 24 characters");
@@ -116,17 +116,18 @@ const server = createServer(async (req, res) => {
       const roomKey = url.searchParams.get('room');
       if (roomKey && !rooms.reserve(roomKey)) return json(res, 409, {error: 'Host room absent or already running'});
       try {
-      const media = JSON.parse(await readFile(resolve(root, process.env.KASAMILA_MEDIA_DESCRIPTOR), "utf8"));
-      if (!media.timelineId || media.timelineId.startsWith("REPLACE")) throw new Error("Fill the real media descriptor first");
+      const media = process.env.KASAMILA_MEDIA_DESCRIPTOR
+        ? JSON.parse(await readFile(resolve(root, process.env.KASAMILA_MEDIA_DESCRIPTOR), "utf8")) : null;
+      const {v8SessionOptions} = await import('../shared/v8-contract.mjs');
+      const v8 = await v8SessionOptions(apiBase, {style: process.env.KASAMILA_STYLE, emotion: process.env.KASAMILA_EMOTION},
+        fetch, process.env.KASAMILA_SDK_VERSION);
       const response = await fetch(apiBase + "/api/v1/runtime/sessions", {
         method: "POST", headers: {Authorization: "Bearer " + process.env.KASAMILA_API_KEY, "Content-Type": "application/json"},
         signal: AbortSignal.timeout(20000),
         body: JSON.stringify({
           avatar_id: process.env.KASAMILA_AVATAR_ID, template_code: process.env.KASAMILA_TEMPLATE_CODE || "001",
           origin, input_modes: ["pcm_stream", "rtc"], output_mode: process.env.KASAMILA_OUTPUT_MODE || "original",
-          max_duration_seconds: 600, client: {sdk_version: "2.1.0", protocol: "kasamila-runtime-v1",
-            geometry_contract: "kasamila-geometry-track-v2", update_policy: "pinned",
-            required_capabilities: ["geometry-v7", "hls", "protected-runtime-v1", "license-grant-v1"]},
+          max_duration_seconds: 600, ...v8,
         }),
       });
       const result = await response.json();
@@ -145,6 +146,7 @@ const server = createServer(async (req, res) => {
       channels.set(channel, {token, timeout});
       if (roomKey) rooms.bindRuntime(roomKey, channel);
       return json(res, 200, {apiBase, sdk: result.data.sdk, sessionToken: token, templateMedia: media, channel,
+        resourceBaseUrl:process.env.KASAMILA_RESOURCE_BASE_URL||media?.resourceBaseUrl,
         provider, inputRate: inputRates[provider] || (provider === "openai" ? 24000 : Number(process.env.BRIDGE_INPUT_RATE || 16000))});
       } finally {if (roomKey) rooms.cancelStart(roomKey);}
     }

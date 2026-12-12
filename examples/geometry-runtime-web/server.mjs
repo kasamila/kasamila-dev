@@ -1,3 +1,4 @@
+import { emotions, v8SessionOptions } from '../shared/v8-contract.mjs';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
@@ -15,6 +16,14 @@ const outputMode = process.env.KASAMILA_OUTPUT_MODE || 'original';
 const descriptorPath = process.env.KASAMILA_MEDIA_DESCRIPTOR || '';
 const sdkVersion = process.env.KASAMILA_SDK_VERSION || '2.1.0';
 const updatePolicy = process.env.KASAMILA_UPDATE_POLICY || 'pinned';
+const runtimePipeline = process.env.KASAMILA_RUNTIME_PIPELINE || 'v8';
+if (!['v7','v8'].includes(runtimePipeline)) throw new Error('Unsupported Runtime pipeline');
+const resourceBaseUrl = process.env.KASAMILA_RESOURCE_BASE_URL || '';
+if (resourceBaseUrl) {
+  const u = new URL(resourceBaseUrl);
+  if ((u.protocol !== 'https:' && !(u.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(u.hostname))) || u.username || u.password || u.search || u.hash || !u.pathname.endsWith('/')) throw new Error('KASAMILA_RESOURCE_BASE_URL must be an HTTPS directory URL');
+}
+const v8Controls = { style: process.env.KASAMILA_STYLE || 'C', emotion: process.env.KASAMILA_EMOTION || 'Neutral' };
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -44,6 +53,7 @@ async function createRuntimeSession() {
   if (!apiKey || !avatarId) {
     throw new Error('KASAMILA_API_KEY and KASAMILA_AVATAR_ID are required');
   }
+  const v8 = runtimePipeline === 'v8' ? await v8SessionOptions(apiBase, v8Controls, fetch, process.env.KASAMILA_SDK_VERSION) : null;
   const response = await fetch(`${apiBase}/api/v1/runtime/sessions`, {
     method: 'POST',
     headers: {
@@ -57,13 +67,14 @@ async function createRuntimeSession() {
       input_modes: ['file', 'audio_url', 'pcm_stream', 'tts_stream'],
       output_mode: outputMode,
       max_duration_seconds: 600,
-      client: {
+      client: v8?.client || {
         sdk_version: sdkVersion,
         protocol: 'kasamila-runtime-v1',
         geometry_contract: 'kasamila-geometry-track-v2',
         update_policy: updatePolicy,
         required_capabilities: ['geometry-v7', 'hls', 'protected-runtime-v1', 'license-grant-v1'],
       },
+      ...(v8 ? { v8_controls: v8.v8_controls } : {}),
     }),
   });
   const payload = await response.json().catch(() => ({}));
@@ -98,8 +109,8 @@ createServer(async (request, response) => {
     // authorize the requested avatar and apply rate limits before minting a token.
     try {
       // Validate local configuration BEFORE opening a billed Runtime session.
-      const media = templateMedia();
-      if (!media) {
+      const media = runtimePipeline === 'v7' ? templateMedia() : null;
+      if (runtimePipeline === 'v7' && !media) {
         throw new Error('Geometry Runtime requires KASAMILA_MEDIA_DESCRIPTOR');
       }
       const runtime = await createRuntimeSession();
@@ -107,6 +118,10 @@ createServer(async (request, response) => {
         sessionToken: runtime.client_token,
         expiresAt: runtime.expires_at,
         buildMode: runtime.build_mode,
+        pipeline: runtimePipeline,
+        v8Controls: runtimePipeline === 'v8' ? v8Controls : null,
+        emotions: runtimePipeline === 'v8' ? emotions : [],
+        resourceBaseUrl: resourceBaseUrl || null,
         mediaDelivery: runtime.media_delivery,
         outputMode: runtime.output_mode,
         templateMedia: media,

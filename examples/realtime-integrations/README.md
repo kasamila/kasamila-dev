@@ -1,18 +1,18 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# 十三个语音平台接入与直播主持组件 · Kasamila SDK 2.1.0
+# 十三个语音平台接入与直播主持组件 · Kasamila SDK 3.0.0
 
 本目录提供 OpenAI、Gemini、Qwen、TEN 的本地麦克风 → 语音平台 → 实时数字人运行示例；LiveKit/Pipecat 为接入已有 Agent 的浏览器 RTC 适配器；豆包为官方 Demo 解包回调桥。不会替用户托管语音模型或 Agent 框架。
 
 ## 运行 PCM 示例
 
-需要 Node.js 22+、支持 AudioWorklet 的浏览器、Kasamila 几何模板及严格匹配的自托管 HLS 描述符、Kasamila Key 和所选平台凭据。
+需要 Node.js 22+、支持 AudioWorklet 的浏览器、已发布的 V8 角色及自托管加密资源目录、Kasamila Key 和所选平台凭据。
 
 ```bash
 cd examples/realtime-integrations
 npm ci
 cp .env.example .env
-# 将服务端环境变量填入 .env，指定真实的模板媒体描述符。
+# 将服务端环境变量填入 .env，填写加密资源的 HTTPS 目录。
 npm start
 # 打开 http://127.0.0.1:8790，点击 Start，允许麦克风。
 ```
@@ -38,9 +38,9 @@ npm start
 
 ## Kasamila 接口与生命周期
 
-服务端签发 `POST /api/v1/runtime/sessions`，固定 SDK 2.1.0，申请 `pcm_stream`、`rtc`，绑定浏览器 Origin；原样转发 `sdk` 和 `client_token`。浏览器通过 Bootstrap 加载正式 SDK，传入 `templateMedia`；临时授权和解密自动完成，第三方不保存 Kasamila 加密密钥。
+使用已启用 V8 的环境。设置 KASAMILA_SDK_VERSION=3.0.0，将授权的加密角色包解压到应用自己的 HTTPS 目录，用 KASAMILA_RESOURCE_BASE_URL 指向该目录，末尾保留 /。服务端先查询发行清单，然后调用 POST /api/v1/runtime/sessions，申请 pcm_stream 和 rtc，绑定浏览器 Origin。浏览器使用 SDK 描述符、短期会话令牌和资源目录启动。默认风格为 Claire，情绪为 Neutral。API 密钥留在服务端。
 
-已有几何模型、自托管媒体和透明 packed-matte HLS 不变。透明输出用匹配的描述符及 `KASAMILA_OUTPUT_MODE=transparent`。
+使用含逐帧抠像数据的加密角色包时，可设置 KASAMILA_OUTPUT_MODE=transparent。
 
 `stop()` 只停音频，**不停止 Runtime 计费**。结束必须调用 `destroy()` 或授权的结束会话接口。示例在失败、断连、离页时释放，单次最多十分钟；整进程崩溃仍依赖租约超时，不能承诺没有确认结束请求也立刻停止计费。
 
@@ -48,7 +48,7 @@ npm start
 
 本服务仅绑定回环地址，不是生产公共网关。发布前增加登录认证、模板授权、用户级速率与并发限制、HTTPS/WSS、用户隔离和平台重连策略。永久 Key、平台密钥、桥接密钥不得发到浏览器，也不得记录 Token 或签名媒体地址。
 
-示例节奏控制 PCM；浏览器待处理回复超过五秒会停止，避免积压。打断会废弃旧回复并终止旧 PCM reader，不能每块音频都新建 reader。上游大块音频需拆分。CSP 需要允许 SDK/API/HLS、WSS、WASM、blob Worker 和 AudioWorklet；麦克风/自动播放需要用户手势。
+示例节奏控制 PCM；浏览器待处理回复超过五秒会停止，避免积压。打断会废弃旧回复并终止旧 PCM reader，不能每块音频都新建 reader。上游大块音频需拆分。CSP 需要允许 SDK、API、资源域名、WSS、WASM、blob Worker 和 AudioWorklet；麦克风/自动播放需要用户手势。
 
 ## 验证边界
 
