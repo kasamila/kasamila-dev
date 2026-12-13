@@ -1,4 +1,16 @@
+const language = new URLSearchParams(location.search).get('lang') || navigator.language;
+const chinese = /^zh(?:-|$)/i.test(language);
+const text = (zh, en) => chinese ? zh : en;
+document.documentElement.lang = text('zh-CN', 'en');
+document.querySelector('h1').textContent = text('几何模型 Runtime', 'Geometry Runtime');
+const play = document.querySelector('#play'), stop = document.querySelector('#stop');
+play.textContent = text('播放本地声音', 'Play audio');
+stop.textContent = text('停止声音', 'Stop');
 const status = document.querySelector('#status');
+
+status.textContent = text('初始化中…', 'Starting…');
+window.addEventListener('error', event => show(event.message));
+window.addEventListener('unhandledrejection', event => show(event.reason?.message || 'Unable to start'));
 
 function show(value) {
   status.textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
@@ -62,20 +74,23 @@ show({
   expiresAt: bootstrap.expiresAt,
 });
 
-document.querySelector('#play').addEventListener('click', async () => {
+play.disabled = stop.disabled = false;
+play.addEventListener('click', async () => {
   const file = document.querySelector('#audio').files[0];
-  if (!file) return show('请先选择音频文件');
+  if (!file) return show(text('请先选择音频文件', 'Choose an audio file first.'));
   try {
     await player.setAudioFile(file);
-    show(`正在播放：${file.name}`);
+    show(text('正在播放 ', 'Playing ') + file.name);
   } catch (error) {
     show({ error: error.message });
   }
 });
 
-document.querySelector('#stop').addEventListener('click', () => {
-  player.stop();
-  show('声音已停止。');
+stop.addEventListener('click', async () => {
+  try {
+    await player.stop();
+    show(text('声音已停止。', 'Playback stopped.'));
+  } catch (error) { show({ error: error.message }); }
 });
 
 if (bootstrap.pipeline === 'v8') {
@@ -85,7 +100,7 @@ if (bootstrap.pipeline === 'v8') {
     button.textContent = `${style} · ${actor}`; profiles.append(button);
   }
   const label = document.createElement('label');
-  label.textContent = '情绪 ';
+  label.textContent = text('情绪 ', 'Emotion ');
   const select = document.createElement('select');
   for (const emotion of bootstrap.emotions) select.add(new Option(emotion, emotion));
   select.value = mouth.emotion;
@@ -94,6 +109,12 @@ if (bootstrap.pipeline === 'v8') {
     catch (error) { select.value = player.getMouthConfiguration().emotion; show({error: error.message}); }
   });
   label.append(select); profiles.after(label);
+} else {
+  const profiles = document.querySelector('#profiles');
+  for (const name of ['C', 'G', 'H', 'I']) {
+    const button = document.createElement('button'); button.dataset.profile = name;
+    button.textContent = name; profiles.append(button);
+  }
 }
 
 document.querySelector('#profiles').addEventListener('click', async event => {

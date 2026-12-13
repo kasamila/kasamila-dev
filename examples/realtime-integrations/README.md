@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# 十三个语音平台接入与直播主持组件 · Kasamila SDK 3.0.0
+# 十三个语音平台接入与直播主持组件 · Kasamila SDK 3.0.1
 
 本目录提供 OpenAI、Gemini、Qwen、TEN 的本地麦克风 → 语音平台 → 实时数字人运行示例；LiveKit/Pipecat 为接入已有 Agent 的浏览器 RTC 适配器；豆包为官方 Demo 解包回调桥。不会替用户托管语音模型或 Agent 框架。
 
@@ -38,7 +38,7 @@ npm start
 
 ## Kasamila 接口与生命周期
 
-使用已启用 V8 的环境。设置 KASAMILA_SDK_VERSION=3.0.0，将授权的加密角色包解压到应用自己的 HTTPS 目录，用 KASAMILA_RESOURCE_BASE_URL 指向该目录，末尾保留 /。服务端先查询发行清单，然后调用 POST /api/v1/runtime/sessions，申请 pcm_stream 和 rtc，绑定浏览器 Origin。浏览器使用 SDK 描述符、短期会话令牌和资源目录启动。默认风格为 Claire，情绪为 Neutral。API 密钥留在服务端。
+使用已启用 V8 的环境。设置 KASAMILA_SDK_VERSION=3.0.1，将授权的加密角色包解压到应用自己的 HTTPS 目录，用 KASAMILA_RESOURCE_BASE_URL 指向该目录，末尾保留 /。服务端先查询发行清单，然后调用 POST /api/v1/runtime/sessions，申请 pcm_stream 和 rtc，绑定浏览器 Origin。浏览器使用 SDK 描述符、短期会话令牌和资源目录启动。默认风格为 Claire，情绪为 Neutral。API 密钥留在服务端。
 
 使用含逐帧抠像数据的加密角色包时，可设置 KASAMILA_OUTPUT_MODE=transparent。
 

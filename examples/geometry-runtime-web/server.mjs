@@ -14,12 +14,12 @@ const avatarId = process.env.KASAMILA_AVATAR_ID || '';
 const templateCode = process.env.KASAMILA_TEMPLATE_CODE || '001';
 const outputMode = process.env.KASAMILA_OUTPUT_MODE || 'original';
 const descriptorPath = process.env.KASAMILA_MEDIA_DESCRIPTOR || '';
-const sdkVersion = process.env.KASAMILA_SDK_VERSION || '2.1.0';
 const updatePolicy = process.env.KASAMILA_UPDATE_POLICY || 'pinned';
 const runtimePipeline = process.env.KASAMILA_RUNTIME_PIPELINE || 'v8';
 if (!['v7','v8'].includes(runtimePipeline)) throw new Error('Unsupported Runtime pipeline');
+const sdkVersion = process.env.KASAMILA_SDK_VERSION || (runtimePipeline === 'v8' ? '3.0.1' : '2.1.0');
 const resourceBaseUrl = process.env.KASAMILA_RESOURCE_BASE_URL || '';
-if (resourceBaseUrl) {
+if (runtimePipeline === 'v8' && resourceBaseUrl) {
   const u = new URL(resourceBaseUrl);
   if ((u.protocol !== 'https:' && !(u.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(u.hostname))) || u.username || u.password || u.search || u.hash || !u.pathname.endsWith('/')) throw new Error('KASAMILA_RESOURCE_BASE_URL must be an HTTPS directory URL');
 }
@@ -53,7 +53,7 @@ async function createRuntimeSession() {
   if (!apiKey || !avatarId) {
     throw new Error('KASAMILA_API_KEY and KASAMILA_AVATAR_ID are required');
   }
-  const v8 = runtimePipeline === 'v8' ? await v8SessionOptions(apiBase, v8Controls, fetch, process.env.KASAMILA_SDK_VERSION) : null;
+  const v8 = runtimePipeline === 'v8' ? await v8SessionOptions(apiBase, v8Controls, fetch, sdkVersion) : null;
   const response = await fetch(`${apiBase}/api/v1/runtime/sessions`, {
     method: 'POST',
     headers: {
@@ -88,9 +88,6 @@ async function createRuntimeSession() {
 
 function staticPath(urlPath) {
   if (urlPath === '/') return join(publicRoot, 'index.html');
-  if (urlPath === '/vendor/hls.min.js') {
-    return join(root, '..', '..', 'web', 'vendor', 'hls.js', 'hls.min.js');
-  }
   let relative;
   try {
     relative = normalize(decodeURIComponent(urlPath)).replace(/^[/\\]+/, '');
@@ -121,7 +118,7 @@ createServer(async (request, response) => {
         pipeline: runtimePipeline,
         v8Controls: runtimePipeline === 'v8' ? v8Controls : null,
         emotions: runtimePipeline === 'v8' ? emotions : [],
-        resourceBaseUrl: resourceBaseUrl || null,
+        resourceBaseUrl: runtimePipeline === 'v8' && resourceBaseUrl || null,
         mediaDelivery: runtime.media_delivery,
         outputMode: runtime.output_mode,
         templateMedia: media,
@@ -143,8 +140,7 @@ createServer(async (request, response) => {
     return;
   }
   response.writeHead(200, {
-    'Content-Type': url.pathname === '/vendor/hls.min.js'
-      ? 'text/javascript; charset=utf-8' : (types[extname(path)] || 'application/octet-stream'),
+    'Content-Type': types[extname(path)] || 'application/octet-stream',
     'Cache-Control': 'no-cache',
     'X-Content-Type-Options': 'nosniff',
   });
