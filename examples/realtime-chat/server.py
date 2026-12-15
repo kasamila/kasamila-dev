@@ -15,7 +15,7 @@ from providers import VoiceTransport
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent / "shared"))
-from v8_contract import v8_session_options
+from v8_contract import template_media, v8_session_options
 PUBLIC = ROOT / "public"
 ORIGIN = os.getenv("APP_ORIGIN", "http://127.0.0.1:8792")
 API = os.getenv("KASAMILA_API_BASE", "https://www.kasamila.com").rstrip("/")
@@ -72,9 +72,7 @@ async def session(request: Request):
     try:
         if PROVIDER not in DEFAULTS or not os.getenv("VOICE_API_KEY"):
             raise ValueError("Configure the voice provider")
-        # Customers host their own template media descriptor, as in the existing
-        # geometry-runtime-web example. Never publish a permanent Runtime Key.
-        descriptor = json.loads(Path(os.environ["KASAMILA_MEDIA_DESCRIPTOR"]).read_text(encoding="utf-8"))
+        descriptor = template_media()
         async with httpx.AsyncClient(timeout=20) as client:
             response = await client.post(API + "/api/v1/runtime/sessions", headers={"Authorization": "Bearer " + os.environ["KASAMILA_API_KEY"]}, json={
                 "avatar_id": os.environ["KASAMILA_AVATAR_ID"], "template_code": os.getenv("KASAMILA_TEMPLATE_CODE", "001"),

@@ -1,8 +1,10 @@
 # Realtime avatar chat
 
+Use a V8-enabled environment and [the full repository](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-chat). Keep `examples/shared/v8_contract.py` next to the example directory. Follow [resource setup](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.en.md) before running the server. It checks the published SDK 3.0.1 pin before opening a session. The defaults are `KASAMILA_STYLE=C` and `KASAMILA_EMOTION=Neutral`.
+
 [English](README.en.md) | [简体中文](README.md)
 
-The anonymous [Kasamila application demo](https://www.kasamila.com/portal/apps) uses the existing SDK 2.1 and the PCM bridge from `audio-bridge`. This example adds text input/transcripts, microphone PCM, provider adapters and interruption. It changes no SDK code, geometry inference or mouth rendering. YouTube/Twitch and commerce cards on the website are upcoming scenarios.
+The anonymous [Kasamila application demo](https://www.kasamila.com/portal/apps) uses the V8 example with SDK 3.0.1 and the PCM bridge from `audio-bridge`. This example adds text input/transcripts, microphone PCM, provider adapters and interruption. It changes no SDK code, geometry inference or mouth rendering. YouTube/Twitch and commerce cards on the website are upcoming scenarios.
 
 ## Run locally
 
@@ -16,7 +18,7 @@ python -m pip install -r requirements.txt
 python -m uvicorn server:app --host 127.0.0.1 --port 8792
 ```
 
-Open `http://127.0.0.1:8792/portal/apps/chat`. Add this Origin to your dedicated Kasamila Runtime Key. Configure `KASAMILA_MEDIA_DESCRIPTOR` with your customer-hosted HLS descriptor, following `../geometry-runtime-web`. Runtime time and concurrency are charged to your account. This example does not read `.env` automatically; use your deployment's secure environment loader. Never commit credentials.
+Open `http://127.0.0.1:8792/portal/apps/chat`. Add this Origin to your dedicated Kasamila Runtime Key. Set `KASAMILA_RESOURCE_BASE_URL` to the HTTPS directory holding the verified V8 manifest and encrypted objects. Include the trailing slash. Runtime time and concurrency are charged to your account. This example does not read `.env` automatically; use your deployment's secure environment loader. Never commit credentials.
 
 Choose `VOICE_PROVIDER`: `openai`, `gemini`, `qwen`, `grok` or `doubao`. Set `VOICE_API_KEY`; optionally set `VOICE_MODEL`, `VOICE_NAME`, `VOICE_ENDPOINT` and `AGENT_INSTRUCTIONS`. Doubao defaults to 3.0 full duplex (model `1.2.6.1`, `/api/v3/duplex/realtime/dialogue`). Put the new speech-console API Key in `VOICE_API_KEY`; App ID/App Key are optional. For legacy authentication set `DOUBAO_AUTH=legacy` with `DOUBAO_APP_ID` (3.0 adds its fixed App Key automatically; `DOUBAO_APP_KEY` is only needed by the legacy binary transport); request mono `pcm_s16le` output, not default float32/Opus. Account permissions, supported model names and voices depend on each provider. These adapters have protocol tests; live provider validation requires your own enabled account.
 

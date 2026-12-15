@@ -21,6 +21,7 @@ Read `data.items[].avatar_id` and each item's `templates[].template_code`. Follo
 
 ## Documentation and releases
 
+- [Native V8 integration and encrypted resource hosting](docs/native-v8.en.md)
 - [API / SDK and MCP/Agent quick start](docs/api_v1_runtime_integration_guide.en.md)
 - [Geometry models and HLS media](docs/api_v1_geometry_runtime_guide.en.md)
 - [Developer handbook](docs/kasamila_api_and_sdk_guide.en.md)

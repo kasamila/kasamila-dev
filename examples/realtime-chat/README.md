@@ -1,8 +1,10 @@
 # 实时数字人聊天
 
+请从[完整样例仓库](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-chat)运行，保留同级目录中的 `examples/shared/v8_contract.py`。先按[自托管资源指南](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.md)准备 V8 环境。服务端会在创建会话前核对 SDK 3.0.1 的发布状态。默认设置为 `KASAMILA_STYLE=C` 和 `KASAMILA_EMOTION=Neutral`。
+
 [English](README.en.md) | [简体中文](README.md)
 
-官网的[免登录应用展示](https://www.kasamila.com/portal/apps)复用 SDK 2.1 与 `audio-bridge` PCM 底座。本例增加文字输入与回复文本、麦克风输入、五个平台的语音适配和打断，不修改 SDK、几何推理或口腔渲染。YouTube/Twitch 与卖货展示目前是即将推出的场景。
+官网的[免登录应用展示](https://www.kasamila.com/portal/apps)使用 V8 样例的 SDK 3.0.1 与 `audio-bridge` PCM 底座。本例增加文字输入与回复文本、麦克风输入、五个平台的语音适配和打断，不修改 SDK、几何推理或口腔渲染。YouTube/Twitch 与卖货展示目前是即将推出的场景。
 
 ## 本地运行
 
@@ -16,7 +18,7 @@ python -m pip install -r requirements.txt
 python -m uvicorn server:app --host 127.0.0.1 --port 8792
 ```
 
-打开 `http://127.0.0.1:8792/portal/apps/chat`。专用 Kasamila Runtime Key 需要允许此 Origin，并有足够推理额度与并发席位。按照 `../geometry-runtime-web` 的说明配置客户自行托管的 HLS 描述符，在 `KASAMILA_MEDIA_DESCRIPTOR` 中填写其文件路径。示例不自动读取 `.env`，请使用部署环境的安全环境变量加载方式；不得提交密钥。
+打开 `http://127.0.0.1:8792/portal/apps/chat`。专用 Kasamila Runtime Key 需要允许此 Origin，并有足够推理额度与并发席位。把 `KASAMILA_RESOURCE_BASE_URL` 设为自托管 V8 清单和加密对象所在的 HTTPS 目录，末尾保留 `/`。示例不自动读取 `.env`，请使用部署环境的安全环境变量加载方式；不得提交密钥。
 
 `VOICE_PROVIDER` 可选 `openai`、`gemini`、`qwen`、`grok`、`doubao`。设置 `VOICE_API_KEY`，按需设置 `VOICE_MODEL`、`VOICE_NAME`、`VOICE_ENDPOINT` 和 `AGENT_INSTRUCTIONS`。豆包默认升级为 3.0 全双工（模型 `1.2.6.1`、`/api/v3/duplex/realtime/dialogue`），新版语音控制台 API Key 填在 `VOICE_API_KEY`，无需 App ID / App Key；如使用旧版鉴权，设置 `DOUBAO_AUTH=legacy` 并填写 `DOUBAO_APP_ID`（3.0 的固定 App Key 自动添加；`DOUBAO_APP_KEY` 仅用于旧版二进制通道）。并明确要求单声道 `pcm_s16le` 输出，不能将默认 float32/Opus 当作 PCM16 使用。模型、音色和访问资格以对应平台账户为准。代码通过协议测试，真实平台验收需要你自己的已开通账户。
 

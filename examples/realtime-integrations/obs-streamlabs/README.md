@@ -7,7 +7,7 @@
 ## 设置步骤
 
 1. 按 [语音平台指南](../voice-platforms/README.md) 启动共享 relay，选择一个语音 Agent，或使用已有认证 PCM bridge。
-2. 配置 KASAMILA_OUTPUT_MODE=transparent，使用实际支持透明输出模板的 canonical **packed-matte HLS** 描述符。普通视频加 CSS 透明度或色键不等价；SDK 的 transparentCanvas 必须实际为 true。
+2. 设置 `KASAMILA_OUTPUT_MODE=transparent` 和 `KASAMILA_RESOURCE_BASE_URL`。选择支持 `transparent_behavior=alpha_composite` 的 V8 模板，部署含逐帧遮罩的加密目录。确认 `player.getOutput().transparentCanvas` 为 true。
 3. 普通浏览器打开 `http://127.0.0.1:8790/public/studio.html`，创建房间。此时不创建计费 Runtime；复制有效十分钟的显示授权 URL。
 4. OBS 的“来源→浏览器”粘贴 URL，例如设置 1920×1080，保留透明背景，开启“通过 OBS 控制音频”。Streamlabs Desktop 使用自己的 Browser Source 加载相同 URL。二者是可替换的宿主，不要求同时运行两个直播软件。
 5. 使用浏览器源“交互 / Interact”点击 Enable audio，先解锁 CEF 声音。保持控制台开启，确认画面已连接、声音解锁后才 Start。

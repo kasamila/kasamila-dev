@@ -1,4 +1,4 @@
-import { emotions, v8SessionOptions } from '../shared/v8-contract.mjs';
+import { emotions, resourceDirectory, v8SessionOptions } from '../shared/v8-contract.mjs';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
@@ -19,10 +19,6 @@ const runtimePipeline = process.env.KASAMILA_RUNTIME_PIPELINE || 'v8';
 if (!['v7','v8'].includes(runtimePipeline)) throw new Error('Unsupported Runtime pipeline');
 const sdkVersion = process.env.KASAMILA_SDK_VERSION || (runtimePipeline === 'v8' ? '3.0.1' : '2.1.0');
 const resourceBaseUrl = process.env.KASAMILA_RESOURCE_BASE_URL || '';
-if (runtimePipeline === 'v8' && resourceBaseUrl) {
-  const u = new URL(resourceBaseUrl);
-  if ((u.protocol !== 'https:' && !(u.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(u.hostname))) || u.username || u.password || u.search || u.hash || !u.pathname.endsWith('/')) throw new Error('KASAMILA_RESOURCE_BASE_URL must be an HTTPS directory URL');
-}
 const v8Controls = { style: process.env.KASAMILA_STYLE || 'C', emotion: process.env.KASAMILA_EMOTION || 'Neutral' };
 
 const types = {
@@ -110,6 +106,7 @@ createServer(async (request, response) => {
       if (runtimePipeline === 'v7' && !media) {
         throw new Error('Geometry Runtime requires KASAMILA_MEDIA_DESCRIPTOR');
       }
+      const directory = runtimePipeline === 'v8' ? resourceDirectory(resourceBaseUrl) : null;
       const runtime = await createRuntimeSession();
       json(response, 200, {
         sessionToken: runtime.client_token,
@@ -118,7 +115,7 @@ createServer(async (request, response) => {
         pipeline: runtimePipeline,
         v8Controls: runtimePipeline === 'v8' ? v8Controls : null,
         emotions: runtimePipeline === 'v8' ? emotions : [],
-        resourceBaseUrl: runtimePipeline === 'v8' && resourceBaseUrl || null,
+        resourceBaseUrl: directory,
         mediaDelivery: runtime.media_delivery,
         outputMode: runtime.output_mode,
         templateMedia: media,

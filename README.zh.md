@@ -23,6 +23,7 @@ curl --fail-with-body \
 
 ## Start here / 从这里开始
 
+- [V8 原生推理和自托管加密资源](docs/native-v8.md)
 - [API / SDK quick start](docs/api_v1_runtime_integration_guide.md)
 - [Geometry models & HLS media](docs/api_v1_geometry_runtime_guide.md)
 - [Complete integration guide](docs/kasamila_api_and_sdk_guide.md)

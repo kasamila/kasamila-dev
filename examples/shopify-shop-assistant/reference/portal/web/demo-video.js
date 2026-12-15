@@ -22,7 +22,20 @@ export class DemoVideo {
   });}catch(error){if(error?.name==='NotAllowedError')this.playBlocked=true;}
  }
  wait(element){
-  this.element=element;this.video=element.video||element.shadowRoot?.querySelector('video');
+  if(this.closed)return Promise.reject(new DOMException('Cancelled','AbortError'));
+  this.element=element;
+  if(element.manifest?.runtime?.hosted||element.native){
+   // Kasamila.create resolves after the V8 frame has decoded and shown the source.
+   // The inherited HTMLVideoElement remains idle throughout native playback.
+   const root=element.shadowRoot,frame=root?.querySelector('iframe');
+   if(!element.native||!element.manifest?.runtime?.hosted||!frame){
+    this.fail();return Promise.reject(new Error('native frame unavailable'));
+   }
+   this.observer=new MutationObserver(()=>{if(!root.contains(frame))this.fail();});
+   this.observer.observe(root,{childList:true});
+   this.ready();return Promise.resolve();
+  }
+  this.video=element.video||element.shadowRoot?.querySelector('video');
   if(!this.video){this.fail();return Promise.reject(new Error('video unavailable'));}
   const video=this.video;video.muted=true;video.playsInline=true;video.preload='auto';
   this.promise=new Promise((resolve,reject)=>{this.resolve=resolve;this.reject=reject;});
@@ -45,6 +58,12 @@ export class DemoVideo {
   this.waitStarted=performance.now();this.resume();
   this.poll=setInterval(()=>this.check(),200);this.check();return this.promise;
  }
+ ready(){
+  this.unavailableSince=null;
+  if(this.state==='ready')return;
+  this.state='ready';this.cover.hidden=true;this.cover.style.display='none';this.stage.dataset.demoVideoState='ready';
+  this.waitStarted=null;this.onState(true);this.resolve?.();this.resolve=this.reject=null;
+ }
  check(){
   if(this.closed)return;
   const v=this.video,now=performance.now();
@@ -55,14 +74,7 @@ export class DemoVideo {
   const decoded=v.readyState>=2&&v.videoWidth>0&&v.videoHeight>0&&!v.seeking;
   // Two presented frames give the SDK its own frame callback/render opportunity.
   const playable=decoded&&!v.paused&&this.frames>=2&&now-this.lastFrame<3000;
-  if(playable){
-   this.unavailableSince=null;
-   if(this.state!=='ready'){
-    this.state='ready';this.cover.hidden=true;this.cover.style.display='none';this.stage.dataset.demoVideoState='ready';
-    this.waitStarted=null;this.onState(true);this.resolve?.();this.resolve=this.reject=null;
-   }
-   return;
-  }
+  if(playable){this.ready();return;}
   if(document.hidden)return;
   if(this.state==='ready'){
    // The renderer can briefly pause/seek while advancing its template. Do not
@@ -80,7 +92,7 @@ export class DemoVideo {
   this.close();reject?.(new Error('video unavailable'));this.onFailure(demoText('videoFailed'));
  }
  close(){
-  if(this.closed)return;this.closed=true;clearInterval(this.poll);
+  if(this.closed)return;this.closed=true;clearInterval(this.poll);this.observer?.disconnect();
   if(this.frameRequest!==undefined)this.video?.cancelVideoFrameCallback?.(this.frameRequest);
   this.video?.removeEventListener('error',this.videoError);this.canvas?.removeEventListener('webglcontextlost',this.videoError);
   document.removeEventListener('visibilitychange',this.foreground);

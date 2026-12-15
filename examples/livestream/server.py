@@ -22,7 +22,7 @@ from host.runtime import sessions, finish_runtime
 load_dotenv()
 ROOT = Path(__file__).parent
 sys.path.insert(0, str(ROOT.resolve().parent / "shared"))
-from v8_contract import v8_session_options
+from v8_contract import template_media, v8_session_options
 ORIGIN = os.getenv("DEMO_ORIGIN", "http://127.0.0.1:8877")
 API = os.getenv("KASAMILA_API_BASE", "https://www.kasamila.com").rstrip("/")
 TOKEN_FILE = Path(os.getenv("PLATFORM_TOKEN_FILE", "platform-token.json"))
@@ -61,7 +61,7 @@ def allowed(request, body):
 
 
 async def new_runtime():
-    descriptor = json.loads(Path(os.environ["KASAMILA_MEDIA_DESCRIPTOR"]).read_text(encoding="utf-8"))
+    descriptor = template_media()
     async with httpx.AsyncClient(timeout=20) as client:
         response = await client.post(API + "/api/v1/runtime/sessions", headers={"Authorization": "Bearer " + os.environ["KASAMILA_API_KEY"]},
             json={"avatar_id": os.environ["KASAMILA_AVATAR_ID"], "template_code": os.getenv("KASAMILA_TEMPLATE_CODE", "001"),

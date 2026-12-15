@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# Deepgram Voice Agent + Kasamila SDK 2.1.0
+# Deepgram Voice Agent + Kasamila SDK 3.0.1
 
 服务端选择 PROVIDER=deepgram，配置 DEEPGRAM_API_KEY 和共享 Kasamila 模板/媒体参数。
 

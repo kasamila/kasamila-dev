@@ -1,4 +1,4 @@
-import {DemoVideo} from './demo-video.js?v=20261017';
+import {DemoVideo} from './demo-video.js?v=20261215-v8';
 import {DemoStartup,disposeDemoAvatar,releaseDemoRuntime,voiceTicket} from './demo-startup.js?v=20261017';
 import {language,localizedPortalUrl} from './i18n.js?v=20261017';
 import {demoText} from './demo-copy.js?v=20261017';

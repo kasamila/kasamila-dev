@@ -9,16 +9,29 @@ export function controls({ style = 'C', emotion = 'Neutral', strength = 1 } = {}
   return { style, emotion, strength };
 }
 
+export function resourceDirectory(value) {
+  let url;
+  try { url = new URL(value); } catch {}
+  const local = url?.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (typeof value !== 'string' || !/^https?:\/\/[^/?#@]+(?:\/.*)?$/i.test(value)
+      || !url || !url.hostname || url.port === '0' || (!local && url.protocol !== 'https:')
+      || /[?#\\\s]/.test(value) || url.username || url.password || !value.endsWith('/')) {
+    throw new Error('Set KASAMILA_RESOURCE_BASE_URL to an HTTPS directory URL ending in /');
+  }
+  return url.href;
+}
+
 export function selectV8Client(registry, versionPin) {
-  const candidates = Object.entries(registry.releases || {}).filter(([, release]) =>
-    release.status === 'supported' && release.capabilities?.includes('geometry-v8')
-    && release.capabilities.includes('protected-runtime-v1') && release.capabilities.includes('license-grant-v1'));
-  const chosen = versionPin ? candidates.find(([version]) => version === versionPin) :
-    candidates.find(([version]) => version === registry.stable) || candidates.find(([version]) => version === registry.default);
-  if (!chosen) throw new Error('A supported stable V8 Runtime release has not been published; no session was created');
-  const [version, release] = chosen;
+  const version = versionPin || '3.0.1';
+  const release = registry.releases?.[version];
+  const required = ['geometry-v8', 'protected-runtime-v1', 'license-grant-v1'];
+  if (release?.status !== 'supported' || release.protocol !== 'kasamila-runtime-v1'
+      || release.geometry_contract !== 'kasamila-native-v8' || !Array.isArray(release.capabilities)
+      || !required.every(capability => release.capabilities.includes(capability))) {
+    throw new Error('The requested V8 SDK is unavailable; no session was created');
+  }
   return { sdk_version: version, protocol: release.protocol, geometry_contract: release.geometry_contract,
-    update_policy: 'pinned', required_capabilities: ['geometry-v8', 'protected-runtime-v1', 'license-grant-v1'] };
+    update_policy: 'pinned', required_capabilities: required };
 }
 
 export async function v8SessionOptions(apiBase, options = {}, fetcher = fetch, versionPin) {

@@ -1,5 +1,11 @@
 # Public developer resources
 
+## V8 examples · 2026-12-15
+
+- Added SDK 3.0.1 release checks and encrypted directory validation to the browser, chat and livestream servers.
+- Fixed native frame startup and OBS resource handoff. Updated the LiveKit and Pipecat integration guides.
+- Kept the explicit V7 path for existing templates. Verify the published SDK and template in the target environment before starting a session.
+
 ## Realtime voice examples · 2026-09-27
 
 - SDK 2.1.0 examples for LiveKit Agents, Pipecat, TEN, OpenAI Realtime, Gemini Live, Qwen-Omni-Realtime and the official Doubao demo callback bridge.

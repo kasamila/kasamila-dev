@@ -1,5 +1,7 @@
 # YouTube / Twitch digital human livestream example
 
+Use a V8-enabled environment and [the full repository](https://github.com/kasamila/kasamila-dev/tree/main/examples/livestream). Keep `examples/shared/v8_contract.py` next to the example directory. Follow [resource setup](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.en.md) before running the server. It checks the published SDK 3.0.1 pin before opening a session. The defaults are `KASAMILA_STYLE=C` and `KASAMILA_EMOTION=Neutral`.
+
 [中文](README.md)
 
 This example consumes the published Kasamila Runtime API/SDK without modifying API, SDK or geometry code. YouTube uses the official gRPC `liveChatMessages.streamList` connection with `nextPageToken` for reconnects; Twitch uses EventSub WebSockets and Send Chat Message. Valid comments are submitted as text to Qwen realtime.
@@ -20,7 +22,7 @@ Register `OAUTH_CALLBACK` with the platform app. Twitch requests `user:read:chat
 
 Enable the API in the OAuth client's own Google Cloud project and add that scope under Google Auth Platform Data Access. Adding test users does not replace API enablement or granting permissions. The adapter distinguishes disabled API, insufficient scope, missing channel, and OAuth client/code/callback errors. Diagnostic logs include only safe error categories, never credentials, authorization codes or upstream response bodies.
 
-Configure your Beijing/Singapore workspace WSS in `QWEN_ENDPOINT`; the default model is `qwen3.8-omni-flash-realtime`. Supply your own template media descriptor via `KASAMILA_MEDIA_DESCRIPTOR`, following the adjacent `geometry-runtime-web` example. Your Runtime Key must allow the chosen template and `DEMO_ORIGIN`, and have sufficient quota and concurrency.
+Configure your Beijing/Singapore workspace WSS in `QWEN_ENDPOINT`; the default model is `qwen3.8-omni-flash-realtime`. Set `KASAMILA_RESOURCE_BASE_URL` to the HTTPS directory holding the verified V8 manifest and encrypted objects. Include the trailing slash. Your Runtime Key must allow the chosen template and `DEMO_ORIGIN`, and have sufficient quota and concurrency.
 
 Set a random `SOURCE_TOKEN` of at least 20 characters. Add this OBS Browser Source:
 

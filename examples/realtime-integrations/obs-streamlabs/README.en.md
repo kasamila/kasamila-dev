@@ -7,7 +7,7 @@ For livestream tool vendors, plugin developers and interactive broadcast provide
 ## Setup
 
 1. Run the shared relay as described in [voice platforms](../voice-platforms/README.en.md), choosing one voice provider or the existing authenticated PCM bridge.
-2. Set `KASAMILA_OUTPUT_MODE=transparent`. Supply the canonical **packed-matte HLS** descriptor for a template that actually supports transparent output. A normal video plus CSS opacity/chroma key is not equivalent; `player.getOutput().transparentCanvas` must be true.
+2. Set `KASAMILA_OUTPUT_MODE=transparent` and serve the encrypted V8 directory from `KASAMILA_RESOURCE_BASE_URL`. Choose a template with `transparent_behavior=alpha_composite`. Check that `player.getOutput().transparentCanvas` is true.
 3. Open `http://127.0.0.1:8790/public/studio.html` in your normal browser. Create a room: this does not start a billed Runtime. Copy its ten-minute display-capability URL.
 4. In OBS **Sources → Browser**, paste that URL, set a canvas size (for example 1920×1080), keep the default transparent background, and enable **Control audio via OBS**. In Streamlabs Desktop use its **Browser Source** with the same URL. These are alternative hosts of the same component, not a requirement to run both applications simultaneously.
 5. Use source **Interact** to click the overlay's Enable audio button; CEF autoplay must be unlocked before Start. Keep studio open. Choose Start only after the overlay is connected and audio unlocked.

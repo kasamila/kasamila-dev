@@ -100,6 +100,12 @@ export class AvatarHost {
   }
 }
 
+export function playerOptions(element, bootstrap) {
+  const {sessionToken, resourceBaseUrl} = bootstrap;
+  if (!resourceBaseUrl) throw new Error('V8 encrypted resource directory unavailable');
+  return {element, sessionToken, resourceBaseUrl};
+}
+
 export async function createRuntime(element, {room, output} = {}) {
   let bootstrap, player;
   const endLease = async () => {
@@ -114,7 +120,7 @@ export async function createRuntime(element, {room, output} = {}) {
     bootstrap = await response.json();
     const {loadKasamila} = await import(new URL('/sdk/bootstrap/1/loader.mjs', bootstrap.apiBase).href);
     const sdk = await loadKasamila(bootstrap.sdk, bootstrap.apiBase);
-    player = await sdk.create({element, sessionToken: bootstrap.sessionToken, templateMedia: bootstrap.templateMedia});
+    player = await sdk.create(playerOptions(element, bootstrap));
     if (output && player.getOutput().mode !== output) throw new Error('Requested output unavailable');
     return {player, bootstrap, endLease};
   } catch (error) {await player?.destroy().catch(() => {}); await endLease(); throw error;}

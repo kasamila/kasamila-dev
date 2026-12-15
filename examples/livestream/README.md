@@ -1,5 +1,7 @@
 # YouTube / Twitch 数字人直播样例
 
+请从[完整样例仓库](https://github.com/kasamila/kasamila-dev/tree/main/examples/livestream)运行，保留同级目录中的 `examples/shared/v8_contract.py`。先按[自托管资源指南](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.md)准备 V8 环境。服务端会在创建会话前核对 SDK 3.0.1 的发布状态。默认设置为 `KASAMILA_STYLE=C` 和 `KASAMILA_EMOTION=Neutral`。
+
 本样例复用 Kasamila **现有发布的 Runtime API/SDK**，不修改 SDK、几何或 API 服务。YouTube 使用官方 gRPC `liveChatMessages.streamList` 长连接推送，断线后通过 `nextPageToken` 续接；Twitch 使用 EventSub WebSocket 与 Send Chat Message API。有效消息通过文本提交给 Qwen 端到端实时模型。
 
 YouTube 空闲时保持到 `youtube.googleapis.com:443` 的 TLS 长连接，不再定时轮询弹幕列表。连接在 OAuth 到期前续接；授权被拒绝时尝试刷新一次，临时网络错误按退避重连。游标在整批消息交付后更新，部分批次重放由现有弹幕策略按 ID 去重；初始历史按发布时间过滤，OBS 释放时关闭 RPC 和连接。依赖 `grpcio`、`protobuf` 已列入本样例 requirements，无需生成 Google SDK 或运行 protoc；`host/youtube_stream.py` 的精简字段定义遵循[官方协议](https://developers.google.com/youtube/v3/live/streaming-live-chat)。不回退到 REST 轮询。读取弹幕和发送文字回复仍消耗 YouTube 配额。
@@ -22,7 +24,7 @@ uvicorn server:app --host 127.0.0.1 --port 8877
 
 YouTube 的 API 启用和 OAuth 客户端必须在同一个 Google Cloud 项目；在 Google Auth Platform 的“数据访问”中添加上述范围。添加测试用户后仍需启用 API 并同意请求权限。样例区分 API 未启用、权限不足、频道缺失以及 OAuth 凭据/授权码/回调错误；诊断日志仅保留安全的错误类型，不输出密钥、授权码或上游响应正文。
 
-`QWEN_ENDPOINT` 使用自己的北京/新加坡工作空间专属 WSS；默认模型为 `qwen3.8-omni-flash-realtime`。`KASAMILA_MEDIA_DESCRIPTOR` 指向自己的模板媒体描述文件，参照相邻 `geometry-runtime-web` 样例；Runtime Key 必须允许 `DEMO_ORIGIN`、该模板及所需额度/并发席位。
+`QWEN_ENDPOINT` 使用自己的北京/新加坡工作空间专属 WSS；默认模型为 `qwen3.8-omni-flash-realtime`。将 `KASAMILA_RESOURCE_BASE_URL` 设为自托管 V8 加密目录的 HTTPS 地址，末尾保留 `/`。Runtime Key 必须允许 `DEMO_ORIGIN`、该模板及所需额度/并发席位。
 
 生成一个至少 20 字符的随机 `SOURCE_TOKEN`。在 OBS 添加浏览器源：
 

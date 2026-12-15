@@ -116,10 +116,11 @@ const server = createServer(async (req, res) => {
       const roomKey = url.searchParams.get('room');
       if (roomKey && !rooms.reserve(roomKey)) return json(res, 409, {error: 'Host room absent or already running'});
       try {
-      const media = process.env.KASAMILA_MEDIA_DESCRIPTOR
+      const media = !process.env.KASAMILA_RESOURCE_BASE_URL && process.env.KASAMILA_MEDIA_DESCRIPTOR
         ? JSON.parse(await readFile(resolve(root, process.env.KASAMILA_MEDIA_DESCRIPTOR), "utf8")) : null;
-      const {v8SessionOptions} = await import('../shared/v8-contract.mjs');
-      const v8 = await v8SessionOptions(apiBase, {style: process.env.KASAMILA_STYLE, emotion: process.env.KASAMILA_EMOTION},
+      const {resourceDirectory, v8SessionOptions} = await import('../shared/v8-contract.mjs');
+      const resourceBaseUrl = resourceDirectory(process.env.KASAMILA_RESOURCE_BASE_URL || media?.resourceBaseUrl);
+      const v8 = await v8SessionOptions(apiBase, {style: process.env.KASAMILA_STYLE || 'C', emotion: process.env.KASAMILA_EMOTION || 'Neutral'},
         fetch, process.env.KASAMILA_SDK_VERSION);
       const response = await fetch(apiBase + "/api/v1/runtime/sessions", {
         method: "POST", headers: {Authorization: "Bearer " + process.env.KASAMILA_API_KEY, "Content-Type": "application/json"},
@@ -145,8 +146,8 @@ const server = createServer(async (req, res) => {
       timeout.unref();
       channels.set(channel, {token, timeout});
       if (roomKey) rooms.bindRuntime(roomKey, channel);
-      return json(res, 200, {apiBase, sdk: result.data.sdk, sessionToken: token, templateMedia: media, channel,
-        resourceBaseUrl:process.env.KASAMILA_RESOURCE_BASE_URL||media?.resourceBaseUrl,
+      return json(res, 200, {apiBase, sdk: result.data.sdk, sessionToken: token, templateMedia: null, channel,
+        resourceBaseUrl,
         provider, inputRate: inputRates[provider] || (provider === "openai" ? 24000 : Number(process.env.BRIDGE_INPUT_RATE || 16000))});
       } finally {if (roomKey) rooms.cancelStart(roomKey);}
     }

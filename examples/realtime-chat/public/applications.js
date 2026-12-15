@@ -1,4 +1,4 @@
-import {DemoVideo} from './demo-video.js?v=20261017';
+import {DemoVideo} from './demo-video.js?v=20261215-v8';
 import {recoverableChatStart,chatFailurePhase,closeChatSocket} from './demo-chat-recovery.js?v=1';
 import {DemoStartup,disposeDemoAvatar,releaseDemoRuntime,voiceTicket} from './demo-startup.js?v=20261017';
 import { companionText } from './companion-copy.js?v=20261017';
