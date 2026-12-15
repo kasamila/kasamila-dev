@@ -117,7 +117,7 @@ async def control(action: str, request: Request):
         return failure("live_obs_waiting", 409)
     hub.heartbeat = time.monotonic()
     if action == "ack":
-        if body.get("done") == hub.voice_id:
+        if body.get("done") and body["done"] == hub.voice_id:
             hub.voice_done.set()
             for event in hub.events:
                 if event.get("id") == hub.voice_id:

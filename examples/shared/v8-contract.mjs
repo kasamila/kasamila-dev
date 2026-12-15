@@ -22,9 +22,10 @@ export function resourceDirectory(value) {
 }
 
 export function selectV8Client(registry, versionPin, preload) {
-  const version = versionPin || '3.0.2';
+  const version = versionPin || '3.0.3';
   const release = registry.releases?.[version];
   const required = ['geometry-v8', 'protected-runtime-v1', 'license-grant-v1'];
+  if (version === '3.0.3') required.push('v8-speech-clock-v1');
   if (preload !== undefined) {
     if (!['poster', 'speech'].includes(preload)) throw new Error('Invalid V8 preload mode');
     required.push('v8-preload-v1');

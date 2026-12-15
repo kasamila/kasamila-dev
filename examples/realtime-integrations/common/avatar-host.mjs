@@ -106,6 +106,14 @@ export function playerOptions(element, bootstrap) {
   return {element, sessionToken, resourceBaseUrl, v8Preload: 'speech'};
 }
 
+export async function prepareRuntime(player, bootstrap) {
+  if (!player.prepareSpeech) return;
+  await player.prepareSpeech();
+  const response = await fetch('/api/runtime-ready', {method: 'POST',
+    headers: {'Content-Type': 'application/json'}, body: JSON.stringify({channel: bootstrap.channel})});
+  if (!response.ok) throw new Error('Speech activation failed');
+}
+
 export async function createRuntime(element, {room, output} = {}) {
   let bootstrap, player;
   const endLease = async () => {
@@ -122,6 +130,7 @@ export async function createRuntime(element, {room, output} = {}) {
     const sdk = await loadKasamila(bootstrap.sdk, bootstrap.apiBase);
     player = await sdk.create(playerOptions(element, bootstrap));
     if (output && player.getOutput().mode !== output) throw new Error('Requested output unavailable');
+    await prepareRuntime(player, bootstrap);
     return {player, bootstrap, endLease};
   } catch (error) {await player?.destroy().catch(() => {}); await endLease(); throw error;}
 }

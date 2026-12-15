@@ -17,10 +17,14 @@ class NativeDemoTest(unittest.IsolatedAsyncioTestCase):
         release = {"status": "supported", "protocol": "kasamila-runtime-v1", "geometry_contract": "kasamila-native-v8",
                    "capabilities": ["geometry-v8", "protected-runtime-v1", "license-grant-v1"]}
         response = Mock()
-        response.json.return_value = {"data": {"stable": "2.1.0", "default": "2.1.0", "releases": {"3.0.2": release}}}
+        response.json.return_value = {"data": {"stable": "2.1.0", "default": "2.1.0", "releases": {"3.0.3": release}}}
         client = Mock(get=AsyncMock(return_value=response))
+        with self.assertRaises(ValueError):
+            await v8_session_options(client, "https://api.example")
+        release["capabilities"].append("v8-speech-clock-v1")
         data = await v8_session_options(client, "https://api.example")
-        self.assertEqual(data["client"]["sdk_version"], "3.0.2")
+        self.assertIn("v8-speech-clock-v1", data["client"]["required_capabilities"])
+        self.assertEqual(data["client"]["sdk_version"], "3.0.3")
         self.assertEqual(data["v8_controls"], {"style": "C", "emotion": "Neutral", "strength": 1})
         self.assertNotIn("v8_preload", data)
         with self.assertRaises(ValueError):

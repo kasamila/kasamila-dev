@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# Thirteen voice integrations and a livestream host · Kasamila SDK 3.0.2
+# Thirteen voice integrations and a livestream host · Kasamila SDK 3.0.3
 
 New [Grok / ElevenLabs / Vapi / Deepgram / Hume / Dify adapters](voice-platforms/README.en.md), plus a reusable [OBS / Streamlabs host](obs-streamlabs/README.en.md). Video-call UI: `/public/video-call.html`; host controller: `/public/studio.html`. Additional PROVIDER values: `grok|elevenlabs|vapi|deepgram|hume|dify`; backend setup is in `.env.example`.
 
@@ -35,7 +35,7 @@ The user microphone goes only to the speech provider. Only the **assistant's out
 
 ## Kasamila contract and lifecycle
 
-Use an environment with a published V8 role. Set KASAMILA_SDK_VERSION=3.0.2 and extract the encrypted distribution to your HTTPS server. Set KASAMILA_RESOURCE_BASE_URL to that directory including the trailing slash. The backend checks the release registry before requesting a session with pcm_stream, rtc and the browser Origin. The player receives the SDK descriptor, a short-lived session token and the resource URL. The defaults are Claire and Neutral. Keep the API key on the backend.
+Use an environment with a published V8 role. Set KASAMILA_SDK_VERSION=3.0.3 and extract the encrypted distribution to your HTTPS server. Set KASAMILA_RESOURCE_BASE_URL to that directory including the trailing slash. The backend checks the release registry before requesting a session with pcm_stream, rtc and the browser Origin. The player receives the SDK descriptor, a short-lived session token and the resource URL. The defaults are Claire and Neutral. Keep the API key on the backend.
 
 For transparent playback, select a role with a verified source matte and set KASAMILA_OUTPUT_MODE=transparent.
 
@@ -58,3 +58,5 @@ npm test
 ```
 
 The example source is covered by the repository's [Apache-2.0 license](../../LICENSE). Provider SDKs/services retain their own licenses and terms. Last local validation: 2026-09-27.
+
+With SDK 3.0.3, downloading and initializing the selected speech model and first playable frame can take up to 600 seconds without consuming runtime. The seat stays occupied and the SDK renews 120-second grants. Wait for `player.prepareSpeech()` before opening a voice connection. Use the returned `expires_at` for the active deadline. Automatic speech preparation starts the clock as soon as it succeeds. For user-controlled startup choose `poster`. Always close the player with `destroy()`.

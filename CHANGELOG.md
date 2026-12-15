@@ -1,5 +1,11 @@
 # Public developer resources
 
+## Speech readiness in SDK 3.0.3 · Unreleased
+
+- Use a server-confirmed speech clock for V8 sessions. Model downloads and initialization use a separate preparation window.
+- Keep 120-second resource grants renewable. Start voice providers after speech readiness and use the confirmed session deadline.
+- Preserve older pinned SDKs and release preparation seats on exit.
+
 ## V8 streaming startup · 2026-12-15
 
 - Updated the example pin to SDK 3.0.2. Check for a published release before starting a session.

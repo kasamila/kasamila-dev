@@ -39,15 +39,27 @@ export function createHostRooms({origin, release}) {
       const id = randomUUID(), controlKey = randomUUID(), overlayKey = randomUUID();
       const room = {id, controlKey, overlayKey, channel: null};
       rooms.set(id, room); keys.set(controlKey, id); keys.set(overlayKey, id);
-      room.timer = setTimeout(() => {endRoom(room); room.control?.close(); room.overlay?.close();
-        rooms.delete(id); keys.delete(controlKey); keys.delete(overlayKey);}, 600000);
-      room.timer.unref(); reply(res, 200, {controlKey, overlayKey}); return true;
+      room.arm = until => {
+        clearTimeout(room.timer);
+        room.timer = setTimeout(() => {
+          endRoom(room); room.control?.close(); room.overlay?.close();
+          rooms.delete(id); keys.delete(controlKey); keys.delete(overlayKey);
+        }, Math.max(0, until - Date.now()));
+        room.timer.unref();
+      };
+      room.arm(Date.now() + 600000);
+      reply(res, 200, {controlKey, overlayKey}); return true;
     }
     reply(res, 404, {error: 'Host route not found'}); return true;
   }, canStart(key) {const r = lookup(key); return !!r && r.overlayKey === key && !r.channel && !r.starting;},
   reserve(key) {const r = lookup(key); if (!r || r.overlayKey !== key || r.channel || r.starting) return false; r.starting = true; return true;},
   canBind(key) {const r = lookup(key); return !!r && r.starting && !!r.overlay;},
-  bindRuntime(key, channel) {const r = lookup(key); if (r) {r.channel = channel; r.starting = false;}},
+  bindRuntime(key, channel, until) {
+    const room = lookup(key);
+    if (!room || (room.channel && room.channel !== channel)) return;
+    room.channel = channel; room.starting = false;
+    if (Number.isFinite(until)) room.arm(until);
+  },
   cancelStart(key) {const r = lookup(key); if (r) r.starting = false;},
   unbindRuntime(channel) {for (const r of rooms.values()) if (r.channel === channel) r.channel = null;},
   upgrade(req, socket, head) {

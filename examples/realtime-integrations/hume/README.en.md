@@ -1,6 +1,6 @@
 [English](README.en.md) | [简体中文](README.md)
 
-# Hume EVI + Kasamila SDK 3.0.2
+# Hume EVI + Kasamila SDK 3.0.3
 
 Select backend PROVIDER=hume, configure HUME_API_KEY, HUME_SECRET_KEY, HUME_CONFIG_ID and the shared Kasamila template/media settings.
 

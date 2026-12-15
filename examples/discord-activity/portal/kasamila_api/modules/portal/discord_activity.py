@@ -227,6 +227,8 @@ async def socket_route(socket: WebSocket):
             row = db.scalar(select(RuntimeSession).where(RuntimeSession.session_id == ticket["runtime_id"]))
             if not row or row.status != "active" or row.expires_at <= utcnow() or row.origin != ticket["origin"]:
                 raise ValueError("Runtime ended")
+            if json.loads(getattr(row, "runtime_contract_json", None) or "{}").get("v8_clock") and not row.started_at:
+                raise ValueError("Speech not ready")
             seconds = max(1, (row.expires_at - utcnow()).total_seconds())
             owned = True
         upstream = await websocket_connect("ws://127.0.0.1:8791/audio", max_size=16384, max_queue=8,

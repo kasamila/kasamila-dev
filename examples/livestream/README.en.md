@@ -1,6 +1,6 @@
 # YouTube / Twitch digital human livestream example
 
-Use a V8-enabled environment and [the full repository](https://github.com/kasamila/kasamila-dev/tree/main/examples/livestream). Keep `examples/shared/v8_contract.py` next to the example directory. Follow [resource setup](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.en.md) before running the server. It checks the published SDK 3.0.2 pin before opening a session. The defaults are `KASAMILA_STYLE=C` and `KASAMILA_EMOTION=Neutral`.
+Use a V8-enabled environment and [the full repository](https://github.com/kasamila/kasamila-dev/tree/main/examples/livestream). Keep `examples/shared/v8_contract.py` next to the example directory. Follow [resource setup](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.en.md) before running the server. It checks the published SDK 3.0.3 pin before opening a session. The defaults are `KASAMILA_STYLE=C` and `KASAMILA_EMOTION=Neutral`.
 
 [中文](README.md)
 
@@ -56,3 +56,5 @@ Official protocols: [YouTube streamList](https://developers.google.com/youtube/v
 Persist `YOUTUBE_STATE_FILE` (default youtube-state.json) and exclude it from version control. Creation intent is recorded before insertion. Ambiguous results are reconciled without duplicate insertion; inspect YouTube Studio for unresolved outcomes. Run one process only. This cannot restart OBS, repair networking, bypass platform restrictions, reset keys or revive completed broadcasts. Keep state/token files and stream keys private.
 
 Run only one auto-continuation instance per ingest stream. Use a separate state file when changing the channel or initial video so prior creation records are not lost. If YouTube forces the new broadcast to private, continuation pauses for review instead of silently starting with different visibility.
+
+With SDK 3.0.3, downloading and initializing the selected speech model and first playable frame can take up to 600 seconds without consuming runtime. The seat stays occupied and the SDK renews 120-second grants. Wait for `player.prepareSpeech()` before opening a voice connection. Use the returned `expires_at` for the active deadline. Automatic speech preparation starts the clock as soon as it succeeds. For user-controlled startup choose `poster`. Always close the player with `destroy()`.

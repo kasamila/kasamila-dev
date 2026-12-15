@@ -19,13 +19,16 @@ const release = {status:'supported', protocol:'kasamila-runtime-v1', geometry_co
   capabilities:['geometry-v8','protected-runtime-v1','license-grant-v1']};
 
 for (const {mode, version, pin = '', preload = '', isolated, title} of [
-  {mode:'v8', version:'3.0.2', isolated:true, title:'V8 prepares speech in an isolated document with V7 stable'},
-  {mode:'v8', version:'3.0.2', preload:'poster', isolated:false, title:'V8 allows a poster-only start and explicit opt-out from isolation'},
+  {mode:'v8', version:'3.0.3', isolated:true, title:'V8 prepares speech in an isolated document with V7 stable'},
+  {mode:'v8', version:'3.0.3', preload:'poster', isolated:false, title:'V8 allows a poster-only start and explicit opt-out from isolation'},
+  {mode:'v8', version:'3.0.2', pin:'3.0.2', isolated:true, title:'3.0.2 keeps preload without a ready clock'},
   {mode:'v8', version:'3.0.1', pin:'3.0.1', isolated:true, title:'A previous V8 pin omits the new option'},
   {mode:'v7', version:'2.1.0', isolated:false, title:'V7 retains the descriptor and its own SDK without any V8 options'},
 ]) test(title, {timeout:30000}, async t => {
-  const supported = version === '3.0.2' ?
-    {...release, capabilities:[...release.capabilities, 'v8-preload-v1']} : release;
+  const preloadSupported = ['3.0.2','3.0.3'].includes(version);
+  const supported = {...release, capabilities:[...release.capabilities]};
+  if (preloadSupported) supported.capabilities.push('v8-preload-v1');
+  if (version === '3.0.3') supported.capabilities.push('v8-speech-clock-v1');
   let published = true;
   const requests = [];
   const api = createServer(async (req,res) => {
@@ -100,8 +103,9 @@ for (const {mode, version, pin = '', preload = '', isolated, title} of [
   assert.equal(body.origin,origin);
   assert.equal(body.output_mode,'transparent');
   assert.equal(body.client.sdk_version,version);
-  assert.equal(body.v8_preload,version==='3.0.2'?preload||'speech':undefined);
-  assert.equal(body.client.required_capabilities.includes('v8-preload-v1'),version==='3.0.2');
+  assert.equal(body.client.required_capabilities.includes('v8-speech-clock-v1'),version==='3.0.3');
+  assert.equal(body.v8_preload,preloadSupported?preload||'speech':undefined);
+  assert.equal(body.client.required_capabilities.includes('v8-preload-v1'),preloadSupported);
   assert.equal(body.client.geometry_contract,'kasamila-native-v8');
   assert.deepEqual(body.v8_controls,{style:'C',emotion:'Neutral',strength:1});
   published=false;

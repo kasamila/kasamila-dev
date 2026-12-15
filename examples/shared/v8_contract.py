@@ -38,7 +38,9 @@ async def v8_session_options(client, base, *, preload=None):
     required = ["geometry-v8", "protected-runtime-v1", "license-grant-v1"]
     if preload is not None:
         required.append("v8-preload-v1")
-    version = os.getenv("KASAMILA_SDK_VERSION") or "3.0.2"
+    version = os.getenv("KASAMILA_SDK_VERSION") or "3.0.3"
+    if version == "3.0.3":
+        required.append("v8-speech-clock-v1")
     release = registry["releases"].get(version, {})
     if (release.get("status") != "supported" or release.get("protocol") != "kasamila-runtime-v1"
             or release.get("geometry_contract") != "kasamila-native-v8"

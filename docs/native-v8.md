@@ -1,6 +1,6 @@
 [English](native-v8.en.md) | [简体中文](native-v8.md)
 
-# 用 SDK 3.0.2 接入 V8 数字人
+# 用 SDK 3.0.3 接入 V8 数字人
 
 先用[音频文件示例](../examples/geometry-runtime-web/README.md)验证一个模板。再按音频来源接入 [LiveKit](../examples/realtime-integrations/livekit/README.md)、[Pipecat](../examples/realtime-integrations/pipecat/README.md) 或 [OBS](../examples/realtime-integrations/obs-streamlabs/README.md)。
 
@@ -9,7 +9,7 @@
 1. 在服务端用 `Authorization: Bearer <API key>` 请求 `GET /api/v1/runtime/catalog`。按 `data.next_cursor` 分页，在 `data.items[].templates[]` 中选取 `runtime_pipeline` 为 `v8` 的模板。保留 12 位 `avatar_id` 和三位字符串 `template_code`，包括前导零。新旧模板可并存。目录未返回 V8 标识时先核实发布状态。
 2. 使用有权访问该模板的工作区密钥下载 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}`。核对完整压缩包的 SHA-256 与 `X-Content-SHA256`。安全解压到新目录，核对 `<X-V8-Manifest-SHA256>.json` 的文件名和内容摘要，保留同级的 `objects/` 和所有密文文件名。不要改写 JSON、拼接旧媒体或把 API 密钥发给前端。
 3. 将整个目录发布到自己控制的 HTTPS 静态服务器。使用带版本的目录，先校验文件再切换引用，保留旧目录到已有会话结束。限制私有资源访问。跨域时为应用来源配置 CORS，确保浏览器可以读取清单和二进制对象。把目录设为 `KASAMILA_RESOURCE_BASE_URL`，例如 `https://assets.example.com/avatar/release/`。末尾保留斜线，不带账号、查询串或片段。本机开发可用 HTTP 回环地址。
-4. 先确认 `GET /api/v1/runtime/releases` 发布了受支持的 SDK 3.0.2。[共享校验代码](../examples/shared/v8-contract.mjs)会核对协议、几何契约和授权能力。如环境尚未发布该版本，请等待发布后再创建会话。旧模板按其原有版本接入。
+4. 先确认 `GET /api/v1/runtime/releases` 发布了受支持的 SDK 3.0.3。[共享校验代码](../examples/shared/v8-contract.mjs)会核对协议、几何契约和授权能力。如环境尚未发布该版本，请等待发布后再创建会话。旧模板按其原有版本接入。
 
 ## 后端创建会话
 
@@ -75,11 +75,11 @@ export async function playFile(bootstrap, element, file) {
 }
 ```
 
-浏览器会复用可用的加密缓存。新版本、站点数据清理、隐私浏览或容量不足都可能触发重新下载。授权和计费随会话生效。遇到加载失败请分别检查目录权限、清单摘要、CORS 和会话来源。不得关闭授权检查来排查问题。
+浏览器会复用可用的加密缓存。新版本、站点数据清理、隐私浏览或容量不足都可能触发重新下载。每个会话都须单独授权。遇到加载失败请分别检查目录权限、清单摘要、CORS 和会话来源。不得关闭授权检查来排查问题。
 
 ## 分开准备首帧和语音
 
-SDK 3.0.2 默认先显示原片首帧。在支持分片启动的目录中，浏览器只取加密的首帧说明、视频关键帧和可选的透明遮罩。旧目录会读取原有索引。推理按当前风格加载。不同模板共用的模型按密文摘要缓存。首次下载模型可能需要数百 MiB，网速和浏览器配置会影响首次开口。
+SDK 3.0.3 默认先显示原片首帧。在支持分片启动的目录中，浏览器只取加密的首帧说明、视频关键帧和可选的透明遮罩。旧目录会读取原有索引。推理按当前风格加载。不同模板共用的模型按密文摘要缓存。首次下载模型可能需要数百 MiB，网速和浏览器配置会影响首次开口。
 
 - 多个模板供选择时，保持 `v8_preload: 'poster'`，只给明确选择的一个角色准备语音。
 - 确认用户将使用语音时，服务器可以在 `POST /api/v1/runtime/sessions` 中加入 `v8_preload: 'speech'`。先确认该版本列出 `v8-preload-v1` 能力。旧版会话请省略这个字段。
@@ -89,6 +89,21 @@ SDK 3.0.2 默认先显示原片首帧。在支持分片启动的目录中，浏�
 浏览器按站点分区保存加密内容，清理数据、隐私浏览、存储压力和密钥更换都可能导致重新下载。新页面会重新鉴权、解密和加载模型。已固定在 3.0.1 的会话按原有方式运行。
 
 使用 Python 示例时，可以调用 `await v8_session_options(client, base, preload="speech")`。JavaScript 和 Python 示例都先检查版本是否支持 `v8-preload-v1`。旧版本省略该参数。连续对话保持同一个播放器，在两句话之间调用 `await player.setStyle('M')` 切换风格。切换时重新读取角色参数并清空上一句的语音状态，在同一授权会话内复用兼容的计算图。会话结束或推理进程重启后将重新加载。
+
+### 会话从可开口时开始计时
+
+使用 SDK 3.0.3 前，请确认发行清单包含 `v8-speech-clock-v1`。创建会话后，服务器会检查来源、模板权限和余额，并占用一个并发名额。`v8_clock.state` 为 `preparing` 时，`expires_at` 和 `v8_clock.prepare_until` 都表示准备截止时间。准备窗口最多 600 秒，期间不预扣、不计使用时长。120 秒是单次资源授权的最长有效期，SDK 在需要时自动续期。命中密文缓存也要授权。
+
+显示原片首帧或收到 `kasamila-ready` 时，语音推理可能还在加载。SDK 会等待所选风格的推理模型、几何、合成器及首帧所需的源视频和遮罩就绪，再向服务器发出一次启动事件。后续视频按需读取。自动预热成功就会计时，想让用户决定开始时机时，请使用 `poster`。播放文件和 PCM 时 SDK 自动完成上述步骤。连接第三方语音服务前，可以显式等待就绪。
+
+```js
+const clock = await player.prepareSpeech();
+const deadline = Date.parse(clock.expires_at);
+```
+
+也可以通过 `onV8ClockStarted(clock)` 或 `kasamila-clock-started` 事件读取时间。服务器在启动时重新检查可用额度，返回 `state: "ready"`、`started_at`、`expires_at` 和实际 `duration_seconds`。后端可重新读取授权清单中的 `v8_clock`。默认会话时长 600 秒，申请 120 秒且余额充足时，可从就绪起使用 120 秒。预扣模式按剩余额度限制时长，结束时退回有效的未使用额度。空闲、暂停、后续切换风格都不会重置时钟。
+
+退出、失败或取消时调用 `await player.destroy()`。若拿到令牌但未能创建播放器，调用 `POST /api/v1/runtime/sessions/end` 释放名额。准备超时需重新创建会话。旧版会话保持原有计时方式。
 
 ### 查看模型传输和播放延迟
 

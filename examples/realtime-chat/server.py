@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import httpx
+from datetime import datetime
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -85,10 +86,14 @@ async def session(request: Request):
                 preparations.pop(key, None)
                 tickets.pop(value["ticket"], None)
         ticket = secrets.token_urlsafe(32)
-        tickets[ticket] = {"token": runtime["client_token"], "expires": time.time() + 120, "locale": body.get("locale", "en")}
+        clock = runtime.get("v8_clock")
+        until = (datetime.fromisoformat(clock["prepare_until"].replace("Z", "+00:00")).timestamp() + 60
+                 if clock else time.time() + 240)
+        tickets[ticket] = {"token": runtime["client_token"], "expires": 0 if clock else time.time() + 120,
+                           "clock": bool(clock), "locale": body.get("locale", "en")}
         preparation = secrets.token_urlsafe(32)
-        preparations[preparation] = {"ticket": ticket, "deadline": time.time() + 240, "ip": request.client.host}
-        return JSONResponse({"runtime": runtime, "ticket": ticket, "preparation": preparation, "duration": 180, "api_base": API, "template_media": descriptor}, headers={"Cache-Control": "no-store"})
+        preparations[preparation] = {"ticket": ticket, "deadline": until, "ip": request.client.host}
+        return JSONResponse({"runtime": runtime, "ticket": None if clock else ticket, "preparation": preparation, "duration": 180, "api_base": API, "template_media": descriptor}, headers={"Cache-Control": "no-store"})
     except Exception:
         return JSONResponse({"error": "Check local configuration and provider access"}, status_code=503)
 
@@ -103,8 +108,17 @@ async def voice_ticket(request: Request):
     state = tickets.get(value["ticket"])
     if not state:
         return JSONResponse({"error": "Ticket consumed"}, status_code=403)
-    preparations.pop(body["preparation"], None)
-    state["expires"] = min(time.time() + 60, value["deadline"])
+    if state["clock"]:
+        async with httpx.AsyncClient(timeout=10) as client:
+            manifest = await client.get(API + "/api/v1/runtime/manifest", headers={
+                "Authorization": "Bearer " + state["token"], "Origin": ORIGIN})
+        clock = manifest.json()["data"]["v8_clock"] if manifest.is_success else {}
+        if clock.get("state") != "ready":
+            return JSONResponse({"error": "Speech unavailable"}, status_code=409)
+        state["deadline"] = datetime.fromisoformat(clock["expires_at"].replace("Z", "+00:00")).timestamp()
+    if preparations.pop(body["preparation"], None) is not value:
+        return JSONResponse({"error": "Ticket consumed"}, status_code=403)
+    state["expires"] = min(time.time() + 60, value["deadline"], state.get("deadline", float("inf")))
     return JSONResponse({"ticket": value["ticket"]}, headers={"Cache-Control": "no-store"})
 
 
@@ -140,7 +154,8 @@ async def socket(browser: WebSocket):
                 await browser.send_json(event)
         tasks = [asyncio.create_task(receive()), asyncio.create_task(emit())]
         try:
-            await asyncio.wait(tasks, timeout=180, return_when=asyncio.FIRST_COMPLETED)
+            seconds = max(0, min(180, state.get("deadline", float("inf")) - time.time()))
+            await asyncio.wait(tasks, timeout=seconds, return_when=asyncio.FIRST_COMPLETED)
         finally:
             for task in tasks:
                 task.cancel()

@@ -55,9 +55,19 @@ if (bootstrap.pipeline === 'v8') {
   const hint = document.createElement('div');
   hint.setAttribute('role', 'status');
   const traffic = document.createElement('small');
-  status.before(hint, traffic);
+  const lease = document.createElement('div');
+  if (bootstrap.v8Clock?.state === 'preparing') {
+    lease.textContent = text('准备模型期间不扣时。', 'Model preparation does not use session time.');
+  }
+  status.before(hint, traffic, lease);
   // The manifest carries the preload option chosen by the server.
   Object.assign(createOptions, bootstrap.v8Controls, {
+    onV8ClockStarted(clock) {
+      bootstrap.v8Clock = clock;
+      bootstrap.expiresAt = clock.expires_at;
+      const end = new Date(clock.expires_at).toLocaleTimeString();
+      lease.textContent = text('会话已开始，结束时间为 ', 'Session started. Ends at ') + end;
+    },
     onV8Loading({state, modelDownloadBytes, modelCacheBytes}) {
       const message = {
         source: text('已显示原片首帧', 'First frame visible'),
@@ -92,7 +102,7 @@ show({
   buildMode: bootstrap.buildMode,
   output: player.getOutput(),
   mouth,
-  expiresAt: bootstrap.expiresAt,
+  ...(bootstrap.v8Clock ? {} : { expiresAt: bootstrap.expiresAt }),
 });
 
 play.disabled = stop.disabled = false;

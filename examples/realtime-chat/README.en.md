@@ -1,10 +1,10 @@
 # Realtime avatar chat
 
-Use a V8-enabled environment and [the full repository](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-chat). Keep `examples/shared/v8_contract.py` next to the example directory. Follow [resource setup](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.en.md) before running the server. It checks the published SDK 3.0.2 pin before opening a session. The defaults are `KASAMILA_STYLE=C` and `KASAMILA_EMOTION=Neutral`.
+Use a V8-enabled environment and [the full repository](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-chat). Keep `examples/shared/v8_contract.py` next to the example directory. Follow [resource setup](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.en.md) before running the server. It checks the published SDK 3.0.3 pin before opening a session. The defaults are `KASAMILA_STYLE=C` and `KASAMILA_EMOTION=Neutral`.
 
 [English](README.en.md) | [简体中文](README.md)
 
-The anonymous [Kasamila application demo](https://www.kasamila.com/portal/apps) uses the V8 example with SDK 3.0.2 and the PCM bridge from `audio-bridge`. This example adds text input/transcripts, microphone PCM, provider adapters and interruption. It changes no SDK code, geometry inference or mouth rendering. YouTube/Twitch and commerce cards on the website are upcoming scenarios.
+The anonymous [Kasamila application demo](https://www.kasamila.com/portal/apps) uses the V8 example with SDK 3.0.3 and the PCM bridge from `audio-bridge`. This example adds text input/transcripts, microphone PCM, provider adapters and interruption. It changes no SDK code, geometry inference or mouth rendering. YouTube/Twitch and commerce cards on the website are upcoming scenarios.
 
 ## Run locally
 
@@ -46,3 +46,5 @@ Qwen 3.8 requires `VOICE_ENDPOINT=wss://WORKSPACE_ID.cn-beijing.maas.aliyuncs.co
 Avatar preparation and voice connection have separate status messages. Voice admission is requested after the avatar is ready, with a three-minute deadline covering the entire startup. Cancellation cleans up late initialization results. If the browser suspends audio, tap the audio activation button. Shopify starts its two-minute inactivity timer only after connecting. These are application-layer changes; the Kasamila API, SDK and mouth models are unchanged.
 
 Portal also waits for presented avatar video frames before voice admission; metadata alone is insufficient. A poster covers loading or buffering, playback blocks expose a user-gesture button, and persistent missing frames or decoding errors end with a retry message. The monitor does not rewrite SDK mouth rendering, frame callbacks, or geometry timelines.
+
+With SDK 3.0.3, downloading and initializing the selected speech model and first playable frame can take up to 600 seconds without consuming runtime. The seat stays occupied and the SDK renews 120-second grants. Wait for `player.prepareSpeech()` before opening a voice connection. Use the returned `expires_at` for the active deadline. Automatic speech preparation starts the clock as soon as it succeeds. For user-controlled startup choose `poster`. Always close the player with `destroy()`.

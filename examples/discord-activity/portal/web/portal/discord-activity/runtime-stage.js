@@ -17,7 +17,9 @@ window.kasamilaDiscordStage={async create(result,activitySession){
  const element=document.createElement('kasamila-avatar');document.getElementById('avatar').replaceChildren(element);
  player=await Kasamila.create({element,v8Preload:'speech',sessionToken:result.runtime.client_token,providerPreview:true});
  if(closed){await disposeDemoAvatar(player,result);throw new Error('discord_stage_closed');}
+ const clock=await player.prepareSpeech?.();
+ if(closed)throw new Error('discord_stage_closed');
  source=drivePcm(player,{sampleRate:16000,maxQueuedMs:400,playback:false});
- return {player,source};
+ return {player,source,clock};
 }};
 window.addEventListener('pagehide',()=>{closed=true;source?.abort();void disposeDemoAvatar(player,admission);});

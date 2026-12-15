@@ -1,3 +1,4 @@
+import {prepareRuntime} from "/common/avatar-host.mjs";
 import {AvatarAudioSink} from "/common/audio.mjs";
 const status = document.querySelector("#status"), loading = document.querySelector("#loading");
 let player, sink, socket, microphone, context, node, bootstrap;
@@ -39,6 +40,7 @@ document.querySelector("#start").onclick = async () => {
     loading.value = 2; show("Loading HLS, geometry and models…");
     player = await sdk.create({v8Preload:'speech', element: document.querySelector("#avatar"), sessionToken: bootstrap.sessionToken,
       templateMedia: bootstrap.templateMedia, resourceBaseUrl:bootstrap.resourceBaseUrl});
+    await prepareRuntime(player, bootstrap);
     loading.value = 4;
     sink = new AvatarAudioSink(player);
     socket = new WebSocket(new URL("/api/provider?channel=" + bootstrap.channel, location.href).href.replace(/^http/, "ws"));

@@ -33,7 +33,7 @@ from .shop_client import remote, verify_oauth, verify_webhook, verified_shop_ali
 from .shop_catalog import PREFIX, snapshot, tools, visible, product_detail, client_for, warm_catalogs, refresh_tasks
 from .shop_voice import ShopVoice, ShopAudioPump, ShopSpeechGate, instructions
 from .schemas import PortalLocale
-from .demo_startup import VoiceAdmission, prepare_voice, activate_voice
+from .demo_startup import VoiceAdmission, prepare_voice, activate_voice, speech_deadline, remaining
 
 router = APIRouter(include_in_schema=False)
 logger = logging.getLogger("uvicorn.error.portal.shopify")
@@ -375,8 +375,8 @@ def start(request: Request, payload: BuyerRequest, db: DatabaseSession):
         raise ApiError(429, "shop_limited", "Try again later")
     runtime = create_obs_runtime(request, store, db)
     ticket_data = {"nonce": secrets.token_urlsafe(24), "expires": time.time() + 120, "store": store["id"], "shop": store["shop"], "country": payload.country, "locale": payload.locale, "origin": source, "ip": request.client.host, "runtime_session": runtime["runtime"]["session_id"]}
-    ticket = seal_json(ticket_data, "portal-shopify-chat")
-    return response({**runtime, "ticket": ticket, "preparation": prepare_voice(ticket_data, "portal-shopify-chat")})
+    ticket = None if runtime["runtime"].get("v8_clock") else seal_json(ticket_data, "portal-shopify-chat")
+    return response({**runtime, "ticket": ticket, "preparation": prepare_voice(ticket_data, "portal-shopify-chat", runtime["runtime"])})
 
 
 @router.post("/portal/apps/shopify/voice-ticket")
@@ -490,6 +490,7 @@ async def socket(ws: WebSocket):
             runtime = db.scalar(select(RuntimeSession).where(RuntimeSession.session_id == ticket["runtime_session"]))
             if not runtime or runtime.status != "active" or runtime.expires_at <= utcnow() or runtime.origin != ticket["origin"]:
                 raise ValueError("Runtime no longer active")
+            deadline = speech_deadline(runtime)
             owns = True
             store, _ = public_store(db, ticket["store"])
             demos = load_settings(db)
@@ -579,7 +580,7 @@ async def socket(ws: WebSocket):
             close_reason = "shop_idle"
             await peer.send_json(event)
         tasks = [asyncio.create_task(receive()), asyncio.create_task(emit()), asyncio.create_task(peer.audio.run()), asyncio.create_task(wait_for_inactivity(lambda: last_input, idle_event))]
-        completed, _ = await asyncio.wait(tasks, timeout=600, return_when=asyncio.FIRST_COMPLETED)
+        completed, _ = await asyncio.wait(tasks, timeout=remaining(deadline, 600), return_when=asyncio.FIRST_COMPLETED)
         if not completed:
             close_reason = "shop_session_limit"
             await peer.send_json({"type": "ended", "code": close_reason})
