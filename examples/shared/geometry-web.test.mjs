@@ -18,16 +18,21 @@ const listen = async server => {
 const release = {status:'supported', protocol:'kasamila-runtime-v1', geometry_contract:'kasamila-native-v8',
   capabilities:['geometry-v8','protected-runtime-v1','license-grant-v1']};
 
-for (const mode of ['v8','v7']) test(mode === 'v8' ?
-  'V8 pins a supported SDK before creating a session, even with V7 stable' :
-  'V7 retains the descriptor and its own SDK without any V8 options', {timeout:30000}, async t => {
+for (const {mode, version, pin = '', preload = '', isolated, title} of [
+  {mode:'v8', version:'3.0.2', isolated:true, title:'V8 prepares speech in an isolated document with V7 stable'},
+  {mode:'v8', version:'3.0.2', preload:'poster', isolated:false, title:'V8 allows a poster-only start and explicit opt-out from isolation'},
+  {mode:'v8', version:'3.0.1', pin:'3.0.1', isolated:true, title:'A previous V8 pin omits the new option'},
+  {mode:'v7', version:'2.1.0', isolated:false, title:'V7 retains the descriptor and its own SDK without any V8 options'},
+]) test(title, {timeout:30000}, async t => {
+  const supported = version === '3.0.2' ?
+    {...release, capabilities:[...release.capabilities, 'v8-preload-v1']} : release;
   let published = true;
   const requests = [];
   const api = createServer(async (req,res) => {
     res.setHeader('Content-Type','application/json');
     if (req.url === '/api/v1/runtime/releases' && req.method === 'GET') {
       return res.end(JSON.stringify({data:{stable:'2.1.0', default:'2.1.0', releases:{
-        '2.1.0':{status:'supported',capabilities:['geometry-v7']}, ...(published ? {'3.0.2':release} : {})
+        '2.1.0':{status:'supported',capabilities:['geometry-v7']}, ...(published ? {[version]:supported} : {})
       }}}));
     }
     if (req.url !== '/api/v1/runtime/sessions' || req.method !== 'POST') {
@@ -37,7 +42,7 @@ for (const mode of ['v8','v7']) test(mode === 'v8' ?
     let body = '';
     for await(const part of req) body += part;
     requests.push({authorization:req.headers.authorization,body:JSON.parse(body)});
-    res.end(JSON.stringify({data:{client_token:'local-session',sdk:{version:mode==='v8'?'3.0.2':'2.1.0'}}}));
+    res.end(JSON.stringify({data:{client_token:'local-session',sdk:{version}}}));
   });
   const apiBase = 'http://127.0.0.1:'+await listen(api);
   t.after(()=>api.close());
@@ -55,15 +60,22 @@ for (const mode of ['v8','v7']) test(mode === 'v8' ?
   const child = spawn(process.execPath, [example], {stdio:['ignore','pipe','pipe'], env:{
     ...process.env, PORT:String(port), APP_ORIGIN:origin, KASAMILA_API_BASE:apiBase,
     KASAMILA_RUNTIME_PIPELINE:mode==='v8'?'':'v7', KASAMILA_TEMPLATE_CODE:'001', KASAMILA_AVATAR_ID:'999000000001',
-    KASAMILA_STYLE:'', KASAMILA_EMOTION:'', KASAMILA_SDK_VERSION:'', KASAMILA_API_KEY:'local-only-fixture',
+    KASAMILA_STYLE:'', KASAMILA_EMOTION:'', KASAMILA_SDK_VERSION:pin, KASAMILA_V8_PRELOAD:preload,
+    KASAMILA_ISOLATE_WASM:preload==='poster'?'0':'', KASAMILA_API_KEY:'local-only-fixture',
     KASAMILA_RESOURCE_BASE_URL:origin+'/protected/', KASAMILA_MEDIA_DESCRIPTOR:descriptor, KASAMILA_OUTPUT_MODE:'transparent'
   }});
   let error='';
   child.stderr.on('data',b=>{error+=b;});
   t.after(()=>{if(child.exitCode===null)child.kill();});
   await Promise.race([once(child.stdout,'data'),once(child,'exit').then(()=>{throw Error(error || 'demo exited');})]);
+  const document = await fetch(origin+'/');
+  assert.equal(document.status,200);
+  assert.equal(document.headers.get('cross-origin-opener-policy'),isolated?'same-origin':null);
+  assert.equal(document.headers.get('cross-origin-embedder-policy'),isolated?'require-corp':null);
+  await document.text();
   const token = ()=>fetch(origin+'/api/runtime-token',{method:'POST'});
   const result = await token();
+  assert.equal(result.headers.get('cross-origin-embedder-policy'),null);
   const value = await result.json();
   assert.equal(result.status,200);
   assert.equal(value.sessionToken,'local-session');
@@ -76,6 +88,7 @@ for (const mode of ['v8','v7']) test(mode === 'v8' ?
     assert.deepEqual(value.emotions,[]);
     assert.equal(requests[0].body.client.sdk_version,'2.1.0');
     assert.ok(!('v8_controls' in requests[0].body));
+    assert.ok(!('v8_preload' in requests[0].body));
     return;
   }
   assert.equal(value.resourceBaseUrl,origin+'/protected/');
@@ -86,7 +99,9 @@ for (const mode of ['v8','v7']) test(mode === 'v8' ?
   assert.equal(authorization,'Bearer local-only-fixture');
   assert.equal(body.origin,origin);
   assert.equal(body.output_mode,'transparent');
-  assert.equal(body.client.sdk_version,'3.0.2');
+  assert.equal(body.client.sdk_version,version);
+  assert.equal(body.v8_preload,version==='3.0.2'?preload||'speech':undefined);
+  assert.equal(body.client.required_capabilities.includes('v8-preload-v1'),version==='3.0.2');
   assert.equal(body.client.geometry_contract,'kasamila-native-v8');
   assert.deepEqual(body.v8_controls,{style:'C',emotion:'Neutral',strength:1});
   published=false;

@@ -54,15 +54,22 @@ const createOptions = {
 if (bootstrap.pipeline === 'v8') {
   const hint = document.createElement('div');
   hint.setAttribute('role', 'status');
-  status.before(hint);
+  const traffic = document.createElement('small');
+  status.before(hint, traffic);
+  // The manifest carries the preload option chosen by the server.
   Object.assign(createOptions, bootstrap.v8Controls, {
-    v8Preload: 'speech',
-    onV8Loading({state}) {
-      hint.textContent = {
+    onV8Loading({state, modelDownloadBytes, modelCacheBytes}) {
+      const message = {
         source: text('已显示原片首帧', 'First frame visible'),
         preparing: text('正在准备语音推理，可直接点击播放。', 'Preparing speech. You can press Play now.'),
         ready: text('语音推理已就绪', 'Speech ready'),
       }[state] || '';
+      if (hint.textContent !== message) hint.textContent = message;
+      if (Number.isFinite(modelDownloadBytes) && Number.isFinite(modelCacheBytes)) {
+        const mb = n => (n / 1048576).toFixed(1) + ' MiB';
+        traffic.textContent = text('模型下载 ', 'Models downloaded ') + mb(modelDownloadBytes) +
+          text('，命中缓存 ', ', from cache ') + mb(modelCacheBytes);
+      }
     },
   });
 }
@@ -89,18 +96,27 @@ show({
 });
 
 play.disabled = stop.disabled = false;
+let playId = 0;
 play.addEventListener('click', async () => {
   const file = document.querySelector('#audio').files[0];
   if (!file) return show(text('请先选择音频文件', 'Choose an audio file first.'));
+  const id = ++playId;
   try {
-    await player.setAudioFile(file);
-    show(text('正在播放 ', 'Playing ') + file.name);
+    show(text('正在准备播放 ', 'Preparing ') + file.name);
+    const result = await player.setAudioFile(file);
+    if (id !== playId) return;
+    if (bootstrap.pipeline === 'v8' && result?.frames) {
+      show({file: file.name, frames: result.frames, inference: result.inferenceBackend,
+        presentation: result.presentationBackend, firstFrameMs: result.firstFrameMs,
+        rebufferCount: result.rebufferCount});
+    } else show(text('正在播放 ', 'Playing ') + file.name);
   } catch (error) {
-    show({ error: error.message });
+    if (id === playId) show({ error: error.message });
   }
 });
 
 stop.addEventListener('click', async () => {
+  ++playId;
   try {
     await player.stop();
     show(text('声音已停止。', 'Playback stopped.'));

@@ -30,6 +30,12 @@ Open `http://127.0.0.1:8788/?lang=en`, select an audio file and play it. The ini
 
 The browser can reuse verified ciphertext across visits and share identical model files between templates. Each session still requires authorization. Clearing browser data or disabling persistent storage can cause another download. Release the session on exit and stop playback before changing audio.
 
+## First frame and playback
+
+The server requests `v8_preload` for SDK 3.0.2 sessions. The default `speech` mode shows the first source frame and prepares speech for the selected avatar in the background. Set `KASAMILA_V8_PRELOAD=poster` to wait until playback before loading the models. The page reports downloaded and cached shared model data in MiB. The counters exclude video, mattes and geometry.
+
+The standalone V8 page enables cross-origin isolation for threaded WASM. Check `window.crossOriginIsolated` over HTTPS or on localhost. When embedding the page or using login popups, check compatibility with cross-origin resources and popup flows. Set `KASAMILA_ISOLATE_WASM=0` if needed. Single-threaded WASM can take longer to start playback. Restart the sample after changing its configuration.
+
 ## Run a V7 template
 
 For SDK 2.1.0, prepare HLS media and a descriptor using the [geometry media guide](../../docs/api_v1_geometry_runtime_guide.en.md). Stop the demo and configure the key, template, output mode and origin for the V7 environment, then run the following commands.

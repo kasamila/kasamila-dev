@@ -19,6 +19,9 @@ const runtimePipeline = process.env.KASAMILA_RUNTIME_PIPELINE || 'v8';
 if (!['v7','v8'].includes(runtimePipeline)) throw new Error('Unsupported Runtime pipeline');
 const sdkVersion = process.env.KASAMILA_SDK_VERSION || (runtimePipeline === 'v8' ? '3.0.2' : '2.1.0');
 const resourceBaseUrl = process.env.KASAMILA_RESOURCE_BASE_URL || '';
+// Keep older pinned releases usable without declaring a capability they do not have.
+const v8Preload = process.env.KASAMILA_V8_PRELOAD || (sdkVersion === '3.0.2' ? 'speech' : undefined);
+const isolate = runtimePipeline === 'v8' && process.env.KASAMILA_ISOLATE_WASM !== '0';
 const v8Controls = { style: process.env.KASAMILA_STYLE || 'C', emotion: process.env.KASAMILA_EMOTION || 'Neutral' };
 
 const types = {
@@ -49,7 +52,7 @@ async function createRuntimeSession() {
   if (!apiKey || !avatarId) {
     throw new Error('KASAMILA_API_KEY and KASAMILA_AVATAR_ID are required');
   }
-  const v8 = runtimePipeline === 'v8' ? await v8SessionOptions(apiBase, v8Controls, fetch, sdkVersion) : null;
+  const v8 = runtimePipeline === 'v8' ? await v8SessionOptions(apiBase, {...v8Controls, v8Preload}, fetch, sdkVersion) : null;
   const response = await fetch(`${apiBase}/api/v1/runtime/sessions`, {
     method: 'POST',
     headers: {
@@ -70,7 +73,7 @@ async function createRuntimeSession() {
         update_policy: updatePolicy,
         required_capabilities: ['geometry-v7', 'hls', 'protected-runtime-v1', 'license-grant-v1'],
       },
-      ...(v8 ? { v8_controls: v8.v8_controls } : {}),
+      ...(v8 ? { v8_controls: v8.v8_controls, v8_preload: v8.v8_preload } : {}),
     }),
   });
   const payload = await response.json().catch(() => ({}));
@@ -135,6 +138,12 @@ createServer(async (request, response) => {
   if (!path || !existsSync(path) || !statSync(path).isFile()) {
     json(response, 404, { error: 'Not found' });
     return;
+  }
+  // Only the standalone document opts into threaded WASM. Other responses
+  // keep their original CORS and media behavior.
+  if (isolate && extname(path) === '.html') {
+    response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
   }
   response.writeHead(200, {
     'Content-Type': types[extname(path)] || 'application/octet-stream',
