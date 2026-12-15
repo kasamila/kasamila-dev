@@ -11,9 +11,19 @@ import { fileURLToPath } from 'node:url';
 
 const example = fileURLToPath(new URL('../geometry-runtime-web/server.mjs', import.meta.url));
 const listen = async server => {
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  return server.address().port;
+  // Some Windows dynamic port ranges include ports rejected by fetch.
+  for (let attempt = 0; ; attempt++) {
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const port = server.address().port;
+    try {
+      await fetch('http://127.0.0.1:'+port+'/', {method:'HEAD', headers:{Connection:'close'}});
+      return port;
+    } catch (error) {
+      await new Promise(resolve => server.close(resolve));
+      if (error.cause?.message !== 'bad port' || attempt >= 8) throw error;
+    }
+  }
 };
 const release = {status:'supported', protocol:'kasamila-runtime-v1', geometry_contract:'kasamila-native-v8',
   capabilities:['geometry-v8','protected-runtime-v1','license-grant-v1']};
@@ -31,6 +41,9 @@ for (const {mode, version, pin = '', preload = '', isolated, title} of [
   if (version === '3.0.3') supported.capabilities.push('v8-speech-clock-v1');
   let published = true;
   const requests = [];
+  const clock = version === '3.0.3' ? {
+    state:'preparing', prepare_until:'2026-12-16T20:15:00Z', started_at:null, duration_seconds:120,
+  } : undefined;
   const api = createServer(async (req,res) => {
     res.setHeader('Content-Type','application/json');
     if (req.url === '/api/v1/runtime/releases' && req.method === 'GET') {
@@ -45,11 +58,11 @@ for (const {mode, version, pin = '', preload = '', isolated, title} of [
     let body = '';
     for await(const part of req) body += part;
     requests.push({authorization:req.headers.authorization,body:JSON.parse(body)});
-    res.end(JSON.stringify({data:{client_token:'local-session',sdk:{version}}}));
+    res.end(JSON.stringify({data:{client_token:'local-session',sdk:{version},v8_clock:clock}}));
   });
   const apiBase = 'http://127.0.0.1:'+await listen(api);
   t.after(()=>api.close());
-  const probe = createServer();
+  const probe = createServer((req,res)=>res.end());
   const port = await listen(probe);
   await new Promise(resolve=>probe.close(resolve));
   const origin = 'http://127.0.0.1:'+port;
@@ -82,6 +95,7 @@ for (const {mode, version, pin = '', preload = '', isolated, title} of [
   const value = await result.json();
   assert.equal(result.status,200);
   assert.equal(value.sessionToken,'local-session');
+  assert.deepEqual(value.v8Clock,clock);
   assert.equal(value.pipeline,mode);
   assert.equal(JSON.stringify(value).includes('local-only-fixture'),false);
   assert.equal(requests.length,1);
