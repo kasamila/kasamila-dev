@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# TEN Framework + Kasamila SDK 3.0.1
+# TEN Framework + Kasamila SDK 3.0.2
 
 Integration path: PCM. [Shared setup and lifecycle](../README.en.md).
 

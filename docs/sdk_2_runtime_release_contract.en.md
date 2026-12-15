@@ -4,7 +4,7 @@ English | [简体中文](sdk_2_runtime_release_contract.md)
 
 # SDK 2.1.0: one migration, independently versioned Runtime releases
 
-> This guide covers earlier integrations. For a V8 template use the [SDK 3.0.1 setup](native-v8.en.md) and the encrypted resource directory.
+> This guide covers earlier integrations. For a V8 template use the [SDK 3.0.2 setup](native-v8.en.md) and the encrypted resource directory.
 
 Release: SDK 2.1.0. Verify actual production availability through /api/v1/runtime/releases.
 Migration from SDK 1 is breaking: SDK 1, mutable entry points and fine-tuned templates have no compatibility layer.

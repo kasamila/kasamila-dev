@@ -1,10 +1,10 @@
 # 实时数字人聊天
 
-请从[完整样例仓库](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-chat)运行，保留同级目录中的 `examples/shared/v8_contract.py`。先按[自托管资源指南](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.md)准备 V8 环境。服务端会在创建会话前核对 SDK 3.0.1 的发布状态。默认设置为 `KASAMILA_STYLE=C` 和 `KASAMILA_EMOTION=Neutral`。
+请从[完整样例仓库](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-chat)运行，保留同级目录中的 `examples/shared/v8_contract.py`。先按[自托管资源指南](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.md)准备 V8 环境。服务端会在创建会话前核对 SDK 3.0.2 的发布状态。默认设置为 `KASAMILA_STYLE=C` 和 `KASAMILA_EMOTION=Neutral`。
 
 [English](README.en.md) | [简体中文](README.md)
 
-官网的[免登录应用展示](https://www.kasamila.com/portal/apps)使用 V8 样例的 SDK 3.0.1 与 `audio-bridge` PCM 底座。本例增加文字输入与回复文本、麦克风输入、五个平台的语音适配和打断，不修改 SDK、几何推理或口腔渲染。YouTube/Twitch 与卖货展示目前是即将推出的场景。
+官网的[免登录应用展示](https://www.kasamila.com/portal/apps)使用 V8 样例的 SDK 3.0.2 与 `audio-bridge` PCM 底座。本例增加文字输入与回复文本、麦克风输入、五个平台的语音适配和打断，不修改 SDK、几何推理或口腔渲染。YouTube/Twitch 与卖货展示目前是即将推出的场景。
 
 ## 本地运行
 

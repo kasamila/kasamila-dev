@@ -37,7 +37,7 @@ document.querySelector("#start").onclick = async () => {
     const {loadKasamila} = await import(new URL("/sdk/bootstrap/1/loader.mjs", bootstrap.apiBase).href);
     const sdk = await loadKasamila(bootstrap.sdk, bootstrap.apiBase);
     loading.value = 2; show("Loading HLS, geometry and models…");
-    player = await sdk.create({element: document.querySelector("#avatar"), sessionToken: bootstrap.sessionToken,
+    player = await sdk.create({v8Preload:'speech', element: document.querySelector("#avatar"), sessionToken: bootstrap.sessionToken,
       templateMedia: bootstrap.templateMedia, resourceBaseUrl:bootstrap.resourceBaseUrl});
     loading.value = 4;
     sink = new AvatarAudioSink(player);

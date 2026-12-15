@@ -113,7 +113,7 @@ async function start(retried=false){
    onState(available){if(attempt!==version||ending)return;mediaReady=available;if(running){if(!available)interrupt();ready=available;status(demoText(available?'connected':'videoBuffering'));controls();}},
    onFailure(note){if(attempt===version)void end(note);}
   });
-  let created;try{created=await Kasamila.create({element,sessionToken:result.runtime.client_token,templateMedia:result.template_media,providerPreview:!result.template_media});}finally{initializing=false;}
+  let created;try{created=await Kasamila.create({element,v8Preload:'speech',sessionToken:result.runtime.client_token,templateMedia:result.template_media,providerPreview:!result.template_media});}finally{initializing=false;}
   if(attempt!==version){await disposeDemoAvatar(created,result);return;}player=created;pendingPlayer=null;
   phase='video';guard.video(presentation);await presentation.wait(created);if(attempt!==version)return;
   phase='voice';guard.connecting();const ticket=await voiceTicket('/portal/apps/voice-ticket',result,guard.signal);if(attempt!==version)return;

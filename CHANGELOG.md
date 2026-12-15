@@ -1,5 +1,11 @@
 # Public developer resources
 
+## V8 streaming startup · 2026-12-15
+
+- Updated the example pin to SDK 3.0.2. Check for a published release before starting a session.
+- Show the source frame before speech and prepare the selected avatar during an active voice session.
+- Documented the optional preload setting, browser cache limits and continued support for older pins.
+
 ## V8 examples · 2026-12-15
 
 - Added SDK 3.0.1 release checks and encrypted directory validation to the browser, chat and livestream servers.

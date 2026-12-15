@@ -51,7 +51,21 @@ const createOptions = {
   element: component,
   sessionToken: bootstrap.sessionToken,
 };
-if (bootstrap.pipeline === 'v8') Object.assign(createOptions, bootstrap.v8Controls);
+if (bootstrap.pipeline === 'v8') {
+  const hint = document.createElement('div');
+  hint.setAttribute('role', 'status');
+  status.before(hint);
+  Object.assign(createOptions, bootstrap.v8Controls, {
+    v8Preload: 'speech',
+    onV8Loading({state}) {
+      hint.textContent = {
+        source: text('已显示原片首帧', 'First frame visible'),
+        preparing: text('正在准备语音推理，可直接点击播放。', 'Preparing speech. You can press Play now.'),
+        ready: text('语音推理已就绪', 'Speech ready'),
+      }[state] || '';
+    },
+  });
+}
 if (bootstrap.resourceBaseUrl) createOptions.resourceBaseUrl = bootstrap.resourceBaseUrl;
 if (bootstrap.templateMedia && bootstrap.mediaDelivery === 'hls') {
   createOptions.templateMedia = bootstrap.templateMedia;

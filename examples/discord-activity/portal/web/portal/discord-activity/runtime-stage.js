@@ -15,7 +15,7 @@ window.kasamilaDiscordStage={async create(result,activitySession){
  const Kasamila=await loadKasamila(descriptor,location.origin);
  if(closed)throw new Error('discord_stage_closed');
  const element=document.createElement('kasamila-avatar');document.getElementById('avatar').replaceChildren(element);
- player=await Kasamila.create({element,sessionToken:result.runtime.client_token,providerPreview:true});
+ player=await Kasamila.create({element,v8Preload:'speech',sessionToken:result.runtime.client_token,providerPreview:true});
  if(closed){await disposeDemoAvatar(player,result);throw new Error('discord_stage_closed');}
  source=drivePcm(player,{sampleRate:16000,maxQueuedMs:400,playback:false});
  return {player,source};

@@ -67,6 +67,6 @@ test('complete file FIFO reserves arrival order before asynchronous decode; inte
 test('OBS and Streamlabs forward the V8 resource directory to the player', () => {
   const element = {};
   const grant = {sessionToken: 'local', resourceBaseUrl: 'https://media.example/family/'};
-  assert.deepEqual(playerOptions(element, {...grant, templateMedia: null, channel: 'local-only'}), {element, ...grant});
+  assert.deepEqual(playerOptions(element, {...grant, templateMedia: null, channel: 'local-only'}), {element, ...grant, v8Preload: 'speech'});
   assert.throws(() => playerOptions(element, {sessionToken:'local'}), /directory/);
 });

@@ -21,10 +21,14 @@ export function resourceDirectory(value) {
   return url.href;
 }
 
-export function selectV8Client(registry, versionPin) {
-  const version = versionPin || '3.0.1';
+export function selectV8Client(registry, versionPin, preload) {
+  const version = versionPin || '3.0.2';
   const release = registry.releases?.[version];
   const required = ['geometry-v8', 'protected-runtime-v1', 'license-grant-v1'];
+  if (preload !== undefined) {
+    if (!['poster', 'speech'].includes(preload)) throw new Error('Invalid V8 preload mode');
+    required.push('v8-preload-v1');
+  }
   if (release?.status !== 'supported' || release.protocol !== 'kasamila-runtime-v1'
       || release.geometry_contract !== 'kasamila-native-v8' || !Array.isArray(release.capabilities)
       || !required.every(capability => release.capabilities.includes(capability))) {
@@ -38,5 +42,7 @@ export async function v8SessionOptions(apiBase, options = {}, fetcher = fetch, v
   const response = await fetcher(new URL('/api/v1/runtime/releases', apiBase), {signal: AbortSignal.timeout(15000)});
   const body = await response.json();
   if (!response.ok) throw new Error('Runtime release registry is unavailable');
-  return { client: selectV8Client(body.data || body, versionPin), v8_controls: controls(options) };
+  const client = selectV8Client(body.data || body, versionPin, options.v8Preload);
+  return { client, v8_controls: controls(options),
+    ...(options.v8Preload !== undefined ? {v8_preload: options.v8Preload} : {}) };
 }

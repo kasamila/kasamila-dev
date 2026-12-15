@@ -1,6 +1,6 @@
 # YouTube / Twitch 数字人直播样例
 
-请从[完整样例仓库](https://github.com/kasamila/kasamila-dev/tree/main/examples/livestream)运行，保留同级目录中的 `examples/shared/v8_contract.py`。先按[自托管资源指南](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.md)准备 V8 环境。服务端会在创建会话前核对 SDK 3.0.1 的发布状态。默认设置为 `KASAMILA_STYLE=C` 和 `KASAMILA_EMOTION=Neutral`。
+请从[完整样例仓库](https://github.com/kasamila/kasamila-dev/tree/main/examples/livestream)运行，保留同级目录中的 `examples/shared/v8_contract.py`。先按[自托管资源指南](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.md)准备 V8 环境。服务端会在创建会话前核对 SDK 3.0.2 的发布状态。默认设置为 `KASAMILA_STYLE=C` 和 `KASAMILA_EMOTION=Neutral`。
 
 本样例复用 Kasamila **现有发布的 Runtime API/SDK**，不修改 SDK、几何或 API 服务。YouTube 使用官方 gRPC `liveChatMessages.streamList` 长连接推送，断线后通过 `nextPageToken` 续接；Twitch 使用 EventSub WebSocket 与 Send Chat Message API。有效消息通过文本提交给 Qwen 端到端实时模型。
 

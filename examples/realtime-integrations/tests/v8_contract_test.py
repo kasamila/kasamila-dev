@@ -17,11 +17,21 @@ class NativeDemoTest(unittest.IsolatedAsyncioTestCase):
         release = {"status": "supported", "protocol": "kasamila-runtime-v1", "geometry_contract": "kasamila-native-v8",
                    "capabilities": ["geometry-v8", "protected-runtime-v1", "license-grant-v1"]}
         response = Mock()
-        response.json.return_value = {"data": {"stable": "2.1.0", "default": "2.1.0", "releases": {"3.0.1": release}}}
+        response.json.return_value = {"data": {"stable": "2.1.0", "default": "2.1.0", "releases": {"3.0.2": release}}}
         client = Mock(get=AsyncMock(return_value=response))
         data = await v8_session_options(client, "https://api.example")
-        self.assertEqual(data["client"]["sdk_version"], "3.0.1")
+        self.assertEqual(data["client"]["sdk_version"], "3.0.2")
         self.assertEqual(data["v8_controls"], {"style": "C", "emotion": "Neutral", "strength": 1})
+        self.assertNotIn("v8_preload", data)
+        with self.assertRaises(ValueError):
+            await v8_session_options(client, "https://api.example", preload="speech")
+        release["capabilities"].append("v8-preload-v1")
+        for mode in ("poster", "speech"):
+            data = await v8_session_options(client, "https://api.example", preload=mode)
+            self.assertEqual(data["v8_preload"], mode)
+            self.assertIn("v8-preload-v1", data["client"]["required_capabilities"])
+        with self.assertRaises(ValueError):
+            await v8_session_options(client, "https://api.example", preload="all")
         os.environ.update(KASAMILA_STYLE="J", KASAMILA_EMOTION="Anger")
         data = await v8_session_options(client, "https://api.example")
         self.assertEqual(data["v8_controls"]["emotion"], "Anger")

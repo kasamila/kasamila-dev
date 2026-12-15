@@ -28,7 +28,7 @@ test("local TEN relay authorizes Kasamila, protects secrets and ends lease on di
   const reserve = createServer(); await new Promise(resolve => reserve.listen(0, "127.0.0.1", resolve));
   const port = reserve.address().port; await new Promise(resolve => reserve.close(resolve));
   const origin = "http://127.0.0.1:" + port;
-  const child = spawn(process.execPath, ["server.mjs"], {env: {
+  const child = spawn(process.execPath, ["server.mjs"], {cwd: new URL("../", import.meta.url), env: {
     ...process.env, PORT: String(port), APP_ORIGIN: origin, PROVIDER: "ten",
     TEN_WS_URL: "ws://127.0.0.1:" + upstream.address().port,
     KASAMILA_API_BASE: "http://127.0.0.1:" + api.address().port,

@@ -1,6 +1,6 @@
 # YouTube / Twitch digital human livestream example
 
-Use a V8-enabled environment and [the full repository](https://github.com/kasamila/kasamila-dev/tree/main/examples/livestream). Keep `examples/shared/v8_contract.py` next to the example directory. Follow [resource setup](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.en.md) before running the server. It checks the published SDK 3.0.1 pin before opening a session. The defaults are `KASAMILA_STYLE=C` and `KASAMILA_EMOTION=Neutral`.
+Use a V8-enabled environment and [the full repository](https://github.com/kasamila/kasamila-dev/tree/main/examples/livestream). Keep `examples/shared/v8_contract.py` next to the example directory. Follow [resource setup](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.en.md) before running the server. It checks the published SDK 3.0.2 pin before opening a session. The defaults are `KASAMILA_STYLE=C` and `KASAMILA_EMOTION=Neutral`.
 
 [中文](README.md)
 

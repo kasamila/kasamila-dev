@@ -25,7 +25,9 @@ def template_media():
     return {"resourceBaseUrl": base}
 
 
-async def v8_session_options(client, base):
+async def v8_session_options(client, base, *, preload=None):
+    if preload is not None and preload not in ("poster", "speech"):
+        raise ValueError("Invalid V8 preload mode")
     style, emotion = os.getenv("KASAMILA_STYLE") or "C", os.getenv("KASAMILA_EMOTION") or "Neutral"
     if style not in ("C", "M", "J") or emotion not in EMOTIONS:
         raise ValueError("Invalid V8 style or emotion")
@@ -34,7 +36,9 @@ async def v8_session_options(client, base):
     payload = response.json()
     registry = payload.get("data", payload)
     required = ["geometry-v8", "protected-runtime-v1", "license-grant-v1"]
-    version = os.getenv("KASAMILA_SDK_VERSION") or "3.0.1"
+    if preload is not None:
+        required.append("v8-preload-v1")
+    version = os.getenv("KASAMILA_SDK_VERSION") or "3.0.2"
     release = registry["releases"].get(version, {})
     if (release.get("status") != "supported" or release.get("protocol") != "kasamila-runtime-v1"
             or release.get("geometry_contract") != "kasamila-native-v8"
@@ -43,4 +47,5 @@ async def v8_session_options(client, base):
     return {"client": {"sdk_version": version, "protocol": release["protocol"],
                        "geometry_contract": release["geometry_contract"], "update_policy": "pinned",
                        "required_capabilities": required},
+            **({"v8_preload": preload} if preload is not None else {}),
             "v8_controls": {"style": style, "emotion": emotion, "strength": 1}}

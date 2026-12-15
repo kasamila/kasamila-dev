@@ -1,10 +1,10 @@
 # Realtime avatar chat
 
-Use a V8-enabled environment and [the full repository](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-chat). Keep `examples/shared/v8_contract.py` next to the example directory. Follow [resource setup](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.en.md) before running the server. It checks the published SDK 3.0.1 pin before opening a session. The defaults are `KASAMILA_STYLE=C` and `KASAMILA_EMOTION=Neutral`.
+Use a V8-enabled environment and [the full repository](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-chat). Keep `examples/shared/v8_contract.py` next to the example directory. Follow [resource setup](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.en.md) before running the server. It checks the published SDK 3.0.2 pin before opening a session. The defaults are `KASAMILA_STYLE=C` and `KASAMILA_EMOTION=Neutral`.
 
 [English](README.en.md) | [简体中文](README.md)
 
-The anonymous [Kasamila application demo](https://www.kasamila.com/portal/apps) uses the V8 example with SDK 3.0.1 and the PCM bridge from `audio-bridge`. This example adds text input/transcripts, microphone PCM, provider adapters and interruption. It changes no SDK code, geometry inference or mouth rendering. YouTube/Twitch and commerce cards on the website are upcoming scenarios.
+The anonymous [Kasamila application demo](https://www.kasamila.com/portal/apps) uses the V8 example with SDK 3.0.2 and the PCM bridge from `audio-bridge`. This example adds text input/transcripts, microphone PCM, provider adapters and interruption. It changes no SDK code, geometry inference or mouth rendering. YouTube/Twitch and commerce cards on the website are upcoming scenarios.
 
 ## Run locally
 

@@ -90,7 +90,7 @@ async function start(){if(running||starting||ending||!current)return;starting=tr
   onState(available){if(attempt!==sessionVersion||ending)return;mediaReady=available;if(running){if(!available)interrupt();ready=available&&!reconnecting;status(demoText(available?(reconnecting?'connectingVoice':'connected'):'videoBuffering'));controls();}},
   onFailure(note){if(attempt===sessionVersion)void end(note);}
  });
- const created=await Kasamila.create({element,sessionToken:result.runtime.client_token,templateMedia:result.template_media,providerPreview:!result.template_media});if(attempt!==sessionVersion){await disposeDemoAvatar(created,result);return;}player=created;pendingPlayer=null;
+ const created=await Kasamila.create({element,v8Preload:'speech',sessionToken:result.runtime.client_token,templateMedia:result.template_media,providerPreview:!result.template_media});if(attempt!==sessionVersion){await disposeDemoAvatar(created,result);return;}player=created;pendingPlayer=null;
  guard.video(presentation);await presentation.wait(created);if(attempt!==sessionVersion)return;
  guard.connecting();const ticket=await voiceTicket('/portal/apps/shopify/voice-ticket',result,guard.signal);if(attempt!==sessionVersion)return;
  function connectSocket(resume=false){

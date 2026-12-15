@@ -4,11 +4,11 @@
 
 [获取样例源码](https://github.com/kasamila/kasamila-dev/tree/main/examples/geometry-runtime-web) · [共享会话配置](https://github.com/kasamila/kasamila-dev/blob/main/examples/shared/v8-contract.mjs)
 
-默认使用 V8 和 Web SDK 3.0.1。请从公开仓库根目录运行，保留 `examples/shared`。后端使用 API Key 创建短期会话，浏览器按会话加载 SDK，读取开发者托管的加密资源。示例服务只监听本机，公开部署前要加上用户身份校验、模板授权和频率限制。
+默认使用 V8 和 Web SDK 3.0.2。请从公开仓库根目录运行，保留 `examples/shared`。后端使用 API Key 创建短期会话，浏览器按会话加载 SDK，读取开发者托管的加密资源。示例服务只监听本机，公开部署前要加上用户身份校验、模板授权和频率限制。
 
 ## 准备 V8 资源
 
-1. 选择已完成 V8 发布的公共模板或当前工作区的私有模板。确认目标环境的 `GET /api/v1/runtime/releases` 列出支持 `geometry-v8` 的 3.0.1。若该版本不可用，样例会在创建会话前返回错误。
+1. 选择已完成 V8 发布的公共模板或当前工作区的私有模板。确认目标环境的 `GET /api/v1/runtime/releases` 列出支持 `geometry-v8` 的 3.0.2。若该版本不可用，样例会在创建会话前返回错误。
 2. 在后端用 API Key 作为 Bearer 凭据请求 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}`。以响应头 `X-Content-SHA256` 检查下载的 ZIP。将其中的 JSON 清单和 `objects/` 原样部署到自己的 HTTPS 静态目录，允许 SDK 来源跨域读取。基础地址以斜线结尾。
 3. 在平台授权应用来源。用服务器的密钥管理工具设置 `KASAMILA_API_KEY`，避免写入网页、提交记录或日志。用实际环境和模板替换下列示例。这里使用 Node.js 20 及以上和 PowerShell。
 
@@ -17,7 +17,7 @@ $env:KASAMILA_API_BASE='https://api.example.com'
 $env:KASAMILA_AVATAR_ID='999000000001'
 $env:KASAMILA_TEMPLATE_CODE='001'
 $env:KASAMILA_RUNTIME_PIPELINE='v8'
-$env:KASAMILA_SDK_VERSION='3.0.1'
+$env:KASAMILA_SDK_VERSION='3.0.2'
 $env:KASAMILA_RESOURCE_BASE_URL='https://assets.example.com/avatars/001/'
 $env:KASAMILA_OUTPUT_MODE='original'
 $env:APP_ORIGIN='http://127.0.0.1:8788'

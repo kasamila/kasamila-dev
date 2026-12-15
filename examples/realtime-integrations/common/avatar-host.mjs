@@ -103,7 +103,7 @@ export class AvatarHost {
 export function playerOptions(element, bootstrap) {
   const {sessionToken, resourceBaseUrl} = bootstrap;
   if (!resourceBaseUrl) throw new Error('V8 encrypted resource directory unavailable');
-  return {element, sessionToken, resourceBaseUrl};
+  return {element, sessionToken, resourceBaseUrl, v8Preload: 'speech'};
 }
 
 export async function createRuntime(element, {room, output} = {}) {

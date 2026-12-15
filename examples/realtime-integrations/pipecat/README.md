@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# Pipecat + Kasamila SDK 3.0.1
+# Pipecat + Kasamila SDK 3.0.2
 
 方式：RTC。[公共初始化与计费生命周期](../README.md)。
 

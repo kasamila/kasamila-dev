@@ -27,7 +27,7 @@ for (const mode of ['v8','v7']) test(mode === 'v8' ?
     res.setHeader('Content-Type','application/json');
     if (req.url === '/api/v1/runtime/releases' && req.method === 'GET') {
       return res.end(JSON.stringify({data:{stable:'2.1.0', default:'2.1.0', releases:{
-        '2.1.0':{status:'supported',capabilities:['geometry-v7']}, ...(published ? {'3.0.1':release} : {})
+        '2.1.0':{status:'supported',capabilities:['geometry-v7']}, ...(published ? {'3.0.2':release} : {})
       }}}));
     }
     if (req.url !== '/api/v1/runtime/sessions' || req.method !== 'POST') {
@@ -37,7 +37,7 @@ for (const mode of ['v8','v7']) test(mode === 'v8' ?
     let body = '';
     for await(const part of req) body += part;
     requests.push({authorization:req.headers.authorization,body:JSON.parse(body)});
-    res.end(JSON.stringify({data:{client_token:'local-session',sdk:{version:mode==='v8'?'3.0.1':'2.1.0'}}}));
+    res.end(JSON.stringify({data:{client_token:'local-session',sdk:{version:mode==='v8'?'3.0.2':'2.1.0'}}}));
   });
   const apiBase = 'http://127.0.0.1:'+await listen(api);
   t.after(()=>api.close());
@@ -86,7 +86,7 @@ for (const mode of ['v8','v7']) test(mode === 'v8' ?
   assert.equal(authorization,'Bearer local-only-fixture');
   assert.equal(body.origin,origin);
   assert.equal(body.output_mode,'transparent');
-  assert.equal(body.client.sdk_version,'3.0.1');
+  assert.equal(body.client.sdk_version,'3.0.2');
   assert.equal(body.client.geometry_contract,'kasamila-native-v8');
   assert.deepEqual(body.v8_controls,{style:'C',emotion:'Neutral',strength:1});
   published=false;

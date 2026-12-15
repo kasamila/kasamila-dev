@@ -1,6 +1,6 @@
 [English](native-v8.en.md) | [简体中文](native-v8.md)
 
-# Run a V8 avatar with SDK 3.0.1
+# Run a V8 avatar with SDK 3.0.2
 
 Start with the [audio file example](../examples/geometry-runtime-web/README.en.md). Then choose a source such as [LiveKit](../examples/realtime-integrations/livekit/README.en.md), [Pipecat](../examples/realtime-integrations/pipecat/README.en.md) or [OBS](../examples/realtime-integrations/obs-streamlabs/README.en.md).
 
@@ -9,7 +9,7 @@ Start with the [audio file example](../examples/geometry-runtime-web/README.en.m
 1. From your server, call `GET /api/v1/runtime/catalog` with `Authorization: Bearer <API key>`. Follow `data.next_cursor` and select a template with `runtime_pipeline` set to `v8` in `data.items[].templates[]`. Keep the 12-digit `avatar_id` and three-digit `template_code` as strings, including leading zeros. Releases coexist. Check publication if the V8 marker is absent.
 2. Use the authorized workspace key to download `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}`. Check the SHA-256 of the entire ZIP against `X-Content-SHA256`. Extract it safely into a fresh directory. Verify the name and digest of `<X-V8-Manifest-SHA256>.json`. Preserve the adjacent `objects/` directory, ciphertext names and JSON bytes. Keep the API key on the server and keep legacy media separate.
 3. Publish the directory on an HTTPS server you control. Validate a new version before switching references. Keep earlier directories available until their sessions finish. Restrict private resources and configure CORS for the application origin if needed. Confirm the browser can read the manifest and binary objects. Set `KASAMILA_RESOURCE_BASE_URL` to a directory such as `https://assets.example.com/avatar/release/`. Include a trailing slash and omit credentials, queries and fragments. HTTP loopback URLs work for local development.
-4. Confirm `GET /api/v1/runtime/releases` lists SDK 3.0.1 as supported. The [shared helper](../examples/shared/v8-contract.mjs) checks the protocol, geometry contract and license capabilities. If the environment has yet to publish this version, wait before creating a V8 session. Use the existing contract for a legacy template.
+4. Confirm `GET /api/v1/runtime/releases` lists SDK 3.0.2 as supported. The [shared helper](../examples/shared/v8-contract.mjs) checks the protocol, geometry contract and license capabilities. If the environment has yet to publish this version, wait before creating a V8 session. Use the existing contract for a legacy template.
 
 ## Create a session on the server
 
@@ -20,7 +20,7 @@ import {resourceDirectory, v8SessionOptions} from './examples/shared/v8-contract
 
 export async function openSession({apiBase, apiKey, avatarId, templateCode, appOrigin, directory}) {
   const resourceBaseUrl = resourceDirectory(directory);
-  const options = await v8SessionOptions(apiBase, {style: 'C', emotion: 'Neutral'});
+  const options = await v8SessionOptions(apiBase, {style: 'C', emotion: 'Neutral', v8Preload: 'speech'});
   const reply = await fetch(new URL('/api/v1/runtime/sessions', apiBase), {
     method: 'POST',
     headers: {Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json'},
@@ -63,7 +63,7 @@ export async function playFile(bootstrap, element, file) {
   try {
     const {loadKasamila} = await import(new URL('/sdk/bootstrap/1/loader.mjs', apiBase).href);
     const sdk = await loadKasamila(release, apiBase);
-    player = await sdk.create({element, sessionToken, resourceBaseUrl});
+    player = await sdk.create({element, sessionToken, resourceBaseUrl, v8Preload: 'speech'});
     await player.setStyle('C');
     await player.setEmotion('Neutral');
     await player.setAudioFile(file);
@@ -76,3 +76,31 @@ export async function playFile(bootstrap, element, file) {
 ```
 
 The browser can reuse encrypted data. A release change, cleared storage, private browsing or quota pressure can cause another download. Authorization and metering apply to each session. If loading fails, check directory access, the manifest hash, CORS and the session origin while keeping authorization enabled.
+
+## Show the first frame before loading speech
+
+SDK 3.0.2 shows the first source frame by default. With a streaming directory, the browser requests the encrypted header, the video key frame and an optional alpha mask. Older directories use the original index. Speech loads the selected style. Shared models are cached by ciphertext digest. Expect several hundred MiB on the first speech request. Connection speed and browser settings affect startup time.
+
+- For a template picker, keep `v8_preload: 'poster'`. Prepare speech for the selected avatar only.
+- Once a user chooses a voice session, the server can send `v8_preload: 'speech'` in `POST /api/v1/runtime/sessions`. Check for the `v8-preload-v1` capability first. Omit this field for older versions.
+- An explicit `v8Preload` in `sdk.create` overrides the session default. Automatic preparation is skipped if the browser reports a data saver setting or a 2G connection. Playback can take over in progress without waiting for a callback.
+- `onV8Loading` reports `source`, `preparing` and `ready`. The optional `onV8SpeechReady` callback reports the style, emotion, strength and inference backend after background preparation. Keep the same player for consecutive utterances and call `destroy()` when leaving the page.
+
+The browser partitions encrypted storage by site. Clearing data, private browsing, eviction and key changes can require a fresh download. A new page still needs to authorize, decrypt and initialize inference. Sessions pinned to 3.0.1 retain the original behavior.
+
+For the Python examples, call `await v8_session_options(client, base, preload="speech")`. The JavaScript and Python helpers require `v8-preload-v1` when you pass the option. Omit it for older SDKs. Keep one player open to reuse its inference session. Change styles between utterances with `await player.setStyle('M')`. The selected actor and speech history reset on style changes. The SDK can reuse compatible compiled models until the session ends or the worker restarts.
+
+### Measure model transfers and playback latency
+
+In the `sdk.create` callback `onV8Loading(info)`, the optional fields `info.modelDownloadBytes` and `info.modelCacheBytes` count the encrypted shared speech model bytes downloaded and read from local storage for the authorized directory. Each verified chunk counts once. These numbers exclude geometry, media, masks and indexes. They cannot predict a percentage for the entire page.
+
+The promises returned by `player.setAudioFile(file)` and `player.setPcmStream(stream, options)` resolve with playback statistics. `firstFrameMs` measures time from the internal playback request until submission of the first speaking frame. For total perceived latency, also record when you create the player and when you request playback. `rebufferCount` and `rebufferMs` measure interruptions while audio waits for matching poses. `maxLateMs` measures the greatest frame submission delay relative to the audio clock. Feed live input at the declared sample rate and preserve sample order when catching up.
+
+To enable multithreaded WASM on a dedicated player page, send these headers on its HTML response.
+
+```http
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp
+```
+
+Check `window.crossOriginIsolated` on HTTPS or a loopback origin. Embedded pages also depend on isolation and permissions in the parent. Cross-origin scripts, images and frames need appropriate CORS or CORP support. Verify compatibility with authentication popups, payments and third-party embeds before enabling these headers. Non-isolated pages can still use single-threaded WASM. Slow devices may need extra buffering.
