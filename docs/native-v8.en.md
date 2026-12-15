@@ -119,3 +119,7 @@ Cross-Origin-Embedder-Policy: require-corp
 ```
 
 Check `window.crossOriginIsolated` on HTTPS or a loopback origin. Embedded pages also depend on isolation and permissions in the parent. Cross-origin scripts, images and frames need appropriate CORS or CORP support. Verify compatibility with authentication popups, payments and third-party embeds before enabling these headers. Non-isolated pages can still use single-threaded WASM. Slow devices may need extra buffering.
+
+### Resume a timed-out download
+
+On `kasamila-session-expired`, stop the player and call `destroy()`. Ask your backend for a fresh session when the user retries. The Geometry Runtime example offers **Resume download**. The SDK reauthorizes access, verifies ciphertext saved in IndexedDB and requests the missing chunks. Keep the same browser profile, top-level site and SDK origin. Partially received chunks, changed data and evicted or corrupt entries can download again. Private browsing or limited storage can prevent persistence. Keep session tokens, keys and decrypted models out of storage.

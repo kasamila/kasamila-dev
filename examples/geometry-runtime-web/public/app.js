@@ -7,12 +7,14 @@ const play = document.querySelector('#play'), stop = document.querySelector('#st
 play.textContent = text('播放本地声音', 'Play audio');
 stop.textContent = text('停止声音', 'Stop');
 const status = document.querySelector('#status');
+let expired = false;
 
 status.textContent = text('初始化中…', 'Starting…');
 window.addEventListener('error', event => show(event.message));
 window.addEventListener('unhandledrejection', event => show(event.reason?.message || 'Unable to start'));
 
 function show(value) {
+  if (expired) return;
   status.textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 }
 
@@ -60,15 +62,42 @@ if (bootstrap.pipeline === 'v8') {
     lease.textContent = text('准备模型期间不扣时。', 'Model preparation does not use session time.');
   }
   status.before(hint, traffic, lease);
+  // A new token is required. Keep the same origin and the SDK's verified
+  // ciphertext cache. Never stash keys, previous tokens or plaintext here.
+  component.addEventListener('kasamila-session-expired', () => {
+    expired = true;
+    const preparing = bootstrap.v8Clock?.state === 'preparing';
+    hint.textContent = preparing
+      ? text('准备超时，未扣时。可继续下载，已缓存的分块会复用。',
+             'Preparation timed out. No time was charged. Resume to reuse cached chunks.')
+      : text('会话已到期。', 'The session has expired.');
+    lease.textContent = '';
+    status.textContent = '';
+    for (const field of document.querySelectorAll('section button, section input, section select')) field.disabled = true;
+    const resume = document.createElement('button');
+    resume.id = 'resume-runtime';
+    resume.type = 'button';
+    resume.textContent = preparing
+      ? text('重新授权并继续下载', 'Resume download')
+      : text('开始新会话', 'Start a new session');
+    resume.addEventListener('click', () => {
+      resume.disabled = true;
+      location.reload();
+    }, {once: true});
+    lease.after(resume);
+    void component.destroy().catch(() => {});
+  }, {once: true});
   // The manifest carries the preload option chosen by the server.
   Object.assign(createOptions, bootstrap.v8Controls, {
     onV8ClockStarted(clock) {
+      if (expired) return;
       bootstrap.v8Clock = clock;
       bootstrap.expiresAt = clock.expires_at;
       const end = new Date(clock.expires_at).toLocaleTimeString();
       lease.textContent = text('会话已开始，结束时间为 ', 'Session started. Ends at ') + end;
     },
     onV8Loading({state, modelDownloadBytes, modelCacheBytes}) {
+      if (expired) return;
       const message = {
         source: text('已显示原片首帧', 'First frame visible'),
         preparing: text('正在准备语音推理，可直接点击播放。', 'Preparing speech. You can press Play now.'),
@@ -105,7 +134,7 @@ show({
   ...(bootstrap.v8Clock ? {} : { expiresAt: bootstrap.expiresAt }),
 });
 
-play.disabled = stop.disabled = false;
+play.disabled = stop.disabled = expired;
 let playId = 0;
 play.addEventListener('click', async () => {
   const file = document.querySelector('#audio').files[0];
@@ -158,6 +187,7 @@ if (bootstrap.pipeline === 'v8') {
 }
 
 document.querySelector('#profiles').addEventListener('click', async event => {
+  if (expired) return;
   const profile = event.target.dataset.profile;
   if (!profile) return;
   try {
