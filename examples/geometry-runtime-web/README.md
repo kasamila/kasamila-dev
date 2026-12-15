@@ -49,4 +49,4 @@ node examples/geometry-runtime-web/server.mjs
 
 V7 使用 C、G、H、I 配置。回到 V8 时重新运行上面的 V8 配置。两种流程都由官方加载器取得与会话匹配的 SDK。
 
-SDK 3.0.3 在下载并初始化所选语音模型和首个可播放画面时最多等待 600 秒，期间占用并发名额，SDK 自动续期 120 秒的资源授权，准备时间不计费用。连接语音服务前请等待 `player.prepareSpeech()`，用返回的 `expires_at` 作为会话的实际截止时间。自动预热成功后开始计时。要让用户选择启动时机，请使用 `poster`。退出时调用 `destroy()`。
+SDK 3.0.3 在下载并初始化所选语音模型和首个可播放画面时默认允许 900 秒准备时间（以服务器返回的 `v8_clock.prepare_until` 为准），期间占用并发名额，SDK 自动续期 120 秒的资源授权，准备时间不计费用。连接语音服务前请等待 `player.prepareSpeech()`，用返回的 `expires_at` 作为会话的实际截止时间。自动预热成功后开始计时。要让用户选择启动时机，请使用 `poster`。退出时调用 `destroy()`。

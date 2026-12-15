@@ -92,7 +92,7 @@ For the Python examples, call `await v8_session_options(client, base, preload="s
 
 ### Start the session clock when speech is ready
 
-Check for `v8-speech-clock-v1` before using SDK 3.0.3. The server checks the origin, template permissions and balance at creation and holds a concurrency seat. While `v8_clock.state` is `preparing`, both `expires_at` and `v8_clock.prepare_until` give the preparation deadline. Preparation lasts up to 600 seconds and incurs no reservation or usage charge. Individual resource grants last up to 120 seconds. The SDK renews them as needed, including on cache hits.
+Check for `v8-speech-clock-v1` before using SDK 3.0.3. The server checks the origin, template permissions and balance at creation and holds a concurrency seat. While `v8_clock.state` is `preparing`, both `expires_at` and `v8_clock.prepare_until` give the preparation deadline. The server allows 900 seconds by default for preparation. Use the returned deadline. No time is reserved or billed while preparing. Individual resource grants last up to 120 seconds. The SDK renews them as needed, including on cache hits.
 
 The source poster and `kasamila-ready` can appear before speech is ready. The SDK sends one start event after loading the selected style's inference models, geometry, compositor and the video and optional matte data required for the first frame. Subsequent video streams on demand. Successful background speech preparation starts the clock. Choose `poster` to let the user control when preparation begins. File and PCM playback do this automatically. Before opening a voice provider connection, you can wait explicitly.
 
