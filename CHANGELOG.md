@@ -1,6 +1,12 @@
 # Public developer resources
 
-## Speech readiness in SDK 3.0.3 · Unreleased
+## Continuous playback in SDK 3.0.4 · 2026-12-16
+
+- Prepare the selected style’s video, geometry, textures and optional matte before starting the speech clock. Distinguish a first picture, a ready session and durable cache coverage.
+- Keep the source playing between utterances and pass short PCM packets to the renderer in bounded groups.
+- Pin V8 examples to the new capability. Keep existing pins supported and V7 on 2.1.0.
+
+## Speech readiness in SDK 3.0.3 · 2026-12-16
 
 - Use a server-confirmed speech clock for V8 sessions. Model downloads and initialization use a separate preparation window.
 - Keep 120-second resource grants renewable. Start voice providers after speech readiness and use the confirmed session deadline.

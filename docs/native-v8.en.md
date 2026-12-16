@@ -1,6 +1,6 @@
 [English](native-v8.en.md) | [简体中文](native-v8.md)
 
-# Run a V8 avatar with SDK 3.0.3
+# Run a V8 avatar with SDK 3.0.4
 
 Start with the [audio file example](../examples/geometry-runtime-web/README.en.md). Then choose a source such as [LiveKit](../examples/realtime-integrations/livekit/README.en.md), [Pipecat](../examples/realtime-integrations/pipecat/README.en.md) or [OBS](../examples/realtime-integrations/obs-streamlabs/README.en.md).
 
@@ -9,7 +9,7 @@ Start with the [audio file example](../examples/geometry-runtime-web/README.en.m
 1. From your server, call `GET /api/v1/runtime/catalog` with `Authorization: Bearer <API key>`. Follow `data.next_cursor` and select a template with `runtime_pipeline` set to `v8` in `data.items[].templates[]`. Keep the 12-digit `avatar_id` and three-digit `template_code` as strings, including leading zeros. Releases coexist. Check publication if the V8 marker is absent.
 2. Use the authorized workspace key to download `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}`. Check the SHA-256 of the entire ZIP against `X-Content-SHA256`. Extract it safely into a fresh directory. Verify the name and digest of `<X-V8-Manifest-SHA256>.json`. Preserve the adjacent `objects/` directory, ciphertext names and JSON bytes. Keep the API key on the server and keep legacy media separate.
 3. Publish the directory on an HTTPS server you control. Validate a new version before switching references. Keep earlier directories available until their sessions finish. Restrict private resources and configure CORS for the application origin if needed. Confirm the browser can read the manifest and binary objects. Set `KASAMILA_RESOURCE_BASE_URL` to a directory such as `https://assets.example.com/avatar/release/`. Include a trailing slash and omit credentials, queries and fragments. HTTP loopback URLs work for local development.
-4. Confirm `GET /api/v1/runtime/releases` lists SDK 3.0.3 as supported. The [shared helper](../examples/shared/v8-contract.mjs) checks the protocol, geometry contract and license capabilities. If the environment has yet to publish this version, wait before creating a V8 session. Use the existing contract for a legacy template.
+4. Confirm `GET /api/v1/runtime/releases` lists SDK 3.0.4 as supported. The [shared helper](../examples/shared/v8-contract.mjs) checks the protocol, geometry contract and license capabilities. If the environment has yet to publish this version, wait before creating a V8 session. Use the existing contract for a legacy template.
 
 ## Create a session on the server
 
@@ -79,12 +79,21 @@ The browser can reuse encrypted data. A release change, cleared storage, private
 
 ## Show the first frame before loading speech
 
-SDK 3.0.3 shows the first source frame by default. With a streaming directory, the browser requests the encrypted header, the video key frame and an optional alpha mask. Older directories use the original index. Speech loads the selected style. Shared models are cached by ciphertext digest. Expect several hundred MiB on the first speech request. Connection speed and browser settings affect startup time.
+SDK 3.0.4 shows the first source frame by default. With a streaming directory, the browser requests the encrypted header, the video key frame and an optional alpha mask. Older directories use the original index. Speech loads the selected style. Shared models are cached by ciphertext digest. Expect several hundred MiB on the first speech request. Connection speed and browser settings affect startup time.
 
 - For a template picker, keep `v8_preload: 'poster'`. Prepare speech for the selected avatar only.
 - Once a user chooses a voice session, the server can send `v8_preload: 'speech'` in `POST /api/v1/runtime/sessions`. Check for the `v8-preload-v1` capability first. Omit this field for older versions.
 - An explicit `v8Preload` in `sdk.create` overrides the session default. Automatic preparation is skipped if the browser reports a data saver setting or a 2G connection. Playback can take over in progress without waiting for a callback.
-- `onV8Loading` reports `source`, `preparing` and `ready`. The optional `onV8SpeechReady` callback reports the style, emotion, strength and inference backend after background preparation. Keep the same player for consecutive utterances and call `destroy()` when leaving the page.
+- The optional `onV8SpeechReady` callback reports the style, emotion, strength and inference backend after background preparation. Call `destroy()` when leaving the page.
+
+### Continuous playback and local storage
+
+Check for `v8-continuous-source-v1`. SDK 3.0.4 verifies geometry, textures, HLS video segments and any transparency masks for the selected style. The source can loop while waiting for speech and between utterances. The player keeps the source aspect ratio and shows the host background through transparent pixels. Speech uses the same video clock for the source frame, geometry and mask. Keep one player and switch C, M or J between utterances.
+
+- `onV8Loading(info)` reports `source` for the first picture, `preparing` while loading, `ready` for speech and `failed` on a preparation error. Wait for `await player.prepareSpeech()` before opening the voice connection.
+- `modelDownloadBytes` and `modelCacheBytes` count newly fetched and cached shared model ciphertext. When `info.playback` is present, compare `counts` with `groups` for the verified and total blocks of `geometry` (including textures), `video` and `matte`. A style change may need additional assets.
+- Report the selected style as cached only in the ready state, with observed model bytes, `modelStorage` true and `stored === total`. The `held` count covers temporary blocks. With limited storage, `streaming` indicates that some assets may be fetched during playback. Persistent storage contains verified ciphertext. Playback still needs an active grant.
+- Completed utterances report `wallFPS`, `rebufferCount`, `rebufferMs` and `timing` for frame gaps, source preparation, pose waits and drawing. The SDK groups small PCM packets in transit and resamples them in order. Enable cross-origin isolation for multithreaded WASM on devices without WebGPU. A single-threaded CPU can need substantially more time before speaking from a file.
 
 The browser partitions encrypted storage by site. Clearing data, private browsing, eviction and key changes can require a fresh download. A new page still needs to authorize, decrypt and initialize inference. Sessions pinned to 3.0.1 retain the original behavior.
 
@@ -92,7 +101,7 @@ For the Python examples, call `await v8_session_options(client, base, preload="s
 
 ### Start the session clock when speech is ready
 
-Check for `v8-speech-clock-v1` before using SDK 3.0.3. The server checks the origin, template permissions and balance at creation and holds a concurrency seat. While `v8_clock.state` is `preparing`, both `expires_at` and `v8_clock.prepare_until` give the preparation deadline. The server allows 900 seconds by default for preparation. Use the returned deadline. No time is reserved or billed while preparing. Individual resource grants last up to 120 seconds. The SDK renews them as needed, including on cache hits.
+Check for `v8-speech-clock-v1` before using SDK 3.0.4. The server checks the origin, template permissions and balance at creation and holds a concurrency seat. While `v8_clock.state` is `preparing`, both `expires_at` and `v8_clock.prepare_until` give the preparation deadline. The server allows 900 seconds by default for preparation. Use the returned deadline. No time is reserved or billed while preparing. Individual resource grants last up to 120 seconds. The SDK renews them as needed, including on cache hits.
 
 The source poster and `kasamila-ready` can appear before speech is ready. The SDK sends one start event after loading the selected style's inference models, geometry, compositor and the video and optional matte data required for the first frame. Subsequent video streams on demand. Successful background speech preparation starts the clock. Choose `poster` to let the user control when preparation begins. File and PCM playback do this automatically. Before opening a voice provider connection, you can wait explicitly.
 
