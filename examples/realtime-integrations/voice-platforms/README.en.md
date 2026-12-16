@@ -2,7 +2,7 @@
 
 # Six more voice platforms, one avatar audio path
 
-These runnable adapters extend the existing seven integrations. They relay agent reply audio to the official Kasamila SDK 2.1.0; they do not copy the rendering core, replace your agent or send user microphone audio to mouth inference.
+These runnable adapters extend the existing seven integrations. They relay agent reply audio to the official Kasamila SDK 3.0.3; they do not copy the rendering core, replace your agent or send user microphone audio to mouth inference.
 
 ## Quick start
 
@@ -10,7 +10,7 @@ These runnable adapters extend the existing seven integrations. They relay agent
 cd examples/realtime-integrations
 npm ci
 cp .env.example .env
-# Configure backend-only credentials and your real canonical media descriptor.
+# Set backend credentials and KASAMILA_RESOURCE_BASE_URL for the encrypted V8 directory.
 npm start
 ```
 

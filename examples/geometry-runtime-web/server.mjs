@@ -1,3 +1,4 @@
+import { emotions, resourceDirectory, v8SessionOptions } from '../shared/v8-contract.mjs';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
@@ -13,8 +14,15 @@ const avatarId = process.env.KASAMILA_AVATAR_ID || '';
 const templateCode = process.env.KASAMILA_TEMPLATE_CODE || '001';
 const outputMode = process.env.KASAMILA_OUTPUT_MODE || 'original';
 const descriptorPath = process.env.KASAMILA_MEDIA_DESCRIPTOR || '';
-const sdkVersion = process.env.KASAMILA_SDK_VERSION || '2.1.0';
 const updatePolicy = process.env.KASAMILA_UPDATE_POLICY || 'pinned';
+const runtimePipeline = process.env.KASAMILA_RUNTIME_PIPELINE || 'v8';
+if (!['v7','v8'].includes(runtimePipeline)) throw new Error('Unsupported Runtime pipeline');
+const sdkVersion = process.env.KASAMILA_SDK_VERSION || (runtimePipeline === 'v8' ? '3.0.3' : '2.1.0');
+const resourceBaseUrl = process.env.KASAMILA_RESOURCE_BASE_URL || '';
+// Keep older pinned releases usable without declaring a capability they do not have.
+const v8Preload = process.env.KASAMILA_V8_PRELOAD || (['3.0.2', '3.0.3'].includes(sdkVersion) ? 'speech' : undefined);
+const isolate = runtimePipeline === 'v8' && process.env.KASAMILA_ISOLATE_WASM !== '0';
+const v8Controls = { style: process.env.KASAMILA_STYLE || 'C', emotion: process.env.KASAMILA_EMOTION || 'Neutral' };
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -44,6 +52,7 @@ async function createRuntimeSession() {
   if (!apiKey || !avatarId) {
     throw new Error('KASAMILA_API_KEY and KASAMILA_AVATAR_ID are required');
   }
+  const v8 = runtimePipeline === 'v8' ? await v8SessionOptions(apiBase, {...v8Controls, v8Preload}, fetch, sdkVersion) : null;
   const response = await fetch(`${apiBase}/api/v1/runtime/sessions`, {
     method: 'POST',
     headers: {
@@ -57,13 +66,14 @@ async function createRuntimeSession() {
       input_modes: ['file', 'audio_url', 'pcm_stream', 'tts_stream'],
       output_mode: outputMode,
       max_duration_seconds: 600,
-      client: {
+      client: v8?.client || {
         sdk_version: sdkVersion,
         protocol: 'kasamila-runtime-v1',
         geometry_contract: 'kasamila-geometry-track-v2',
         update_policy: updatePolicy,
         required_capabilities: ['geometry-v7', 'hls', 'protected-runtime-v1', 'license-grant-v1'],
       },
+      ...(v8 ? { v8_controls: v8.v8_controls, v8_preload: v8.v8_preload } : {}),
     }),
   });
   const payload = await response.json().catch(() => ({}));
@@ -77,9 +87,6 @@ async function createRuntimeSession() {
 
 function staticPath(urlPath) {
   if (urlPath === '/') return join(publicRoot, 'index.html');
-  if (urlPath === '/vendor/hls.min.js') {
-    return join(root, '..', '..', 'web', 'vendor', 'hls.js', 'hls.min.js');
-  }
   let relative;
   try {
     relative = normalize(decodeURIComponent(urlPath)).replace(/^[/\\]+/, '');
@@ -98,15 +105,21 @@ createServer(async (request, response) => {
     // authorize the requested avatar and apply rate limits before minting a token.
     try {
       // Validate local configuration BEFORE opening a billed Runtime session.
-      const media = templateMedia();
-      if (!media) {
+      const media = runtimePipeline === 'v7' ? templateMedia() : null;
+      if (runtimePipeline === 'v7' && !media) {
         throw new Error('Geometry Runtime requires KASAMILA_MEDIA_DESCRIPTOR');
       }
+      const directory = runtimePipeline === 'v8' ? resourceDirectory(resourceBaseUrl) : null;
       const runtime = await createRuntimeSession();
       json(response, 200, {
         sessionToken: runtime.client_token,
         expiresAt: runtime.expires_at,
+        v8Clock: runtime.v8_clock,
         buildMode: runtime.build_mode,
+        pipeline: runtimePipeline,
+        v8Controls: runtimePipeline === 'v8' ? v8Controls : null,
+        emotions: runtimePipeline === 'v8' ? emotions : [],
+        resourceBaseUrl: directory,
         mediaDelivery: runtime.media_delivery,
         outputMode: runtime.output_mode,
         templateMedia: media,
@@ -127,9 +140,14 @@ createServer(async (request, response) => {
     json(response, 404, { error: 'Not found' });
     return;
   }
+  // Only the standalone document opts into threaded WASM. Other responses
+  // keep their original CORS and media behavior.
+  if (isolate && extname(path) === '.html') {
+    response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+  }
   response.writeHead(200, {
-    'Content-Type': url.pathname === '/vendor/hls.min.js'
-      ? 'text/javascript; charset=utf-8' : (types[extname(path)] || 'application/octet-stream'),
+    'Content-Type': types[extname(path)] || 'application/octet-stream',
     'Cache-Control': 'no-cache',
     'X-Content-Type-Options': 'nosniff',
   });

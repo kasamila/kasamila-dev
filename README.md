@@ -21,6 +21,7 @@ Read `data.items[].avatar_id` and each item's `templates[].template_code`. Follo
 
 ## Documentation and releases
 
+- [Native V8 integration and encrypted resource hosting](docs/native-v8.en.md)
 - [API / SDK and MCP/Agent quick start](docs/api_v1_runtime_integration_guide.en.md)
 - [Geometry models and HLS media](docs/api_v1_geometry_runtime_guide.en.md)
 - [Developer handbook](docs/kasamila_api_and_sdk_guide.en.md)
@@ -29,7 +30,7 @@ Read `data.items[].avatar_id` and each item's `templates[].template_code`. Follo
 - [Integration examples and roadmap](docs/integration-examples.en.md)
 - [Release notes](CHANGELOG.md)
 
-Every guide has an English/Chinese language switch. Guide filenames preserve earlier compatibility; the current documented Web SDK is **2.1.0**.
+Every guide has an English/Chinese language switch. Guide filenames preserve earlier compatibility; the [native geometry](examples/geometry-runtime-web/README.md) and [voice](examples/realtime-integrations/README.en.md) examples target SDK **3.0.3** on V8-enabled deployments with published roles. SDK 2.1.0 guides cover existing integrations.
 SDK 2.1.0 adds encrypted resources and automatic temporary licensing; pinned 2.0.0 remains supported.
 Verify availability through the production release registry and complete application acceptance before cutover.
 Examples load the official SDK from Kasamila, not a copied rendering core.

@@ -1,82 +1,56 @@
-# Runnable geometry Runtime browser example
+[English](README.en.md) | [简体中文](README.md)
 
-Targets Web SDK **2.1.0**.
-[Source repository](https://github.com/kasamila/kasamila-dev/tree/main/examples/geometry-runtime-web) · [Geometry contract](../../docs/api_v1_geometry_runtime_guide.en.md) · [Upgrade guide](../../docs/sdk_1_11_0_third_party_migration.en.md)
+# Kasamila Geometry Runtime browser example
 
-The demo exchanges a server-only API Key for a short-lived Token, loads the official SDK and drives caller-hosted HLS template media with uploaded audio.
-It is a localhost demo, **not a production authentication gateway**.
+[Get the example](https://github.com/kasamila/kasamila-dev/tree/main/examples/geometry-runtime-web) · [Shared session options](https://github.com/kasamila/kasamila-dev/blob/main/examples/shared/v8-contract.mjs)
 
-## 1. Requirements
+The example uses V8 and Web SDK 3.0.3 by default. Run it from the public repository root and keep `examples/shared` alongside it. Your server exchanges an API key for a short-lived session. The browser loads the selected SDK and encrypted files from your host. The local demo listens on loopback. Add user authentication, template authorization and rate limits before exposing a session endpoint.
 
-- Node.js 20+ and npm.
-- A Key authorized for your selected ready geometry template and exact application Origin.
-- Canonical template media and its delivered `media_contract`.
-- Python 3 and FFmpeg/ffprobe if you need to package the canonical media.
+## Prepare the V8 resources
 
-Clone/download the public repository. From its root:
+1. Choose a published V8 template, either public or private to your workspace. Confirm that `GET /api/v1/runtime/releases` lists a supported 3.0.3 release with `geometry-v8` in your environment. The example checks this before opening a session.
+2. From your backend, send a request to `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}` with your API key as a Bearer token. Verify the ZIP against `X-Content-SHA256`. Serve the JSON manifest and `objects/` intact from your HTTPS directory. Allow cross-origin reads from the SDK origin. End the base URL with a slash.
+3. Authorize the application origin. Set `KASAMILA_API_KEY` through your server's secret store. Keep it out of browser code, Git and logs. Use Node.js 20 or later and replace the following sample values with your own.
 
 ```bash
-cd examples/geometry-runtime-web
-npm ci
-cd ../..
-```
-
-The example pins HLS 1.7.3 and loads SDK 2.1.0 from the official site. Do not copy only the WebGL renderer or change the production geometry chain.
-
-## 2. Prepare media
-
-Use the authorized canonical original MP4 or packed-matte MP4. Obtain timeline ID, frame count, fps, logical dimensions, media digest and matte layout from the contract.
-See the [HLS packaging commands](../../docs/api_v1_geometry_runtime_guide.en.md).
-
-Run `scripts/package_template_hls.py` from the repository root. It produces a new HLS directory with `index.m3u8`, `init.mp4`, `.m4s` segments and `kasamila-media.json`. Upload the entire output without transcoding it again.
-
-The example descriptor templates under `examples/geometry-runtime-web/config` contain placeholders. Do not guess timeline values or reuse an original descriptor for transparent output.
-
-## 3. Configure and launch
-
-PowerShell, from the public repository root:
-
-```powershell
-$env:KASAMILA_API_KEY='ks_test_REDACTED'
-$env:KASAMILA_AVATAR_ID='999000000001'
-$env:KASAMILA_TEMPLATE_CODE='001'
-$env:KASAMILA_OUTPUT_MODE='original'
-$env:KASAMILA_MEDIA_DESCRIPTOR='D:\path\to\hls\kasamila-media.json'
-$env:APP_ORIGIN='http://127.0.0.1:8788'
-node examples/geometry-runtime-web/server.mjs
-```
-
-Bash:
-
-```bash
-export KASAMILA_API_KEY='ks_test_REDACTED'
+export KASAMILA_API_BASE='https://api.example.com'
 export KASAMILA_AVATAR_ID='999000000001'
 export KASAMILA_TEMPLATE_CODE='001'
+export KASAMILA_RUNTIME_PIPELINE='v8'
+export KASAMILA_SDK_VERSION='3.0.3'
+export KASAMILA_RESOURCE_BASE_URL='https://assets.example.com/avatars/001/'
 export KASAMILA_OUTPUT_MODE='original'
-export KASAMILA_MEDIA_DESCRIPTOR='/path/to/hls/kasamila-media.json'
 export APP_ORIGIN='http://127.0.0.1:8788'
 node examples/geometry-runtime-web/server.mjs
 ```
 
-Replace the redacted Key and fictional Avatar ID with your authorized configuration. Do not commit real credentials or descriptors with signed URLs.
-Open `http://127.0.0.1:8788`. The Key allowlist must contain that exact Origin; `localhost` and `127.0.0.1` are different Origins.
-Uploading/playing audio may need a user gesture. Creating this ordinary Runtime Session incurs API/SDK usage; it is not Portal's free preview.
+## Check playback
 
-## 4. Production hardening
+Open `http://127.0.0.1:8788/?lang=en`, select an audio file and play it. The initial style is C (Claire) with Neutral. Switch to M (Mark) or J (James) and try any of the 11 emotions, including Anger. With a template that includes a matte, set `KASAMILA_OUTPUT_MODE=transparent` and restart the example.
 
-- Authenticate your users and authorize templates before minting Tokens; enforce rate limits.
-- Use HTTPS for pages, HLS and audio, except supported localhost development.
-- Allow page-Origin CORS for all HLS playlists/init/segments.
-- Use `application/vnd.apple.mpegurl` for m3u8 and `video/mp4` for fMP4.
-- CSP must allow the official SDK, Kasamila API/assets, your media domain, Blob Workers and official texture images.
-- Verify SDK version and intended `teeth_scale > 0` after initialization.
-- Never log permanent Keys, Runtime Tokens or signed asset URLs.
-- End a failed bootstrap lease; call `destroy()` on teardown. `stop()` alone does not end billing.
-- Choose media descriptors using the Session's actual output mode.
+The browser can reuse verified ciphertext across visits and share identical model files between templates. Each session still requires authorization. Clearing browser data or disabling persistent storage can cause another download. Release the session on exit and stop playback before changing audio.
 
-The demo server binds to loopback. Deploying it publicly without business authentication would let visitors consume your Key's billable quota.
-Full errors, transparent-media requirements and acceptance tests are in the [geometry guide](../../docs/api_v1_geometry_runtime_guide.en.md).
+## First frame and playback
 
-SDK 2.1.0 is deployed. Configure backend KASAMILA_SDK_VERSION=2.1.0 and KASAMILA_UPDATE_POLICY=pinned. The backend forwards sdk, and the browser loads the immutable bootstrap. HLS is bundled; no external HLS decoder is required. Follow the [release contract](../../docs/sdk_2_runtime_release_contract.en.md). Complete application acceptance before cutover.
+The server requests `v8_preload` for SDK 3.0.3 sessions. The default `speech` mode shows the first source frame and prepares speech for the selected avatar in the background. Set `KASAMILA_V8_PRELOAD=poster` to wait until playback before loading the models. The page reports downloaded and cached shared model data in MiB. The counters exclude video, mattes and geometry.
 
-SDK 2.1 uses encrypted models/shaders and automatic temporary licensing. No customer decryption key is needed. Failure stops playback and ends the lease; do not silently retry using plaintext or an older SDK.
+The standalone V8 page enables cross-origin isolation for threaded WASM. Check `window.crossOriginIsolated` over HTTPS or on localhost. When embedding the page or using login popups, check compatibility with cross-origin resources and popup flows. Set `KASAMILA_ISOLATE_WASM=0` if needed. Single-threaded WASM can take longer to start playback. Restart the sample after changing its configuration.
+
+## Run a V7 template
+
+For SDK 2.1.0, prepare HLS media and a descriptor using the [geometry media guide](../../docs/api_v1_geometry_runtime_guide.en.md). Stop the demo and configure the key, template, output mode and origin for the V7 environment, then run the following commands.
+
+```bash
+export KASAMILA_RUNTIME_PIPELINE='v7'
+export KASAMILA_SDK_VERSION='2.1.0'
+export KASAMILA_MEDIA_DESCRIPTOR='/path/to/kasamila-media.json'
+node examples/geometry-runtime-web/server.mjs
+```
+
+V7 offers C, G, H and I profiles. Run the V8 configuration again to switch back. Both paths use the official loader to select the SDK matched to the session.
+
+With SDK 3.0.3, downloading and initializing the selected speech model and first playable frame has a default allowance of 900 seconds without consuming runtime. Use the server’s `v8_clock.prepare_until` as the deadline. The seat stays occupied and the SDK renews 120-second grants. Wait for `player.prepareSpeech()` before opening a voice connection. Use the returned `expires_at` for the active deadline. Automatic speech preparation starts the clock as soon as it succeeds. For user-controlled startup choose `poster`. Always close the player with `destroy()`.
+
+### Resume a timed-out download
+
+On `kasamila-session-expired`, stop the player and call `destroy()`. Ask your backend for a fresh session when the user retries. The Geometry Runtime example offers **Resume download**. The SDK reauthorizes access, verifies ciphertext saved in IndexedDB and requests the missing chunks. Keep the same browser profile, top-level site and SDK origin. Partially received chunks, changed data and evicted or corrupt entries can download again. Private browsing or limited storage can prevent persistence. Keep session tokens, keys and decrypted models out of storage.

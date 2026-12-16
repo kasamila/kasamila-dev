@@ -1,0 +1,128 @@
+// Local HTTP fixture for the documented integration. No developer account or billed session.
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const example = fileURLToPath(new URL('../geometry-runtime-web/server.mjs', import.meta.url));
+const listen = async server => {
+  // Some Windows dynamic port ranges include ports rejected by fetch.
+  for (let attempt = 0; ; attempt++) {
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const port = server.address().port;
+    try {
+      await fetch('http://127.0.0.1:'+port+'/', {method:'HEAD', headers:{Connection:'close'}});
+      return port;
+    } catch (error) {
+      await new Promise(resolve => server.close(resolve));
+      if (error.cause?.message !== 'bad port' || attempt >= 8) throw error;
+    }
+  }
+};
+const release = {status:'supported', protocol:'kasamila-runtime-v1', geometry_contract:'kasamila-native-v8',
+  capabilities:['geometry-v8','protected-runtime-v1','license-grant-v1']};
+
+for (const {mode, version, pin = '', preload = '', isolated, title} of [
+  {mode:'v8', version:'3.0.3', isolated:true, title:'V8 prepares speech in an isolated document with V7 stable'},
+  {mode:'v8', version:'3.0.3', preload:'poster', isolated:false, title:'V8 allows a poster-only start and explicit opt-out from isolation'},
+  {mode:'v8', version:'3.0.2', pin:'3.0.2', isolated:true, title:'3.0.2 keeps preload without a ready clock'},
+  {mode:'v8', version:'3.0.1', pin:'3.0.1', isolated:true, title:'A previous V8 pin omits the new option'},
+  {mode:'v7', version:'2.1.0', isolated:false, title:'V7 retains the descriptor and its own SDK without any V8 options'},
+]) test(title, {timeout:30000}, async t => {
+  const preloadSupported = ['3.0.2','3.0.3'].includes(version);
+  const supported = {...release, capabilities:[...release.capabilities]};
+  if (preloadSupported) supported.capabilities.push('v8-preload-v1');
+  if (version === '3.0.3') supported.capabilities.push('v8-speech-clock-v1');
+  let published = true;
+  const requests = [];
+  const clock = version === '3.0.3' ? {
+    state:'preparing', prepare_until:'2026-12-16T20:15:00Z', started_at:null, duration_seconds:120,
+  } : undefined;
+  const api = createServer(async (req,res) => {
+    res.setHeader('Content-Type','application/json');
+    if (req.url === '/api/v1/runtime/releases' && req.method === 'GET') {
+      return res.end(JSON.stringify({data:{stable:'2.1.0', default:'2.1.0', releases:{
+        '2.1.0':{status:'supported',capabilities:['geometry-v7']}, ...(published ? {[version]:supported} : {})
+      }}}));
+    }
+    if (req.url !== '/api/v1/runtime/sessions' || req.method !== 'POST') {
+      res.statusCode=404;
+      return res.end('{}');
+    }
+    let body = '';
+    for await(const part of req) body += part;
+    requests.push({authorization:req.headers.authorization,body:JSON.parse(body)});
+    res.end(JSON.stringify({data:{client_token:'local-session',sdk:{version},v8_clock:clock}}));
+  });
+  const apiBase = 'http://127.0.0.1:'+await listen(api);
+  t.after(()=>api.close());
+  const probe = createServer((req,res)=>res.end());
+  const port = await listen(probe);
+  await new Promise(resolve=>probe.close(resolve));
+  const origin = 'http://127.0.0.1:'+port;
+  let descriptor='';
+  if (mode==='v7') {
+    const directory=mkdtempSync(join(tmpdir(),'kasamila-web-sample-'));
+    descriptor=join(directory,'media.json');
+    writeFileSync(descriptor,JSON.stringify({delivery:'hls',timelineId:'local-timeline'}));
+    t.after(()=>{unlinkSync(descriptor);rmdirSync(directory);});
+  }
+  const child = spawn(process.execPath, [example], {stdio:['ignore','pipe','pipe'], env:{
+    ...process.env, PORT:String(port), APP_ORIGIN:origin, KASAMILA_API_BASE:apiBase,
+    KASAMILA_RUNTIME_PIPELINE:mode==='v8'?'':'v7', KASAMILA_TEMPLATE_CODE:'001', KASAMILA_AVATAR_ID:'999000000001',
+    KASAMILA_STYLE:'', KASAMILA_EMOTION:'', KASAMILA_SDK_VERSION:pin, KASAMILA_V8_PRELOAD:preload,
+    KASAMILA_ISOLATE_WASM:preload==='poster'?'0':'', KASAMILA_API_KEY:'local-only-fixture',
+    KASAMILA_RESOURCE_BASE_URL:origin+'/protected/', KASAMILA_MEDIA_DESCRIPTOR:descriptor, KASAMILA_OUTPUT_MODE:'transparent'
+  }});
+  let error='';
+  child.stderr.on('data',b=>{error+=b;});
+  t.after(()=>{if(child.exitCode===null)child.kill();});
+  await Promise.race([once(child.stdout,'data'),once(child,'exit').then(()=>{throw Error(error || 'demo exited');})]);
+  const document = await fetch(origin+'/');
+  assert.equal(document.status,200);
+  assert.equal(document.headers.get('cross-origin-opener-policy'),isolated?'same-origin':null);
+  assert.equal(document.headers.get('cross-origin-embedder-policy'),isolated?'require-corp':null);
+  await document.text();
+  const token = ()=>fetch(origin+'/api/runtime-token',{method:'POST'});
+  const result = await token();
+  assert.equal(result.headers.get('cross-origin-embedder-policy'),null);
+  const value = await result.json();
+  assert.equal(result.status,200);
+  assert.equal(value.sessionToken,'local-session');
+  assert.deepEqual(value.v8Clock,clock);
+  assert.equal(value.pipeline,mode);
+  assert.equal(JSON.stringify(value).includes('local-only-fixture'),false);
+  assert.equal(requests.length,1);
+  if (mode==='v7') {
+    assert.equal(value.resourceBaseUrl,null);
+    assert.equal(value.templateMedia.timelineId,'local-timeline');
+    assert.deepEqual(value.emotions,[]);
+    assert.equal(requests[0].body.client.sdk_version,'2.1.0');
+    assert.ok(!('v8_controls' in requests[0].body));
+    assert.ok(!('v8_preload' in requests[0].body));
+    return;
+  }
+  assert.equal(value.resourceBaseUrl,origin+'/protected/');
+  assert.equal(value.templateMedia,null);
+  assert.equal(value.emotions.length,11);
+  assert.ok(value.emotions.includes('Anger'));
+  const {authorization,body}=requests[0];
+  assert.equal(authorization,'Bearer local-only-fixture');
+  assert.equal(body.origin,origin);
+  assert.equal(body.output_mode,'transparent');
+  assert.equal(body.client.sdk_version,version);
+  assert.equal(body.client.required_capabilities.includes('v8-speech-clock-v1'),version==='3.0.3');
+  assert.equal(body.v8_preload,preloadSupported?preload||'speech':undefined);
+  assert.equal(body.client.required_capabilities.includes('v8-preload-v1'),preloadSupported);
+  assert.equal(body.client.geometry_contract,'kasamila-native-v8');
+  assert.deepEqual(body.v8_controls,{style:'C',emotion:'Neutral',strength:1});
+  published=false;
+  assert.notEqual((await token()).status,200);
+  assert.equal(requests.length,1);
+});

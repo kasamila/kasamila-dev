@@ -1,5 +1,5 @@
-import {DemoVideo} from './demo-video.js?v=20261017';
-import {DemoStartup,disposeDemoAvatar,releaseDemoRuntime,voiceTicket} from './demo-startup.js?v=20261017';
+import {DemoVideo} from './demo-video.js?v=20261215-v8';
+import {DemoStartup,disposeDemoAvatar,releaseDemoRuntime,voiceTicket} from './demo-startup.js?v=20261215-3';
 import {language,localizedPortalUrl} from './i18n.js?v=20261017';
 import {demoText} from './demo-copy.js?v=20261017';
 import {shopText as t} from './shopify-copy.js?v=20261017';
@@ -85,19 +85,22 @@ async function start(){if(running||starting||ending||!current)return;starting=tr
  const guard=startup=new DemoStartup($('#shop-status'),status,note=>{if(attempt===sessionVersion)void end(note);});
  try{context=new AudioContext();guard.bind(null,context);await context.resume();if(attempt!==sessionVersion)return;const result=await api('sessions',{...buyer(),consent:true});if(attempt!==sessionVersion){await releaseDemoRuntime(result);return;}bootstrap=result;
  const apiBase=result.api_base||location.origin;const {loadKasamila}=await import(new URL('/sdk/bootstrap/1/loader.mjs',apiBase).href);const Kasamila=await loadKasamila(result.runtime.sdk,apiBase);if(attempt!==sessionVersion)return;
- const element=document.createElement('kasamila-avatar');pendingPlayer=element;guard.bind(element,context);$('#shop-stage').replaceChildren(element);element.addEventListener('kasamila-error',()=>{if(attempt===sessionVersion)void end(demoText('failed'));});
+ const element=document.createElement('kasamila-avatar');pendingPlayer=element;guard.bind(element,context);guard.clock(result.runtime.v8_clock);$('#shop-stage').replaceChildren(element);element.addEventListener('kasamila-error',()=>{if(attempt===sessionVersion)void end(demoText('failed'));});
  const presentation=media=new DemoVideo($('#shop-stage'),current.avatar.poster_url||'/web/portal/media/demo-portrait-friendly-v1.webp',{
   onState(available){if(attempt!==sessionVersion||ending)return;mediaReady=available;if(running){if(!available)interrupt();ready=available&&!reconnecting;status(demoText(available?(reconnecting?'connectingVoice':'connected'):'videoBuffering'));controls();}},
   onFailure(note){if(attempt===sessionVersion)void end(note);}
  });
- const created=await Kasamila.create({element,sessionToken:result.runtime.client_token,templateMedia:result.template_media,providerPreview:!result.template_media});if(attempt!==sessionVersion){await disposeDemoAvatar(created,result);return;}player=created;pendingPlayer=null;
- guard.video(presentation);await presentation.wait(created);if(attempt!==sessionVersion)return;
- guard.connecting();const ticket=await voiceTicket('/portal/apps/shopify/voice-ticket',result,guard.signal);if(attempt!==sessionVersion)return;
+ const created=await Kasamila.create({element,v8Preload:'speech',sessionToken:result.runtime.client_token,templateMedia:result.template_media,providerPreview:!result.template_media});if(attempt!==sessionVersion){await disposeDemoAvatar(created,result);return;}player=created;pendingPlayer=null;
+ guard.video(presentation);
+  // Connect the voice provider only when first-frame playback and inference agree.
+  const [,clock]=await Promise.all([presentation.wait(created),created.prepareSpeech?.()]);
+  if(attempt!==sessionVersion)return;
+ guard.connecting(clock);const ticket=await voiceTicket('/portal/apps/shopify/voice-ticket',result,guard.signal);if(attempt!==sessionVersion)return;
  function connectSocket(resume=false){
  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/portal/apps/shopify/socket');socket=ws;ws.onopen=()=>{if(attempt===sessionVersion&&socket===ws)send({ticket,resume});};
  const retry=()=>{if(attempt!==sessionVersion||socket!==ws||ending)return;if(!running){void end(demoText('failed'));return;}if(!reconnecting){reconnecting=true;reconnectStarted=Date.now();reconnectAttempts=0;reconnectDeadlineTimer=setTimeout(()=>{if(attempt===sessionVersion&&reconnecting&&!ending)void end(t('connectionLost'));},15000);stopAudio();ready=false;controls();status(t('reconnecting'));}if(Date.now()-reconnectStarted>=15000){void end(t('connectionLost'));return;}socket=null;ws.close();clearTimeout(reconnectTimer);reconnectTimer=setTimeout(()=>{if(attempt===sessionVersion&&!ending)connectSocket(true);},Math.min(500*2**reconnectAttempts++,3000));};
  ws.onmessage=event=>{if(attempt!==sessionVersion||socket!==ws)return;lastPong=Date.now();try{const value=JSON.parse(event.data);
- if(value.type==='ready'){guard.complete();clearTimeout(reconnectTimer);clearTimeout(reconnectDeadlineTimer);const resumed=reconnecting;reconnecting=false;running=true;ready=mediaReady;starting=false;inputRate=value.input_rate;status(demoText(mediaReady?'connected':'videoBuffering'));controls();if(!resumed){activity();sessionTimer=setTimeout(()=>void end(t('sessionLimit')),result.duration*1000);}else{message(t('reconnected'));if(lastInput>lastActivitySent){lastActivitySent=lastInput;send({type:'activity'});}}clearInterval(heartbeatTimer);heartbeatTimer=setInterval(()=>{if(attempt!==sessionVersion||ending)return;if(reconnecting){if(Date.now()-reconnectStarted>=15000)void end(t('connectionLost'));return;}send({type:'ping'});},10000);}
+ if(value.type==='ready'){guard.complete();clearTimeout(reconnectTimer);clearTimeout(reconnectDeadlineTimer);const resumed=reconnecting;reconnecting=false;running=true;ready=mediaReady;starting=false;inputRate=value.input_rate;status(demoText(mediaReady?'connected':'videoBuffering'));controls();if(!resumed){activity();sessionTimer=setTimeout(()=>void end(t('sessionLimit')),clock?Math.max(0,Date.parse(clock.expires_at)-Date.now()):result.duration*1000);}else{message(t('reconnected'));if(lastInput>lastActivitySent){lastActivitySent=lastInput;send({type:'activity'});}}clearInterval(heartbeatTimer);heartbeatTimer=setInterval(()=>{if(attempt!==sessionVersion||ending)return;if(reconnecting){if(Date.now()-reconnectStarted>=15000)void end(t('connectionLost'));return;}send({type:'ping'});},10000);}
  else if(value.type==='pong'){}
  else if(value.type==='focus'&&value.products?.length&&!manualPinned){candidates=value.products.slice(0,3);renderFocus(candidates[0],value.checked_at);}
  else if(value.type==='policies'){policies(value.shop);}

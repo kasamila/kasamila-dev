@@ -1,3 +1,4 @@
+import {prepareRuntime} from "/common/avatar-host.mjs";
 import {AvatarAudioSink} from "/common/audio.mjs";
 const status = document.querySelector("#status"), loading = document.querySelector("#loading");
 let player, sink, socket, microphone, context, node, bootstrap;
@@ -33,12 +34,13 @@ document.querySelector("#start").onclick = async () => {
     const response = await fetch("/api/runtime-token", {method: "POST"});
     bootstrap = await response.json();
     if (!response.ok) {bootstrap = null; throw new Error("Runtime configuration/session failed");}
-    loading.value = 1; show("Loading protected SDK 2.1.0…");
+    loading.value = 1; show(`Loading protected SDK ${bootstrap.sdk.version}…`);
     const {loadKasamila} = await import(new URL("/sdk/bootstrap/1/loader.mjs", bootstrap.apiBase).href);
     const sdk = await loadKasamila(bootstrap.sdk, bootstrap.apiBase);
     loading.value = 2; show("Loading HLS, geometry and models…");
-    player = await sdk.create({element: document.querySelector("#avatar"), sessionToken: bootstrap.sessionToken,
-      templateMedia: bootstrap.templateMedia});
+    player = await sdk.create({v8Preload:'speech', element: document.querySelector("#avatar"), sessionToken: bootstrap.sessionToken,
+      templateMedia: bootstrap.templateMedia, resourceBaseUrl:bootstrap.resourceBaseUrl});
+    await prepareRuntime(player, bootstrap);
     loading.value = 4;
     sink = new AvatarAudioSink(player);
     socket = new WebSocket(new URL("/api/provider?channel=" + bootstrap.channel, location.href).href.replace(/^http/, "ws"));

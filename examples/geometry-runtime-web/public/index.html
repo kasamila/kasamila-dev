@@ -9,7 +9,7 @@
     main{width:min(960px,96vw);display:grid;grid-template-columns:minmax(280px,540px) 1fr;gap:20px}
     #avatar{aspect-ratio:9/16;background:#000;border-radius:12px;overflow:hidden}
     section{display:flex;flex-direction:column;gap:12px}.row{display:flex;gap:8px;flex-wrap:wrap}
-    button,input{font:inherit;padding:9px 12px}button{cursor:pointer}pre{white-space:pre-wrap;word-break:break-word}
+    button,input,select{font:inherit;padding:9px 12px}button{cursor:pointer}pre{white-space:pre-wrap;word-break:break-word}
     @media(max-width:760px){main{grid-template-columns:1fr}#avatar{max-height:72vh}}
   </style>
 </head>
@@ -20,16 +20,11 @@
       <h1>几何模型 Runtime</h1>
       <input id="audio" type="file" accept="audio/*">
       <div class="row">
-        <button id="play">播放本地声音</button>
-        <button id="stop">停止声音</button>
+        <button id="play" disabled>播放本地声音</button>
+        <button id="stop" disabled>停止声音</button>
       </div>
-      <div class="row" id="profiles">
-        <button data-profile="C">C（默认）</button>
-        <button data-profile="G">G</button>
-        <button data-profile="H">H</button>
-        <button data-profile="I">I（候选）</button>
-      </div>
-      <pre id="status">初始化中…</pre>
+      <div class="row" id="profiles"></div>
+      <pre id="status" role="status">初始化中…</pre>
     </section>
   </main>
   <script type="module" src="/app.js"></script>

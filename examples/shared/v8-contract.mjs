@@ -1,0 +1,49 @@
+// Resolve a published V8 release before creating a billable Runtime Session.
+export const styles = Object.freeze(['C', 'M', 'J']);
+export const emotions = Object.freeze(['Neutral', 'Amazement', 'Anger', 'Cheekiness', 'Disgust', 'Fear', 'Grief', 'Joy', 'Out-of-breath', 'Pain', 'Sadness']);
+
+export function controls({ style = 'C', emotion = 'Neutral', strength = 1 } = {}) {
+  if (!styles.includes(style) || !emotions.includes(emotion) || !Number.isFinite(strength) || strength < 0 || strength > 1) {
+    throw new Error('Invalid V8 style, emotion or strength');
+  }
+  return { style, emotion, strength };
+}
+
+export function resourceDirectory(value) {
+  let url;
+  try { url = new URL(value); } catch {}
+  const local = url?.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (typeof value !== 'string' || !/^https?:\/\/[^/?#@]+(?:\/.*)?$/i.test(value)
+      || !url || !url.hostname || url.port === '0' || (!local && url.protocol !== 'https:')
+      || /[?#\\\s]/.test(value) || url.username || url.password || !value.endsWith('/')) {
+    throw new Error('Set KASAMILA_RESOURCE_BASE_URL to an HTTPS directory URL ending in /');
+  }
+  return url.href;
+}
+
+export function selectV8Client(registry, versionPin, preload) {
+  const version = versionPin || '3.0.3';
+  const release = registry.releases?.[version];
+  const required = ['geometry-v8', 'protected-runtime-v1', 'license-grant-v1'];
+  if (version === '3.0.3') required.push('v8-speech-clock-v1');
+  if (preload !== undefined) {
+    if (!['poster', 'speech'].includes(preload)) throw new Error('Invalid V8 preload mode');
+    required.push('v8-preload-v1');
+  }
+  if (release?.status !== 'supported' || release.protocol !== 'kasamila-runtime-v1'
+      || release.geometry_contract !== 'kasamila-native-v8' || !Array.isArray(release.capabilities)
+      || !required.every(capability => release.capabilities.includes(capability))) {
+    throw new Error('The requested V8 SDK is unavailable; no session was created');
+  }
+  return { sdk_version: version, protocol: release.protocol, geometry_contract: release.geometry_contract,
+    update_policy: 'pinned', required_capabilities: required };
+}
+
+export async function v8SessionOptions(apiBase, options = {}, fetcher = fetch, versionPin) {
+  const response = await fetcher(new URL('/api/v1/runtime/releases', apiBase), {signal: AbortSignal.timeout(15000)});
+  const body = await response.json();
+  if (!response.ok) throw new Error('Runtime release registry is unavailable');
+  const client = selectV8Client(body.data || body, versionPin, options.v8Preload);
+  return { client, v8_controls: controls(options),
+    ...(options.v8Preload !== undefined ? {v8_preload: options.v8Preload} : {}) };
+}

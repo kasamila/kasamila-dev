@@ -2,7 +2,7 @@
 
 # 六个新语音平台，一套数字人音频链
 
-本样例在原有七个平台基础上扩展 Grok、ElevenLabs、Vapi、Deepgram、Hume EVI、Dify。只把 Agent 回复音频送入正式 Kasamila SDK 2.1.0，不复制渲染核心，不替换现有助手，不把用户麦克风当作数字人口型输入。
+本样例在原有七个平台基础上扩展 Grok、ElevenLabs、Vapi、Deepgram、Hume EVI、Dify。只把 Agent 回复音频送入正式 Kasamila SDK 3.0.3，不复制渲染核心，不替换现有助手，不把用户麦克风当作数字人口型输入。
 
 ## 启动
 
@@ -10,7 +10,7 @@
 cd examples/realtime-integrations
 npm ci
 cp .env.example .env
-# 填写服务端凭据、真实模板 ID 和严格匹配的媒体描述符。
+# 填写服务端凭据、模板 ID 和自托管 V8 加密目录 KASAMILA_RESOURCE_BASE_URL。
 npm start
 ```
 

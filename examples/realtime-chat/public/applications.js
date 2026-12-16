@@ -1,6 +1,6 @@
-import {DemoVideo} from './demo-video.js?v=20261017';
+import {DemoVideo} from './demo-video.js?v=20261215-v8';
 import {recoverableChatStart,chatFailurePhase,closeChatSocket} from './demo-chat-recovery.js?v=1';
-import {DemoStartup,disposeDemoAvatar,releaseDemoRuntime,voiceTicket} from './demo-startup.js?v=20261017';
+import {DemoStartup,disposeDemoAvatar,releaseDemoRuntime,voiceTicket} from './demo-startup.js?v=20261215-3';
 import { companionText } from './companion-copy.js?v=20261017';
 import { language, localizedPortalUrl } from './i18n.js?v=20261017';
 import { demoText } from './demo-copy.js?v=20261017';
@@ -104,7 +104,7 @@ async function start(retried=false){
   phase='avatar';
   const apiBase=result.api_base||location.origin;const {loadKasamila}=await import(new URL('/sdk/bootstrap/1/loader.mjs',apiBase).href);const Kasamila=await loadKasamila(result.runtime.sdk,apiBase);
   if(attempt!==version)return;
-  const element=document.createElement('kasamila-avatar');pendingPlayer=element;guard.bind(element,context);$('#demo-stage').replaceChildren(element);
+  const element=document.createElement('kasamila-avatar');pendingPlayer=element;guard.bind(element,context);guard.clock(result.runtime.v8_clock);$('#demo-stage').replaceChildren(element);
   let initializing=true;
   // create() rejects with the initialization error. Handling its event as well
   // used to tear down the attempt before recovery could inspect the failure.
@@ -113,17 +113,20 @@ async function start(retried=false){
    onState(available){if(attempt!==version||ending)return;mediaReady=available;if(running){if(!available)interrupt();ready=available;status(demoText(available?'connected':'videoBuffering'));controls();}},
    onFailure(note){if(attempt===version)void end(note);}
   });
-  let created;try{created=await Kasamila.create({element,sessionToken:result.runtime.client_token,templateMedia:result.template_media,providerPreview:!result.template_media});}finally{initializing=false;}
+  let created;try{created=await Kasamila.create({element,v8Preload:'speech',sessionToken:result.runtime.client_token,templateMedia:result.template_media,providerPreview:!result.template_media});}finally{initializing=false;}
   if(attempt!==version){await disposeDemoAvatar(created,result);return;}player=created;pendingPlayer=null;
-  phase='video';guard.video(presentation);await presentation.wait(created);if(attempt!==version)return;
-  phase='voice';guard.connecting();const ticket=await voiceTicket('/portal/apps/voice-ticket',result,guard.signal);if(attempt!==version)return;
+  phase='video';guard.video(presentation);
+  // Connect the voice provider only when first-frame playback and inference agree.
+  const [,clock]=await Promise.all([presentation.wait(created),created.prepareSpeech?.()]);
+  if(attempt!==version)return;
+  phase='voice';guard.connecting(clock);const ticket=await voiceTicket('/portal/apps/voice-ticket',result,guard.signal);if(attempt!==version)return;
   socket=new WebSocket(location.protocol==='https:'?'wss://'+location.host+'/portal/apps/socket':'ws://'+location.host+'/portal/apps/socket');
   const ws=socket;ws.onopen=()=>{if(attempt===version&&socket===ws)send({ticket});};
   socket.onmessage=event=>{
    if(attempt!==version||socket!==ws)return;
    try{
     const message=JSON.parse(event.data);
-    if(message.type==='ready'){guard.complete();ready=mediaReady;running=true;starting=false;inputRate=message.input_rate;status(demoText(mediaReady?'connected':'videoBuffering'));controls();timeout=setTimeout(()=>void end(),result.duration*1000);}
+    if(message.type==='ready'){guard.complete();ready=mediaReady;running=true;starting=false;inputRate=message.input_rate;status(demoText(mediaReady?'connected':'videoBuffering'));controls();timeout=setTimeout(()=>void end(),clock?Math.max(0,Date.parse(clock.expires_at)-Date.now()):result.duration*1000);}
     else if(message.type==='error'){void fail({code:message.code||'provider_error'});}
     else if(message.type==='interrupted'){stopAudio();}
     else if(message.type==='user_text'&&message.text){bubble('user',message.text);}

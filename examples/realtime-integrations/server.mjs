@@ -51,8 +51,10 @@ function emit(socket, event) {
 }
 async function endLease(token) {
   const response = await fetch(apiBase + "/api/v1/runtime/sessions/end", {
-    method: "POST", headers: {Authorization: "Bearer " + token}, signal: AbortSignal.timeout(10000),
+    method: "POST", headers: {Authorization: "Bearer " + token, Origin: origin}, signal: AbortSignal.timeout(10000),
   });
+  if (response.status === 401 && ['runtime_session_inactive','runtime_session_expired'].includes(
+    (await response.json().catch(() => ({}))).error?.code)) return;
   if (!response.ok) throw new Error('Runtime release rejected');
 }
 function releaseState(state) {
@@ -65,7 +67,7 @@ function requireConfig() {
   if (!["openai", "qwen", "gemini", "ten", "bridge", ...voicePlatforms].includes(provider)) throw new Error("Unknown provider");
   const required = {openai: ["OPENAI_API_KEY"], qwen: ["DASHSCOPE_API_KEY"],
     gemini: ["GEMINI_API_KEY", "GEMINI_LIVE_MODEL"], ten: ["TEN_WS_URL"], bridge: ["BRIDGE_SECRET"], ...platformKeys}[provider];
-  for (const key of [...required, "KASAMILA_API_KEY", "KASAMILA_AVATAR_ID", "KASAMILA_MEDIA_DESCRIPTOR"]) {
+  for (const key of [...required, "KASAMILA_API_KEY", "KASAMILA_AVATAR_ID"]) {
     if (!process.env[key]) throw new Error("Missing server configuration: " + key);
   }
   if (provider === "bridge" && process.env.BRIDGE_SECRET.length < 24) throw new Error("BRIDGE_SECRET needs at least 24 characters");
@@ -80,6 +82,26 @@ const server = createServer(async (req, res) => {
       const {scene} = await body(req); await switchObsScene(scene); return json(res, 200, {switched: true});
     }
     if (await rooms.http(req, res, url)) return;
+    if (req.method === 'POST' && url.pathname === '/api/runtime-ready') {
+      if (req.headers.origin !== origin) return json(res, 403, {error: 'Origin rejected'});
+      const {channel} = await body(req), state = channels.get(channel);
+      if (!state || state.release) return json(res, 409, {error: 'Session unavailable'});
+      if (state.preparing) {
+        // Only the provider clock can change this deadline. No client timestamp.
+        const response = await fetch(apiBase + '/api/v1/runtime/manifest', {
+          headers: {Authorization: 'Bearer ' + state.token, Origin: origin}, signal: AbortSignal.timeout(10000),
+        });
+        const clock = response.ok ? (await response.json()).data?.v8_clock : null;
+        const until = Date.parse(clock?.expires_at);
+        if (clock?.state !== 'ready' || !(until > Date.now()) || channels.get(channel) !== state || state.release)
+          return json(res, 409, {error: 'Speech unavailable'});
+        if (state.preparing) {
+          state.preparing = false;
+          state.arm(until);
+        }
+      }
+      return json(res, 200, {ready: true});
+    }
     if (req.method === 'POST' && url.pathname === '/api/runtime-end') {
       if (req.headers.origin !== origin) return json(res, 403, {error: 'Origin rejected'});
       const {channel} = await body(req), state = channels.get(channel);
@@ -116,17 +138,19 @@ const server = createServer(async (req, res) => {
       const roomKey = url.searchParams.get('room');
       if (roomKey && !rooms.reserve(roomKey)) return json(res, 409, {error: 'Host room absent or already running'});
       try {
-      const media = JSON.parse(await readFile(resolve(root, process.env.KASAMILA_MEDIA_DESCRIPTOR), "utf8"));
-      if (!media.timelineId || media.timelineId.startsWith("REPLACE")) throw new Error("Fill the real media descriptor first");
+      const media = !process.env.KASAMILA_RESOURCE_BASE_URL && process.env.KASAMILA_MEDIA_DESCRIPTOR
+        ? JSON.parse(await readFile(resolve(root, process.env.KASAMILA_MEDIA_DESCRIPTOR), "utf8")) : null;
+      const {resourceDirectory, v8SessionOptions} = await import('../shared/v8-contract.mjs');
+      const resourceBaseUrl = resourceDirectory(process.env.KASAMILA_RESOURCE_BASE_URL || media?.resourceBaseUrl);
+      const v8 = await v8SessionOptions(apiBase, {style: process.env.KASAMILA_STYLE || 'C', emotion: process.env.KASAMILA_EMOTION || 'Neutral'},
+        fetch, process.env.KASAMILA_SDK_VERSION);
       const response = await fetch(apiBase + "/api/v1/runtime/sessions", {
         method: "POST", headers: {Authorization: "Bearer " + process.env.KASAMILA_API_KEY, "Content-Type": "application/json"},
         signal: AbortSignal.timeout(20000),
         body: JSON.stringify({
           avatar_id: process.env.KASAMILA_AVATAR_ID, template_code: process.env.KASAMILA_TEMPLATE_CODE || "001",
           origin, input_modes: ["pcm_stream", "rtc"], output_mode: process.env.KASAMILA_OUTPUT_MODE || "original",
-          max_duration_seconds: 600, client: {sdk_version: "2.1.0", protocol: "kasamila-runtime-v1",
-            geometry_contract: "kasamila-geometry-track-v2", update_policy: "pinned",
-            required_capabilities: ["geometry-v7", "hls", "protected-runtime-v1", "license-grant-v1"]},
+          max_duration_seconds: 600, ...v8,
         }),
       });
       const result = await response.json();
@@ -136,15 +160,20 @@ const server = createServer(async (req, res) => {
       if (process.env.KASAMILA_OUTPUT_MODE === 'transparent' && result.data.output_mode !== 'transparent') {
         await endLease(token); return json(res, 409, {error: 'Template does not offer actual transparent output'});
       }
-      const timeout = setTimeout(() => {
-        const state = channels.get(channel);
-        state?.socket?.close(1000, "Session expired");
-        state?.input?.end(); if (state) void releaseState(state).then(() => channels.delete(channel)).catch(() => console.error('Runtime release failed'));
-      }, 600000);
-      timeout.unref();
-      channels.set(channel, {token, timeout});
-      if (roomKey) rooms.bindRuntime(roomKey, channel);
-      return json(res, 200, {apiBase, sdk: result.data.sdk, sessionToken: token, templateMedia: media, channel,
+      const state = {token, preparing: Boolean(result.data.v8_clock), arm(until) {
+        clearTimeout(state.timeout);
+        state.timeout = setTimeout(() => {
+          state.socket?.close(1000, 'Session expired');
+          state.input?.end();
+          void releaseState(state).then(() => channels.delete(channel)).catch(() => console.error('Runtime release failed'));
+        }, Math.max(0, until - Date.now()));
+        state.timeout.unref();
+        if (roomKey) rooms.bindRuntime(roomKey, channel, until);
+      }};
+      channels.set(channel, state);
+      state.arm(Date.parse(result.data.expires_at) || Date.now() + 600000);
+      return json(res, 200, {apiBase, sdk: result.data.sdk, sessionToken: token, templateMedia: null, channel,
+        resourceBaseUrl,
         provider, inputRate: inputRates[provider] || (provider === "openai" ? 24000 : Number(process.env.BRIDGE_INPUT_RATE || 16000))});
       } finally {if (roomKey) rooms.cancelStart(roomKey);}
     }
@@ -163,7 +192,7 @@ const wss = new WebSocketServer({noServer: true, maxPayload: maxBytes});
 server.on("upgrade", (req, socket, head) => {
   if (rooms.upgrade(req, socket, head)) return;
   const url = new URL(req.url, origin), state = channels.get(url.searchParams.get("channel"));
-  if (url.pathname !== "/api/provider" || req.headers.origin !== origin || !state || state.socket) {
+  if (url.pathname !== "/api/provider" || req.headers.origin !== origin || !state || state.preparing || state.release || state.socket) {
     socket.destroy(); return;
   }
   wss.handleUpgrade(req, socket, head, ws => {state.socket = ws; void connect(ws, state, url.searchParams.get("channel"));});

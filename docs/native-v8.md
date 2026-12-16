@@ -1,0 +1,125 @@
+[English](native-v8.en.md) | [简体中文](native-v8.md)
+
+# 用 SDK 3.0.3 接入 V8 数字人
+
+先用[音频文件示例](../examples/geometry-runtime-web/README.md)验证一个模板。再按音频来源接入 [LiveKit](../examples/realtime-integrations/livekit/README.md)、[Pipecat](../examples/realtime-integrations/pipecat/README.md) 或 [OBS](../examples/realtime-integrations/obs-streamlabs/README.md)。
+
+## 选模板并托管资源
+
+1. 在服务端用 `Authorization: Bearer <API key>` 请求 `GET /api/v1/runtime/catalog`。按 `data.next_cursor` 分页，在 `data.items[].templates[]` 中选取 `runtime_pipeline` 为 `v8` 的模板。保留 12 位 `avatar_id` 和三位字符串 `template_code`，包括前导零。新旧模板可并存。目录未返回 V8 标识时先核实发布状态。
+2. 使用有权访问该模板的工作区密钥下载 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}`。核对完整压缩包的 SHA-256 与 `X-Content-SHA256`。安全解压到新目录，核对 `<X-V8-Manifest-SHA256>.json` 的文件名和内容摘要，保留同级的 `objects/` 和所有密文文件名。不要改写 JSON、拼接旧媒体或把 API 密钥发给前端。
+3. 将整个目录发布到自己控制的 HTTPS 静态服务器。使用带版本的目录，先校验文件再切换引用，保留旧目录到已有会话结束。限制私有资源访问。跨域时为应用来源配置 CORS，确保浏览器可以读取清单和二进制对象。把目录设为 `KASAMILA_RESOURCE_BASE_URL`，例如 `https://assets.example.com/avatar/release/`。末尾保留斜线，不带账号、查询串或片段。本机开发可用 HTTP 回环地址。
+4. 先确认 `GET /api/v1/runtime/releases` 发布了受支持的 SDK 3.0.3。[共享校验代码](../examples/shared/v8-contract.mjs)会核对协议、几何契约和授权能力。如环境尚未发布该版本，请等待发布后再创建会话。旧模板按其原有版本接入。
+
+## 后端创建会话
+
+以下模块放在样例仓库根目录。业务端须先验证登录者权限并限制调用频率，从服务端配置取得已批准的 API 地址、密钥、模板、目录和应用来源。来源由协议、域名和端口组成。只把函数返回值发给申请会话的浏览器，响应设置 `Cache-Control: no-store`。
+
+```js
+import {resourceDirectory, v8SessionOptions} from './examples/shared/v8-contract.mjs';
+
+export async function openSession({apiBase, apiKey, avatarId, templateCode, appOrigin, directory}) {
+  const resourceBaseUrl = resourceDirectory(directory);
+  const options = await v8SessionOptions(apiBase, {style: 'C', emotion: 'Neutral', v8Preload: 'speech'});
+  const reply = await fetch(new URL('/api/v1/runtime/sessions', apiBase), {
+    method: 'POST',
+    headers: {Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json'},
+    signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({
+      avatar_id: avatarId, template_code: templateCode, origin: appOrigin,
+      input_modes: ['file'], output_mode: 'original',
+      max_duration_seconds: 600, ...options,
+    }),
+  });
+  if (!reply.ok) throw new Error('Session refused (' + reply.status + ')');
+  const {data} = await reply.json();
+  return {apiBase, sdk: data.sdk, sessionToken: data.client_token, resourceBaseUrl};
+}
+```
+
+选择 `transparent` 前检查 `available_output_modes`，并核对实际输出。实时音频需声明对应输入模式，如 `pcm_stream` 或 `rtc`。默认风格为 C（Claire），M 对应 Mark，J 对应 James。默认情绪为 Neutral。使用 `Anger` 表示愤怒。完整的 11 种情绪见共享校验代码。
+
+## 浏览器播放
+
+在用户选择文件并点击播放后，传入接口返回值、已挂载且有尺寸的 `<kasamila-avatar>` 元素和 `File` 对象。结束预览或切换模板前调用返回的 `close()`。初始化失败时需要释放短期会话。不要在日志中记录令牌。
+
+```js
+export async function playFile(bootstrap, element, file) {
+  const {apiBase, sdk: release, sessionToken, resourceBaseUrl} = bootstrap;
+  let player;
+  const close = async () => {
+    try {
+      await player?.destroy();
+    } finally {
+      if (!player) {
+        const ended = await fetch(new URL('/api/v1/runtime/sessions/end', apiBase), {
+          method: 'POST', keepalive: true,
+          headers: {Authorization: 'Bearer ' + sessionToken},
+        });
+        if (!ended.ok) throw new Error('Session release not confirmed');
+      }
+    }
+  };
+  try {
+    const {loadKasamila} = await import(new URL('/sdk/bootstrap/1/loader.mjs', apiBase).href);
+    const sdk = await loadKasamila(release, apiBase);
+    player = await sdk.create({element, sessionToken, resourceBaseUrl, v8Preload: 'speech'});
+    await player.setStyle('C');
+    await player.setEmotion('Neutral');
+    await player.setAudioFile(file);
+    return {player, close};
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+```
+
+浏览器会复用可用的加密缓存。新版本、站点数据清理、隐私浏览或容量不足都可能触发重新下载。每个会话都须单独授权。遇到加载失败请分别检查目录权限、清单摘要、CORS 和会话来源。不得关闭授权检查来排查问题。
+
+## 分开准备首帧和语音
+
+SDK 3.0.3 默认先显示原片首帧。在支持分片启动的目录中，浏览器只取加密的首帧说明、视频关键帧和可选的透明遮罩。旧目录会读取原有索引。推理按当前风格加载。不同模板共用的模型按密文摘要缓存。首次下载模型可能需要数百 MiB，网速和浏览器配置会影响首次开口。
+
+- 多个模板供选择时，保持 `v8_preload: 'poster'`，只给明确选择的一个角色准备语音。
+- 确认用户将使用语音时，服务器可以在 `POST /api/v1/runtime/sessions` 中加入 `v8_preload: 'speech'`。先确认该版本列出 `v8-preload-v1` 能力。旧版会话请省略这个字段。
+- 在 `sdk.create` 中传入 `v8Preload` 可以覆盖该次会话的默认值。浏览器开启省流模式或报告 2G 时跳过自动预热。点击播放可以直接使用已加载的部分，无需等待回调。
+- `onV8Loading` 报告 `source`、`preparing` 和 `ready`。后台完成时，`onV8SpeechReady` 返回风格、情绪、强度和推理后端。它只用于提示。连续播放可复用同一个播放器，离开页面时调用 `destroy()`。
+
+浏览器按站点分区保存加密内容，清理数据、隐私浏览、存储压力和密钥更换都可能导致重新下载。新页面会重新鉴权、解密和加载模型。已固定在 3.0.1 的会话按原有方式运行。
+
+使用 Python 示例时，可以调用 `await v8_session_options(client, base, preload="speech")`。JavaScript 和 Python 示例都先检查版本是否支持 `v8-preload-v1`。旧版本省略该参数。连续对话保持同一个播放器，在两句话之间调用 `await player.setStyle('M')` 切换风格。切换时重新读取角色参数并清空上一句的语音状态，在同一授权会话内复用兼容的计算图。会话结束或推理进程重启后将重新加载。
+
+### 会话从可开口时开始计时
+
+使用 SDK 3.0.3 前，请确认发行清单包含 `v8-speech-clock-v1`。创建会话后，服务器会检查来源、模板权限和余额，并占用一个并发名额。`v8_clock.state` 为 `preparing` 时，`expires_at` 和 `v8_clock.prepare_until` 都表示准备截止时间。准备窗口默认 900 秒，以服务器返回的截止时间为准，期间不预扣、不计使用时长。120 秒是单次资源授权的最长有效期，SDK 在需要时自动续期。命中密文缓存也要授权。
+
+显示原片首帧或收到 `kasamila-ready` 时，语音推理可能还在加载。SDK 会等待所选风格的推理模型、几何、合成器及首帧所需的源视频和遮罩就绪，再向服务器发出一次启动事件。后续视频按需读取。自动预热成功就会计时，想让用户决定开始时机时，请使用 `poster`。播放文件和 PCM 时 SDK 自动完成上述步骤。连接第三方语音服务前，可以显式等待就绪。
+
+```js
+const clock = await player.prepareSpeech();
+const deadline = Date.parse(clock.expires_at);
+```
+
+也可以通过 `onV8ClockStarted(clock)` 或 `kasamila-clock-started` 事件读取时间。服务器在启动时重新检查可用额度，返回 `state: "ready"`、`started_at`、`expires_at` 和实际 `duration_seconds`。后端可重新读取授权清单中的 `v8_clock`。默认会话时长 600 秒，申请 120 秒且余额充足时，可从就绪起使用 120 秒。预扣模式按剩余额度限制时长，结束时退回有效的未使用额度。空闲、暂停、后续切换风格都不会重置时钟。
+
+退出、失败或取消时调用 `await player.destroy()`。若拿到令牌但未能创建播放器，调用 `POST /api/v1/runtime/sessions/end` 释放名额。准备超时需重新创建会话。旧版会话保持原有计时方式。
+
+### 查看模型传输和播放延迟
+
+在 `sdk.create` 的 `onV8Loading(info)` 回调中，`info.modelDownloadBytes` 和 `info.modelCacheBytes` 分别累计本次授权目录中下载和从本地缓存读取的共享语音模型密文字节。每个校验通过的分片只计一次。两项都可缺省。它们不包括模板几何、视频、透明遮罩或索引，也不能用于推算整页下载百分比。
+
+`await player.setAudioFile(file)` 和 `await player.setPcmStream(stream, options)` 完成后返回播放统计。`firstFrameMs` 从内部播放请求计至首个说话画面提交。要测量用户实际等待时间，请另外记录创建播放器和调用播放方法的时间。`rebufferCount` 和 `rebufferMs` 表示播放中音频等待后续姿态的次数及总毫秒数。`maxLateMs` 表示画面提交相对音频时钟的最大延迟。实时输入按采样率连续送入，处理积压时保留原采样顺序。
+
+如需启用多线程 WASM，可在独立播放页面的 HTML 响应设置以下响应头。
+
+```http
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp
+```
+
+在 HTTPS 或回环地址上检查 `window.crossOriginIsolated`。嵌入页面时还要检查父页面的隔离条件和权限策略。跨域脚本、图片及子页面需要相应的 CORS 或 CORP 支持。先验证登录弹窗、支付和第三方嵌入的兼容性。未隔离的页面仍可运行单线程 WASM，较慢设备可能需要更长缓冲。
+
+### 超时后继续下载
+
+收到 `kasamila-session-expired` 后停止播放并调用 `destroy()`。用户重试时，由后端签发新会话。几何模型示例提供**重新授权并继续下载**按钮。SDK 会重新授权，校验 IndexedDB 中已缓存的加密分块，只请求缺失部分。请使用同一浏览器配置、同一顶层站点和同一 SDK 来源。未下载完整的分块、已变更的数据、被清理或校验失败的缓存需要重新下载。隐私模式或磁盘空间不足时，缓存可能无法保留。不要保存会话令牌、密钥或解密后的模型。

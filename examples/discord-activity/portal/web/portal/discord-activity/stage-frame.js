@@ -11,7 +11,7 @@ export function createRuntimeFrame(container){
   const view=frame.contentWindow,created=await view.kasamilaDiscordStage.create(admission,session);
   // PCM originates in the Activity's realm. Convert it in the renderer's realm
   // so the unmodified SDK's typed-array checks and streams see local objects.
-  return {player:created.player,source:{
+  return {player:created.player,clock:created.clock,source:{
    push:samples=>created.source.push(new view.Int16Array(samples)),
    abort:()=>created.source.abort(),finished:created.source.finished
   }};

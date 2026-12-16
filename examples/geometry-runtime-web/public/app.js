@@ -1,6 +1,20 @@
+const language = new URLSearchParams(location.search).get('lang') || navigator.language;
+const chinese = /^zh(?:-|$)/i.test(language);
+const text = (zh, en) => chinese ? zh : en;
+document.documentElement.lang = text('zh-CN', 'en');
+document.querySelector('h1').textContent = text('几何模型 Runtime', 'Geometry Runtime');
+const play = document.querySelector('#play'), stop = document.querySelector('#stop');
+play.textContent = text('播放本地声音', 'Play audio');
+stop.textContent = text('停止声音', 'Stop');
 const status = document.querySelector('#status');
+let expired = false;
+
+status.textContent = text('初始化中…', 'Starting…');
+window.addEventListener('error', event => show(event.message));
+window.addEventListener('unhandledrejection', event => show(event.reason?.message || 'Unable to start'));
 
 function show(value) {
+  if (expired) return;
   status.textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 }
 
@@ -39,7 +53,67 @@ const createOptions = {
   element: component,
   sessionToken: bootstrap.sessionToken,
 };
-if (bootstrap.mediaDelivery === 'hls') {
+if (bootstrap.pipeline === 'v8') {
+  const hint = document.createElement('div');
+  hint.setAttribute('role', 'status');
+  const traffic = document.createElement('small');
+  const lease = document.createElement('div');
+  if (bootstrap.v8Clock?.state === 'preparing') {
+    lease.textContent = text('准备模型期间不扣时。', 'Model preparation does not use session time.');
+  }
+  status.before(hint, traffic, lease);
+  // A new token is required. Keep the same origin and the SDK's verified
+  // ciphertext cache. Never stash keys, previous tokens or plaintext here.
+  component.addEventListener('kasamila-session-expired', () => {
+    expired = true;
+    const preparing = bootstrap.v8Clock?.state === 'preparing';
+    hint.textContent = preparing
+      ? text('准备超时，未扣时。可继续下载，已缓存的分块会复用。',
+             'Preparation timed out. No time was charged. Resume to reuse cached chunks.')
+      : text('会话已到期。', 'The session has expired.');
+    lease.textContent = '';
+    status.textContent = '';
+    for (const field of document.querySelectorAll('section button, section input, section select')) field.disabled = true;
+    const resume = document.createElement('button');
+    resume.id = 'resume-runtime';
+    resume.type = 'button';
+    resume.textContent = preparing
+      ? text('重新授权并继续下载', 'Resume download')
+      : text('开始新会话', 'Start a new session');
+    resume.addEventListener('click', () => {
+      resume.disabled = true;
+      location.reload();
+    }, {once: true});
+    lease.after(resume);
+    void component.destroy().catch(() => {});
+  }, {once: true});
+  // The manifest carries the preload option chosen by the server.
+  Object.assign(createOptions, bootstrap.v8Controls, {
+    onV8ClockStarted(clock) {
+      if (expired) return;
+      bootstrap.v8Clock = clock;
+      bootstrap.expiresAt = clock.expires_at;
+      const end = new Date(clock.expires_at).toLocaleTimeString();
+      lease.textContent = text('会话已开始，结束时间为 ', 'Session started. Ends at ') + end;
+    },
+    onV8Loading({state, modelDownloadBytes, modelCacheBytes}) {
+      if (expired) return;
+      const message = {
+        source: text('已显示原片首帧', 'First frame visible'),
+        preparing: text('正在准备语音推理，可直接点击播放。', 'Preparing speech. You can press Play now.'),
+        ready: text('语音推理已就绪', 'Speech ready'),
+      }[state] || '';
+      if (hint.textContent !== message) hint.textContent = message;
+      if (Number.isFinite(modelDownloadBytes) && Number.isFinite(modelCacheBytes)) {
+        const mb = n => (n / 1048576).toFixed(1) + ' MiB';
+        traffic.textContent = text('模型下载 ', 'Models downloaded ') + mb(modelDownloadBytes) +
+          text('，命中缓存 ', ', from cache ') + mb(modelCacheBytes);
+      }
+    },
+  });
+}
+if (bootstrap.resourceBaseUrl) createOptions.resourceBaseUrl = bootstrap.resourceBaseUrl;
+if (bootstrap.templateMedia && bootstrap.mediaDelivery === 'hls') {
   createOptions.templateMedia = bootstrap.templateMedia;
 }
 
@@ -48,7 +122,7 @@ player = await Kasamila.create(createOptions).catch(async error => {
   throw error;
 });
 const mouth = player.getMouthConfiguration();
-if (!(mouth.parameters?.teeth_scale > 0)) {
+if (bootstrap.pipeline === 'v7' && !(mouth.parameters?.teeth_scale > 0)) {
   await player.destroy();
   throw new Error('Kasamila teeth are disabled by mouth calibration');
 }
@@ -57,30 +131,70 @@ show({
   buildMode: bootstrap.buildMode,
   output: player.getOutput(),
   mouth,
-  expiresAt: bootstrap.expiresAt,
+  ...(bootstrap.v8Clock ? {} : { expiresAt: bootstrap.expiresAt }),
 });
 
-document.querySelector('#play').addEventListener('click', async () => {
+play.disabled = stop.disabled = expired;
+let playId = 0;
+play.addEventListener('click', async () => {
   const file = document.querySelector('#audio').files[0];
-  if (!file) return show('请先选择音频文件');
+  if (!file) return show(text('请先选择音频文件', 'Choose an audio file first.'));
+  const id = ++playId;
   try {
-    await player.setAudioFile(file);
-    show(`正在播放：${file.name}`);
+    show(text('正在准备播放 ', 'Preparing ') + file.name);
+    const result = await player.setAudioFile(file);
+    if (id !== playId) return;
+    if (bootstrap.pipeline === 'v8' && result?.frames) {
+      show({file: file.name, frames: result.frames, inference: result.inferenceBackend,
+        presentation: result.presentationBackend, firstFrameMs: result.firstFrameMs,
+        rebufferCount: result.rebufferCount});
+    } else show(text('正在播放 ', 'Playing ') + file.name);
   } catch (error) {
-    show({ error: error.message });
+    if (id === playId) show({ error: error.message });
   }
 });
 
-document.querySelector('#stop').addEventListener('click', () => {
-  player.stop();
-  show('声音已停止；IDLE 模板视频继续按当前时间轴循环播放。');
+stop.addEventListener('click', async () => {
+  ++playId;
+  try {
+    await player.stop();
+    show(text('声音已停止。', 'Playback stopped.'));
+  } catch (error) { show({ error: error.message }); }
 });
 
+if (bootstrap.pipeline === 'v8') {
+  const profiles = document.querySelector('#profiles'); profiles.replaceChildren();
+  for (const [style, actor] of Object.entries({ C: 'Claire', M: 'Mark', J: 'James' })) {
+    const button = document.createElement('button'); button.dataset.profile = style;
+    button.textContent = `${style} · ${actor}`; profiles.append(button);
+  }
+  const label = document.createElement('label');
+  label.textContent = text('情绪 ', 'Emotion ');
+  const select = document.createElement('select');
+  for (const emotion of bootstrap.emotions) select.add(new Option(emotion, emotion));
+  select.value = mouth.emotion;
+  select.addEventListener('change', async () => {
+    try { show(await player.setEmotion(select.value)); }
+    catch (error) { select.value = player.getMouthConfiguration().emotion; show({error: error.message}); }
+  });
+  label.append(select); profiles.after(label);
+} else {
+  const profiles = document.querySelector('#profiles');
+  for (const name of ['C', 'G', 'H', 'I']) {
+    const button = document.createElement('button'); button.dataset.profile = name;
+    button.textContent = name; profiles.append(button);
+  }
+}
+
 document.querySelector('#profiles').addEventListener('click', async event => {
+  if (expired) return;
   const profile = event.target.dataset.profile;
   if (!profile) return;
   try {
-    await player.setProfile(profile);
+    if (bootstrap.pipeline === 'v8') {
+      if (typeof player.setStyle !== 'function') throw new Error('Loaded SDK does not expose native V8 styles');
+      await player.setStyle(profile);
+    } else await player.setProfile(profile);
     show(player.getMouthConfiguration());
   } catch (error) {
     show({ error: error.message });

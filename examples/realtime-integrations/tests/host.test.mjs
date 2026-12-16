@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {AvatarHost, encodedPcm} from '../common/avatar-host.mjs';
+import {AvatarHost, encodedPcm, playerOptions} from '../common/avatar-host.mjs';
 import {hostCommand} from '../common/host-rooms.mjs';
 function fixture() {
   const seen = []; let destroyed = 0, released = 0;
@@ -62,4 +62,11 @@ test('complete file FIFO reserves arrival order before asynchronous decode; inte
   assert.equal(f.seen.length, 2);
   const stale = f.host.enqueueFile('Aw==', context); await f.host.interrupt(); await stale;
   assert.deepEqual(decoded, [1, 2]); await f.host.end();
+});
+
+test('OBS and Streamlabs forward the V8 resource directory to the player', () => {
+  const element = {};
+  const grant = {sessionToken: 'local', resourceBaseUrl: 'https://media.example/family/'};
+  assert.deepEqual(playerOptions(element, {...grant, templateMedia: null, channel: 'local-only'}), {element, ...grant, v8Preload: 'speech'});
+  assert.throws(() => playerOptions(element, {sessionToken:'local'}), /directory/);
 });

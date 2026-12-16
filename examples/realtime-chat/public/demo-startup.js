@@ -12,7 +12,8 @@ export class DemoStartup {
    // Call resume directly in the trusted click, before any asynchronous work.
    for(const ctx of this.contexts())if(ctx.state!=='running')Promise.resolve(ctx.resume()).catch(()=>{});
   };
-  this.timer=setTimeout(()=>onTimeout(demoText('startupTimeout')),180000);
+  this.timeout=()=>onTimeout(demoText('startupTimeout'));
+  this.timer=setTimeout(this.timeout,180000);
   this.poll=setInterval(()=>this.update(),250);this.update();
  }
  get signal(){return this.controller.signal;}
@@ -27,7 +28,19 @@ export class DemoStartup {
   if(key&&key!==this.lastStatus){this.lastStatus=key;this.status(demoText(key));}
  }
  video(media){this.media=media;this.phase='loadingVideo';this.update();}
- connecting(){this.phase='connectingVoice';this.update();}
+ connecting(clock){
+  if(clock?.state==='ready'){
+   clearTimeout(this.timer);
+   this.timer=setTimeout(this.timeout,Math.max(0,Math.min(60000,Date.parse(clock.expires_at)-Date.now())));
+  }
+  this.phase='connectingVoice';this.update();
+ }
+ clock(value){
+  const until=Date.parse(value?.prepare_until);
+  if(!Number.isFinite(until))return;
+  clearTimeout(this.timer);
+  this.timer=setTimeout(this.timeout,Math.max(0,until-Date.now()));
+ }
  complete(){clearTimeout(this.timer);this.phase=null;this.update();}
  close(){clearTimeout(this.timer);clearInterval(this.poll);this.controller.abort();this.button.remove();}
 }

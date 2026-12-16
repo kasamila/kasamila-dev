@@ -56,8 +56,10 @@ async function connect(override){
     const host=createRuntimeFrame($('stage'));runtimeFrame=host.frame;
     const creating=host.create(result,session);
     creating.then(created=>{if(run!==version){created.source.abort();void disposeDemoAvatar(created.player,result);}}).catch(()=>{});
+    const preparingUntil=Date.parse(result.runtime?.v8_clock?.prepare_until);
+    const waitMs=Number.isFinite(preparingUntil)?Math.max(0,preparingUntil-Date.now()):180000;
     let timeout;
-    const created=await Promise.race([creating,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('discord_runtime_timeout')),180000);})]).finally(()=>clearTimeout(timeout));
+    const created=await Promise.race([creating,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('discord_runtime_timeout')),waitMs);})]).finally(()=>clearTimeout(timeout));
     if(run!==version){created.source.abort();await disposeDemoAvatar(created.player,result);return;}player=created.player;source=created.source;
     player.addEventListener('kasamila-error',event=>{$('evidence').textContent=String(event.detail?.message||'runtime_error');});
     source.finished.catch(error=>{if(run===version){void end();showError(error);}});
@@ -85,7 +87,7 @@ async function connect(override){
     };
     socket.onclose=()=>{if(run===version){void end();message('ended');}};
     socket.onerror=()=>{if(run===version)showError(new Error('discord_socket_failed'));};
-    expiry=setTimeout(()=>{if(run===version){void end();message('ended');}},admission.duration*1000);
+    expiry=setTimeout(()=>{if(run===version){void end();message('ended');}},created.clock?Math.max(0,Date.parse(created.clock.expires_at)-Date.now()):admission.duration*1000);
     $('runtime').textContent='Ready';starting=false;controls();message('ready');
   }catch(error){if(run===version){if(error.message==='discord_session_expired')clearSession();await end();showError(error);}}
 }

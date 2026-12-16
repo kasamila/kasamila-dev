@@ -1,5 +1,23 @@
 # Public developer resources
 
+## Speech readiness in SDK 3.0.3 · Unreleased
+
+- Use a server-confirmed speech clock for V8 sessions. Model downloads and initialization use a separate preparation window.
+- Keep 120-second resource grants renewable. Start voice providers after speech readiness and use the confirmed session deadline.
+- Preserve older pinned SDKs and release preparation seats on exit.
+
+## V8 streaming startup · 2026-12-15
+
+- Updated the example pin to SDK 3.0.2. Check for a published release before starting a session.
+- Show the source frame before speech and prepare the selected avatar during an active voice session.
+- Documented the optional preload setting, browser cache limits and continued support for older pins.
+
+## V8 examples · 2026-12-15
+
+- Added SDK 3.0.1 release checks and encrypted directory validation to the browser, chat and livestream servers.
+- Fixed native frame startup and OBS resource handoff. Updated the LiveKit and Pipecat integration guides.
+- Kept the explicit V7 path for existing templates. Verify the published SDK and template in the target environment before starting a session.
+
 ## Realtime voice examples · 2026-09-27
 
 - SDK 2.1.0 examples for LiveKit Agents, Pipecat, TEN, OpenAI Realtime, Gemini Live, Qwen-Omni-Realtime and the official Doubao demo callback bridge.

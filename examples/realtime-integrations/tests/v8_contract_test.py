@@ -1,0 +1,71 @@
+"""Python chat and live demo launch contract. Uses only local fixtures."""
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch, AsyncMock, Mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "shared"))
+from v8_contract import template_media, v8_session_options
+
+
+class NativeDemoTest(unittest.IsolatedAsyncioTestCase):
+    @patch.dict(os.environ, {}, clear=True)
+    async def test_pinned_sdk_and_controls(self):
+        release = {"status": "supported", "protocol": "kasamila-runtime-v1", "geometry_contract": "kasamila-native-v8",
+                   "capabilities": ["geometry-v8", "protected-runtime-v1", "license-grant-v1"]}
+        response = Mock()
+        response.json.return_value = {"data": {"stable": "2.1.0", "default": "2.1.0", "releases": {"3.0.3": release}}}
+        client = Mock(get=AsyncMock(return_value=response))
+        with self.assertRaises(ValueError):
+            await v8_session_options(client, "https://api.example")
+        release["capabilities"].append("v8-speech-clock-v1")
+        data = await v8_session_options(client, "https://api.example")
+        self.assertIn("v8-speech-clock-v1", data["client"]["required_capabilities"])
+        self.assertEqual(data["client"]["sdk_version"], "3.0.3")
+        self.assertEqual(data["v8_controls"], {"style": "C", "emotion": "Neutral", "strength": 1})
+        self.assertNotIn("v8_preload", data)
+        with self.assertRaises(ValueError):
+            await v8_session_options(client, "https://api.example", preload="speech")
+        release["capabilities"].append("v8-preload-v1")
+        for mode in ("poster", "speech"):
+            data = await v8_session_options(client, "https://api.example", preload=mode)
+            self.assertEqual(data["v8_preload"], mode)
+            self.assertIn("v8-preload-v1", data["client"]["required_capabilities"])
+        with self.assertRaises(ValueError):
+            await v8_session_options(client, "https://api.example", preload="all")
+        os.environ.update(KASAMILA_STYLE="J", KASAMILA_EMOTION="Anger")
+        data = await v8_session_options(client, "https://api.example")
+        self.assertEqual(data["v8_controls"]["emotion"], "Anger")
+        os.environ["KASAMILA_EMOTION"] = "Ange"
+        with self.assertRaises(ValueError):
+            await v8_session_options(client, "https://api.example")
+        os.environ.update(KASAMILA_SDK_VERSION="3.0.0", KASAMILA_EMOTION="Neutral")
+        with self.assertRaises(ValueError):
+            await v8_session_options(client, "https://api.example")
+        release["geometry_contract"] = "legacy"
+        os.environ.pop("KASAMILA_SDK_VERSION")
+        with self.assertRaises(ValueError):
+            await v8_session_options(client, "https://api.example")
+
+    @patch.dict(os.environ, {}, clear=True)
+    def test_resource_directory(self):
+        for url in ("", "https://cdn.example/asset", "http://cdn.example/", "https://user@cdn.example/",
+                    "https://cdn.example/?x=1/", "https://cdn.example/#key/", "https://cdn.example:99999/"):
+            os.environ["KASAMILA_RESOURCE_BASE_URL"] = url
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                template_media()
+        for url in ("https://cdn.example/v8/", "http://127.0.0.1:5173/v8/"):
+            os.environ["KASAMILA_RESOURCE_BASE_URL"] = url
+            self.assertEqual(template_media(), {"resourceBaseUrl": url})
+        os.environ.pop("KASAMILA_RESOURCE_BASE_URL")
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "media.json"
+            os.environ["KASAMILA_MEDIA_DESCRIPTOR"] = str(path)
+            path.write_text(json.dumps({"resourceBaseUrl": url, "extra": "private"}), encoding="utf-8")
+            self.assertEqual(template_media(), {"resourceBaseUrl": url})
+            path.write_text(json.dumps({"timelineId": "legacy"}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                template_media()

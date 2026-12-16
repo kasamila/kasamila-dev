@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# LiveKit Agents + Kasamila SDK 2.1.0
+# LiveKit Agents + Kasamila SDK 3.0.3
 
 Integration path: RTC. [Shared setup and lifecycle](../README.en.md).
 
@@ -9,7 +9,7 @@ Use your existing LiveKit Agents room and backend-issued **room Token**. It is s
 ```js
 import {Room, RoomEvent} from "livekit-client";
 import {bindLiveKit} from "../providers/livekit.mjs";
-// player is the initialized SDK 2.1.0 instance from your own Runtime backend.
+// player is the initialized SDK 3.0.3 instance from your own Runtime backend.
 const room = new Room();
 const detach = bindLiveKit({
   room, RoomEvent, player, agentIdentity: "your-agent-identity",
