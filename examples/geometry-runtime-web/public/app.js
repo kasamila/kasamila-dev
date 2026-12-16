@@ -96,19 +96,31 @@ if (bootstrap.pipeline === 'v8') {
       const end = new Date(clock.expires_at).toLocaleTimeString();
       lease.textContent = text('会话已开始，结束时间为 ', 'Session started. Ends at ') + end;
     },
-    onV8Loading({state, modelDownloadBytes, modelCacheBytes}) {
+    onV8Loading({state, playback, modelDownloadBytes, modelCacheBytes}) {
       if (expired) return;
       const message = {
         source: text('已显示原片首帧', 'First frame visible'),
         preparing: text('正在准备语音推理，可直接点击播放。', 'Preparing speech. You can press Play now.'),
         ready: text('语音推理已就绪', 'Speech ready'),
+        failed: text('准备失败，请重新连接', 'Preparation failed. Please reconnect.'),
       }[state] || '';
       if (hint.textContent !== message) hint.textContent = message;
+      const details = [];
       if (Number.isFinite(modelDownloadBytes) && Number.isFinite(modelCacheBytes)) {
         const mb = n => (n / 1048576).toFixed(1) + ' MiB';
-        traffic.textContent = text('模型下载 ', 'Models downloaded ') + mb(modelDownloadBytes) +
-          text('，命中缓存 ', ', from cache ') + mb(modelCacheBytes);
+        details.push(text('模型下载 ', 'Models downloaded ') + mb(modelDownloadBytes) +
+          text('，命中缓存 ', ', from cache ') + mb(modelCacheBytes));
       }
+      if (playback) {
+        for (const [kind, label] of [['geometry', text('几何与贴图', 'Geometry and textures')],
+          ['video', text('视频', 'Video')], ['matte', text('遮罩', 'Matte')]]) {
+          if (playback.groups[kind]) details.push(label + ' ' + playback.counts[kind] + '/' + playback.groups[kind]);
+        }
+        if (state === 'ready') details.push(playback.modelStorage && playback.stored === playback.total
+          ? text('当前风格已缓存', 'Selected style cached')
+          : text('可能继续请求数据', 'More requests may be needed'));
+      }
+      traffic.textContent = details.join(' · ');
     },
   });
 }
@@ -164,9 +176,9 @@ stop.addEventListener('click', async () => {
 
 if (bootstrap.pipeline === 'v8') {
   const profiles = document.querySelector('#profiles'); profiles.replaceChildren();
-  for (const [style, actor] of Object.entries({ C: 'Claire', M: 'Mark', J: 'James' })) {
+  for (const style of ['C', 'M', 'J']) {
     const button = document.createElement('button'); button.dataset.profile = style;
-    button.textContent = `${style} · ${actor}`; profiles.append(button);
+    button.textContent = style; profiles.append(button);
   }
   const label = document.createElement('label');
   label.textContent = text('情绪 ', 'Emotion ');
