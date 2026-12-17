@@ -4,7 +4,7 @@ English | [简体中文](sdk_1_11_0_third_party_migration.md)
 
 # Third-party migration: SDK 2.1.0
 
-> This guide covers earlier integrations. For a V8 template use the [SDK 3.0.4 setup](native-v8.en.md) and the encrypted resource directory.
+> This guide covers earlier integrations. For a V8 template use the [SDK 3.0.5 setup](native-v8.en.md) and the encrypted resource directory.
 
 SDK 2 is a breaking, one-time migration. Do not use SDK 1 or the old /web/sdk entry.
 Follow the [complete Runtime release contract and migration checklist](sdk_2_runtime_release_contract.en.md).

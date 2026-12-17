@@ -7,7 +7,13 @@ const play = document.querySelector('#play'), stop = document.querySelector('#st
 play.textContent = text('播放本地声音', 'Play audio');
 stop.textContent = text('停止声音', 'Stop');
 const status = document.querySelector('#status');
-let expired = false;
+let expired = false, mode, changing = false;
+function inputBusy(active) {
+  if (mode) {
+    mode.disabled = active || expired;
+    play.disabled = active || expired;
+  }
+}
 
 status.textContent = text('初始化中…', 'Starting…');
 window.addEventListener('error', event => show(event.message));
@@ -96,16 +102,22 @@ if (bootstrap.pipeline === 'v8') {
       const end = new Date(clock.expires_at).toLocaleTimeString();
       lease.textContent = text('会话已开始，结束时间为 ', 'Session started. Ends at ') + end;
     },
-    onV8Loading({state, playback, modelDownloadBytes, modelCacheBytes}) {
+    onV8Loading({state, playback, health, modelDownloadBytes, modelCacheBytes}) {
       if (expired) return;
       const message = {
         source: text('已显示原片首帧', 'First frame visible'),
         preparing: text('正在准备语音推理，可直接点击播放。', 'Preparing speech. You can press Play now.'),
+        recovering: text('正在恢复视频…', 'Restoring video…'),
         ready: text('语音推理已就绪', 'Speech ready'),
         failed: text('准备失败，请重新连接', 'Preparation failed. Please reconnect.'),
       }[state] || '';
       if (hint.textContent !== message) hint.textContent = message;
       const details = [];
+      if (health?.inferenceBackend && health?.presentationBackend) {
+        details.push([health.inferenceBackend, health.inferenceVendor].filter(Boolean).join(' ') +
+          ' / ' + [health.presentationBackend, health.presentationVendor].filter(Boolean).join(' '));
+        if (Number.isFinite(health.refreshFPS)) details.push(health.refreshFPS + ' fps');
+      }
       if (Number.isFinite(modelDownloadBytes) && Number.isFinite(modelCacheBytes)) {
         const mb = n => (n / 1048576).toFixed(1) + ' MiB';
         details.push(text('模型下载 ', 'Models downloaded ') + mb(modelDownloadBytes) +
@@ -152,6 +164,7 @@ play.addEventListener('click', async () => {
   const file = document.querySelector('#audio').files[0];
   if (!file) return show(text('请先选择音频文件', 'Choose an audio file first.'));
   const id = ++playId;
+  inputBusy(true);
   try {
     show(text('正在准备播放 ', 'Preparing ') + file.name);
     const result = await player.setAudioFile(file);
@@ -159,19 +172,22 @@ play.addEventListener('click', async () => {
     if (bootstrap.pipeline === 'v8' && result?.frames) {
       show({file: file.name, frames: result.frames, inference: result.inferenceBackend,
         presentation: result.presentationBackend, firstFrameMs: result.firstFrameMs,
-        rebufferCount: result.rebufferCount});
+        rebufferCount: result.rebufferCount, rebufferMs: result.rebufferMs,
+        health: result.health});
     } else show(text('正在播放 ', 'Playing ') + file.name);
   } catch (error) {
     if (id === playId) show({ error: error.message });
-  }
+  } finally { if (id === playId) inputBusy(false); }
 });
 
 stop.addEventListener('click', async () => {
-  ++playId;
+  const id = ++playId;
+  inputBusy(true);
   try {
     await player.stop();
     show(text('声音已停止。', 'Playback stopped.'));
   } catch (error) { show({ error: error.message }); }
+  finally { if (id === playId) inputBusy(false); }
 });
 
 if (bootstrap.pipeline === 'v8') {
@@ -190,6 +206,43 @@ if (bootstrap.pipeline === 'v8') {
     catch (error) { select.value = player.getMouthConfiguration().emotion; show({error: error.message}); }
   });
   label.append(select); profiles.after(label);
+  // A mode change reuses this session. The loaded SDK chooses the available
+  // adapter. Observe the actual choice in the playback result.
+  if (typeof player.setV8Backend === 'function') {
+    const box = document.createElement('label');
+    box.textContent = text('推理 / 合成 ', 'Inference / composition ');
+    mode = document.createElement('select');
+    const options = {
+      auto: { backend: 'auto', presentation: 'auto' },
+      wasm: { backend: 'wasm', presentation: 'auto' },
+      canvas: { backend: 'wasm', presentation: 'canvas2d' }
+    };
+    const auto = text('自动', 'Auto');
+    mode.add(new Option(auto, 'auto'));
+    mode.add(new Option('WASM / ' + auto, 'wasm'));
+    mode.add(new Option('WASM / Canvas2D', 'canvas'));
+    let selected = 'auto';
+    mode.addEventListener('change', async () => {
+      if (mode.disabled || expired) return;
+      changing = stop.disabled = select.disabled = true;
+      inputBusy(true);
+      try {
+        const next = mode.value;
+        const health = await player.setV8Backend(options[next]);
+        selected = next;
+        show({health});
+      } catch (error) {
+        mode.value = selected;
+        show({error: error.message});
+      } finally {
+        changing = false;
+        stop.disabled = select.disabled = expired;
+        inputBusy(false);
+      }
+    });
+    box.append(mode);
+    label.after(box);
+  }
 } else {
   const profiles = document.querySelector('#profiles');
   for (const name of ['C', 'G', 'H', 'I']) {
@@ -199,7 +252,7 @@ if (bootstrap.pipeline === 'v8') {
 }
 
 document.querySelector('#profiles').addEventListener('click', async event => {
-  if (expired) return;
+  if (expired || changing) return;
   const profile = event.target.dataset.profile;
   if (!profile) return;
   try {

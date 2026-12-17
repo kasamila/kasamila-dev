@@ -29,21 +29,23 @@ const release = {status:'supported', protocol:'kasamila-runtime-v1', geometry_co
   capabilities:['geometry-v8','protected-runtime-v1','license-grant-v1']};
 
 for (const {mode, version, pin = '', preload = '', isolated, title} of [
-  {mode:'v8', version:'3.0.4', isolated:true, title:'V8 prepares speech in an isolated document with V7 stable'},
-  {mode:'v8', version:'3.0.4', preload:'poster', isolated:false, title:'V8 allows a poster-only start and explicit opt-out from isolation'},
+  {mode:'v8', version:'3.0.5', isolated:true, title:'V8 prepares speech in an isolated document with V7 stable'},
+  {mode:'v8', version:'3.0.5', preload:'poster', isolated:false, title:'V8 allows a poster-only start and explicit opt-out from isolation'},
+  {mode:'v8', version:'3.0.4', pin:'3.0.4', isolated:true, title:'3.0.4 keeps continuous playback without the new health events'},
   {mode:'v8', version:'3.0.3', pin:'3.0.3', isolated:true, title:'3.0.3 keeps the speech clock without continuous playback'},
   {mode:'v8', version:'3.0.2', pin:'3.0.2', isolated:true, title:'3.0.2 keeps preload without a ready clock'},
   {mode:'v8', version:'3.0.1', pin:'3.0.1', isolated:true, title:'A previous V8 pin omits the new option'},
   {mode:'v7', version:'2.1.0', isolated:false, title:'V7 retains the descriptor and its own SDK without any V8 options'},
 ]) test(title, {timeout:30000}, async t => {
-  const preloadSupported = ['3.0.2','3.0.3','3.0.4'].includes(version);
+  const preloadSupported = ['3.0.2','3.0.3','3.0.4','3.0.5'].includes(version);
   const supported = {...release, capabilities:[...release.capabilities]};
   if (preloadSupported) supported.capabilities.push('v8-preload-v1');
-  if (['3.0.3','3.0.4'].includes(version)) supported.capabilities.push('v8-speech-clock-v1');
-  if (version === '3.0.4') supported.capabilities.push('v8-continuous-source-v1');
+  if (['3.0.3','3.0.4','3.0.5'].includes(version)) supported.capabilities.push('v8-speech-clock-v1');
+  if (['3.0.4','3.0.5'].includes(version)) supported.capabilities.push('v8-continuous-source-v1');
+  if (version === '3.0.5') supported.capabilities.push('v8-playback-health-v1');
   let published = true;
   const requests = [];
-  const clock = ['3.0.3','3.0.4'].includes(version) ? {
+  const clock = ['3.0.3','3.0.4','3.0.5'].includes(version) ? {
     state:'preparing', prepare_until:'2026-12-16T20:15:00Z', started_at:null, duration_seconds:120,
   } : undefined;
   const api = createServer(async (req,res) => {
@@ -119,8 +121,9 @@ for (const {mode, version, pin = '', preload = '', isolated, title} of [
   assert.equal(body.origin,origin);
   assert.equal(body.output_mode,'transparent');
   assert.equal(body.client.sdk_version,version);
-  assert.equal(body.client.required_capabilities.includes('v8-continuous-source-v1'),version==='3.0.4');
-  assert.equal(body.client.required_capabilities.includes('v8-speech-clock-v1'),['3.0.3','3.0.4'].includes(version));
+  assert.equal(body.client.required_capabilities.includes('v8-continuous-source-v1'),['3.0.4','3.0.5'].includes(version));
+  assert.equal(body.client.required_capabilities.includes('v8-playback-health-v1'),version==='3.0.5');
+  assert.equal(body.client.required_capabilities.includes('v8-speech-clock-v1'),['3.0.3','3.0.4','3.0.5'].includes(version));
   assert.equal(body.v8_preload,preloadSupported?preload||'speech':undefined);
   assert.equal(body.client.required_capabilities.includes('v8-preload-v1'),preloadSupported);
   assert.equal(body.client.geometry_contract,'kasamila-native-v8');

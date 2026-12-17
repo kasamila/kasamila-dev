@@ -1,6 +1,6 @@
 [English](README.en.md) | [简体中文](README.md)
 
-# Grok Voice Agent + Kasamila SDK 3.0.4
+# Grok Voice Agent + Kasamila SDK 3.0.5
 
 Select backend PROVIDER=grok, configure XAI_API_KEY and the shared Kasamila template/media settings.
 
