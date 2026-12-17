@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# Doubao realtime voice + Kasamila SDK 3.0.4
+# Doubao realtime voice + Kasamila SDK 3.0.5
 
 方式：PCM hook。[公共初始化与计费生命周期](../README.md)。
 

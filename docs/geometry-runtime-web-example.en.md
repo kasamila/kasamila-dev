@@ -4,11 +4,11 @@
 
 [Get the example](https://github.com/kasamila/kasamila-dev/tree/main/examples/geometry-runtime-web) · [Shared session options](https://github.com/kasamila/kasamila-dev/blob/main/examples/shared/v8-contract.mjs)
 
-The example uses V8 and Web SDK 3.0.4 by default. Run it from the public repository root and keep `examples/shared` alongside it. Your server exchanges an API key for a short-lived session. The browser loads the selected SDK and encrypted files from your host. The local demo listens on loopback. Add user authentication, template authorization and rate limits before exposing a session endpoint.
+The example uses V8 and Web SDK 3.0.5 by default. Run it from the public repository root and keep `examples/shared` alongside it. Your server exchanges an API key for a short-lived session. The browser loads the selected SDK and encrypted files from your host. The local demo listens on loopback. Add user authentication, template authorization and rate limits before exposing a session endpoint.
 
 ## Prepare the V8 resources
 
-1. Choose a published V8 template, either public or private to your workspace. Confirm that `GET /api/v1/runtime/releases` lists a supported 3.0.4 release with `geometry-v8` in your environment. The example checks this before opening a session.
+1. Choose a published V8 template, either public or private to your workspace. Confirm that `GET /api/v1/runtime/releases` lists a supported 3.0.5 release with `geometry-v8` in your environment. The example checks this before opening a session.
 2. From your backend, send a request to `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}` with your API key as a Bearer token. Verify the ZIP against `X-Content-SHA256`. Serve the JSON manifest and `objects/` intact from your HTTPS directory. Allow cross-origin reads from the SDK origin. End the base URL with a slash.
 3. Authorize the application origin. Set `KASAMILA_API_KEY` through your server's secret store. Keep it out of browser code, Git and logs. Use Node.js 20 or later and replace the following sample values with your own.
 
@@ -17,7 +17,7 @@ export KASAMILA_API_BASE='https://api.example.com'
 export KASAMILA_AVATAR_ID='999000000001'
 export KASAMILA_TEMPLATE_CODE='001'
 export KASAMILA_RUNTIME_PIPELINE='v8'
-export KASAMILA_SDK_VERSION='3.0.4'
+export KASAMILA_SDK_VERSION='3.0.5'
 export KASAMILA_RESOURCE_BASE_URL='https://assets.example.com/avatars/001/'
 export KASAMILA_OUTPUT_MODE='original'
 export APP_ORIGIN='http://127.0.0.1:8788'
@@ -43,7 +43,7 @@ node examples/geometry-runtime-web/server.mjs
 
 V7 offers C, G, H and I profiles. Run the V8 configuration again to switch back. Both paths use the official loader to select the SDK matched to the session.
 
-With SDK 3.0.4, downloading and initializing the selected speech model and first playable frame has a default allowance of 900 seconds without consuming runtime. Use the server’s `v8_clock.prepare_until` as the deadline. The seat stays occupied and the SDK renews 120-second grants. Wait for `player.prepareSpeech()` before opening a voice connection. Use the returned `expires_at` for the active deadline. Automatic speech preparation starts the clock as soon as it succeeds. For user-controlled startup choose `poster`. Always close the player with `destroy()`.
+With SDK 3.0.5, downloading and initializing the selected speech model and first playable frame has a default allowance of 900 seconds without consuming runtime. Use the server’s `v8_clock.prepare_until` as the deadline. The seat stays occupied and the SDK renews 120-second grants. Wait for `player.prepareSpeech()` before opening a voice connection. Use the returned `expires_at` for the active deadline. Automatic speech preparation starts the clock as soon as it succeeds. For user-controlled startup choose `poster`. Always close the player with `destroy()`.
 
 ### Resume a timed-out download
 

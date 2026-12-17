@@ -1,5 +1,12 @@
 # Public developer resources
 
+## Playback health in SDK 3.0.5 · 2026-12-17
+
+- Select inference and composition independently between utterances in a live V8 session.
+- Report the active backends, available GPU vendor, observed refresh cadence and audio stalls.
+- Keep the existing session clock and the verification checks on all model and playback assets.
+- The V8 examples check for `v8-playback-health-v1` before starting. Earlier version pins and the V7 default remain supported.
+
 ## Continuous playback in SDK 3.0.4 · 2026-12-16
 
 - Prepare the selected style’s video, geometry, textures and optional matte before starting the speech clock. Distinguish a first picture, a ready session and durable cache coverage.

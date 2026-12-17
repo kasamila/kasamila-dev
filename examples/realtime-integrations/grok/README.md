@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# Grok Voice Agent + Kasamila SDK 3.0.4
+# Grok Voice Agent + Kasamila SDK 3.0.5
 
 服务端选择 PROVIDER=grok，配置 XAI_API_KEY 和共享 Kasamila 模板/媒体参数。
 
