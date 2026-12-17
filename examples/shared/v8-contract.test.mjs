@@ -17,7 +17,7 @@ test('V7 releases never become a silent V8 fallback', () => {
 test('V8 defaults to the published pin while V7 stays stable', () => {
   const release = { status: 'supported', protocol: 'kasamila-runtime-v1', geometry_contract: 'kasamila-native-v8',
     capabilities: ['geometry-v8', 'protected-runtime-v1', 'license-grant-v1'] };
-  const registry = {stable: '2.1.0', default: '2.1.0', releases: {'3.0.5':release, '3.0.4':release, '3.0.3':release, '3.0.2':release, '3.0.1':release, '3.0.0':release}};
+  const registry = {stable: '2.1.0', default: '2.1.0', releases: {'3.0.6':release, '3.0.5':release, '3.0.4':release, '3.0.3':release, '3.0.2':release, '3.0.1':release, '3.0.0':release}};
   assert.throws(() => selectV8Client(registry), /no session/);
   assert.equal(selectV8Client(registry, '3.0.2').sdk_version, '3.0.2');
   release.capabilities.push('v8-speech-clock-v1');
@@ -27,7 +27,8 @@ test('V8 defaults to the published pin while V7 stays stable', () => {
   assert.equal(selectV8Client(registry, '3.0.4').sdk_version, '3.0.4');
   assert.throws(() => selectV8Client(registry), /no session/);
   release.capabilities.push('v8-playback-health-v1');
-  assert.equal(selectV8Client(registry).sdk_version, '3.0.5');
+  assert.equal(selectV8Client(registry).sdk_version, '3.0.6');
+  assert.equal(selectV8Client(registry, '3.0.5').sdk_version, '3.0.5');
   assert.ok(selectV8Client(registry).required_capabilities.includes('v8-playback-health-v1'));
   assert.ok(selectV8Client(registry).required_capabilities.includes('v8-continuous-source-v1'));
   assert.ok(selectV8Client(registry).required_capabilities.includes('v8-speech-clock-v1'));
@@ -52,7 +53,7 @@ test('an explicit preload mode requires compatible server and SDK capabilities',
   release.capabilities.push('v8-speech-clock-v1');
   release.capabilities.push('v8-continuous-source-v1');
   release.capabilities.push('v8-playback-health-v1');
-  const registry = {releases: {'3.0.5': release}};
+  const registry = {releases: {'3.0.6': release}};
   const fetcher = async () => ({ok: true, json: async () => ({data: registry})});
   const create = options => v8SessionOptions('https://api.example', options, fetcher);
   assert.equal('v8_preload' in await create({}), false);

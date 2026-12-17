@@ -2,7 +2,7 @@
 
 # 六个新语音平台，一套数字人音频链
 
-本样例在原有七个平台基础上扩展 Grok、ElevenLabs、Vapi、Deepgram、Hume EVI、Dify。只把 Agent 回复音频送入正式 Kasamila SDK 3.0.5，不复制渲染核心，不替换现有助手，不把用户麦克风当作数字人口型输入。
+本样例在原有七个平台基础上扩展 Grok、ElevenLabs、Vapi、Deepgram、Hume EVI、Dify。只把 Agent 回复音频送入正式 Kasamila SDK 3.0.6，不复制渲染核心，不替换现有助手，不把用户麦克风当作数字人口型输入。
 
 ## 启动
 

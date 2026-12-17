@@ -1,5 +1,12 @@
 # Public developer resources
 
+## V8 face motion and mobile playback in SDK 3.0.6 · 2026-12-18
+
+- Use one fitted face throughout idle video and speech. The chin, cheeks and upper lip move with the jaw.
+- Distinguish a playable buffer from a complete download. Large roles keep loading verified pages during playback.
+- Report generated, displayed and skipped frames separately. Android defaults to WASM and Canvas2D in automatic mode.
+- Keep V7 on 2.1.0. Existing V8 applications can still pin 3.0.5 or an earlier published SDK.
+
 ## Playback health in SDK 3.0.5 · 2026-12-17
 
 - Select inference and composition independently between utterances in a live V8 session.

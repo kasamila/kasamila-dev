@@ -22,12 +22,12 @@ export function resourceDirectory(value) {
 }
 
 export function selectV8Client(registry, versionPin, preload) {
-  const version = versionPin || '3.0.5';
+  const version = versionPin || '3.0.6';
   const release = registry.releases?.[version];
   const required = ['geometry-v8', 'protected-runtime-v1', 'license-grant-v1'];
-  if (['3.0.3', '3.0.4', '3.0.5'].includes(version)) required.push('v8-speech-clock-v1');
-  if (['3.0.4', '3.0.5'].includes(version)) required.push('v8-continuous-source-v1');
-  if (version === '3.0.5') required.push('v8-playback-health-v1');
+  if (['3.0.3', '3.0.4', '3.0.5', '3.0.6'].includes(version)) required.push('v8-speech-clock-v1');
+  if (['3.0.4', '3.0.5', '3.0.6'].includes(version)) required.push('v8-continuous-source-v1');
+  if (['3.0.5', '3.0.6'].includes(version)) required.push('v8-playback-health-v1');
   if (preload !== undefined) {
     if (!['poster', 'speech'].includes(preload)) throw new Error('Invalid V8 preload mode');
     required.push('v8-preload-v1');

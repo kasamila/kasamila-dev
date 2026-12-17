@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# Qwen-Omni-Realtime + Kasamila SDK 3.0.5
+# Qwen-Omni-Realtime + Kasamila SDK 3.0.6
 
 Integration path: PCM. [Shared setup and lifecycle](../README.en.md).
 

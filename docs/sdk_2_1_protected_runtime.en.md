@@ -2,7 +2,7 @@ English | [简体中文](sdk_2_1_protected_runtime.md)
 
 # SDK 2.1 protected package
 
-> This guide covers earlier integrations. For a V8 template use the [SDK 3.0.5 setup](native-v8.en.md) and the encrypted resource directory.
+> This guide covers earlier integrations. For a V8 template use the [SDK 3.0.6 setup](native-v8.en.md) and the encrypted resource directory.
 
 Version: SDK 2.1.0, sealed with an independent production secret.
 Check /api/v1/system/version and /api/v1/runtime/releases for actual deployment/health.
