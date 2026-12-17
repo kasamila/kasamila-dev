@@ -1,4 +1,4 @@
-import {DiscordSDK,patchUrlMappings} from './discord-sdk.js?v=1';
+import {DiscordSDK,patchUrlMappings} from './discord-sdk.js?v=2';
 import {createRuntimeFrame} from './stage-frame.js?v=1';
 import {disposeDemoAvatar} from '/web/portal/demo-startup.js?v=20261017';
 import {installRuntimeNetwork} from './runtime-network.js?v=1';
