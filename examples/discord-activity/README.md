@@ -106,11 +106,13 @@ not replace a user's Discord camera tile; viewers must join it.
 ## Run / test
 
 ```sh
-npm ci
-npm test
+npm ci --ignore-scripts
 npm run build
+npm test
 npm start
 ```
+
+The embedded SDK 2.5.0 ships a private copy of Zod. The build redirects its imports to the pinned Zod 4 dependency and uses the public schema API for unknown values. When updating the SDK, rebuild the committed browser bundle and run the mock Discord handshake and authorization tests. CI compares the rebuilt file byte for byte.
 
 The hosted Portal integration must already be present. Put a random **service**
 credential of at least 40 characters in the owner-readable file

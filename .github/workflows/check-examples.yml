@@ -15,6 +15,14 @@ jobs:
           python-version: "3.12"
       - run: node --test examples/audio-bridge/bridge.test.mjs examples/shared/*.test.mjs
       - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: examples/discord-activity
+      - name: Verify the checked-in Discord browser bundle
+        working-directory: examples/discord-activity
+        run: |
+          npm run build
+          git diff --exit-code -- portal/web/portal/discord-activity/discord-sdk.js
+          npm test
+      - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: examples/realtime-integrations
       - run: npm test
         working-directory: examples/realtime-integrations

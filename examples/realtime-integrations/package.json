@@ -15,6 +15,6 @@
   "dependencies": {
     "@google/genai": "2.24.0",
     "obs-websocket-js": "5.0.6",
-    "ws": "8.22.0"
+    "ws": "8.23.3"
   }
 }

@@ -1,4 +1,4 @@
-import {patchUrlMappings} from './discord-sdk.js?v=1';
+import {patchUrlMappings} from './discord-sdk.js?v=2';
 import {installRuntimeNetwork} from './runtime-network.js?v=1';
 import {drivePcm} from '/web/portal/examples/audio-bridge/bridge.mjs';
 import {disposeDemoAvatar} from '/web/portal/demo-startup.js?v=20261017';
