@@ -1,6 +1,6 @@
 [English](README.en.md) | [简体中文](README.md)
 
-# Vapi existing assistant + Kasamila SDK 3.0.5
+# Vapi existing assistant + Kasamila SDK 3.0.6
 
 Select backend PROVIDER=vapi, configure VAPI_API_KEY, VAPI_ASSISTANT_ID and the shared Kasamila template/media settings.
 

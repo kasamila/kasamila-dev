@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# Dify knowledge-base voice + Kasamila SDK 3.0.5
+# Dify knowledge-base voice + Kasamila SDK 3.0.6
 
 服务端选择 PROVIDER=dify，配置 DIFY_API_KEY, optional DIFY_API_BASE 和共享 Kasamila 模板/媒体参数。
 
