@@ -1,6 +1,6 @@
 [English](README.en.md) | [简体中文](README.md)
 
-# Deepgram Voice Agent + Kasamila SDK 3.0.6
+# Deepgram Voice Agent + Kasamila SDK 3.0.7
 
 Select backend PROVIDER=deepgram, configure DEEPGRAM_API_KEY and the shared Kasamila template/media settings.
 

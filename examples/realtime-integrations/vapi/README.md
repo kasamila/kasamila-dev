@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# Vapi existing assistant + Kasamila SDK 3.0.6
+# Vapi existing assistant + Kasamila SDK 3.0.7
 
 服务端选择 PROVIDER=vapi，配置 VAPI_API_KEY, VAPI_ASSISTANT_ID 和共享 Kasamila 模板/媒体参数。
 

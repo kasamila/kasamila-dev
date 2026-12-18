@@ -1,5 +1,12 @@
 # Public developer resources
 
+## Adaptive V8 playback in SDK 3.0.7 - 2026-12-18
+
+- Request a high-performance adapter and compare complete inference windows on slow WebGPU devices.
+- Support smaller GPU buffer limits. Applications can opt into fallback for an explicitly requested backend.
+- Keep idle lips and teeth registered together and pace idle playback by source timestamps.
+- Preserve earlier SDK pins and the V7 default.
+
 ## V8 face motion and mobile playback in SDK 3.0.6 · 2026-12-18
 
 - Use one fitted face throughout idle video and speech. The chin, cheeks and upper lip move with the jaw.

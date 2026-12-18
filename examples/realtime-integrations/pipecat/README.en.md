@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# Pipecat + Kasamila SDK 3.0.6
+# Pipecat + Kasamila SDK 3.0.7
 
 Integration path: RTC. [Shared setup and lifecycle](../README.en.md).
 
