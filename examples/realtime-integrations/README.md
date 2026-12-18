@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# 十三个语音平台接入与直播主持组件 · Kasamila SDK 3.0.6
+# 十三个语音平台接入与直播主持组件 · Kasamila SDK 3.0.7
 
 本目录提供 OpenAI、Gemini、Qwen、TEN 的本地麦克风 → 语音平台 → 实时数字人运行示例；LiveKit/Pipecat 为接入已有 Agent 的浏览器 RTC 适配器；豆包为官方 Demo 解包回调桥。不会替用户托管语音模型或 Agent 框架。
 
@@ -38,7 +38,7 @@ npm start
 
 ## Kasamila 接口与生命周期
 
-使用已启用 V8 的环境。设置 KASAMILA_SDK_VERSION=3.0.6，将授权的加密角色包解压到应用自己的 HTTPS 目录，用 KASAMILA_RESOURCE_BASE_URL 指向该目录，末尾保留 /。服务端先查询发行清单，然后调用 POST /api/v1/runtime/sessions，申请 pcm_stream 和 rtc，绑定浏览器 Origin。浏览器使用 SDK 描述符、短期会话令牌和资源目录启动。默认风格为 Claire，情绪为 Neutral。API 密钥留在服务端。
+使用已启用 V8 的环境。设置 KASAMILA_SDK_VERSION=3.0.7，将授权的加密角色包解压到应用自己的 HTTPS 目录，用 KASAMILA_RESOURCE_BASE_URL 指向该目录，末尾保留 /。服务端先查询发行清单，然后调用 POST /api/v1/runtime/sessions，申请 pcm_stream 和 rtc，绑定浏览器 Origin。浏览器使用 SDK 描述符、短期会话令牌和资源目录启动。默认风格为 Claire，情绪为 Neutral。API 密钥留在服务端。
 
 使用含逐帧抠像数据的加密角色包时，可设置 KASAMILA_OUTPUT_MODE=transparent。
 
@@ -60,4 +60,4 @@ npm test
 
 代码使用仓库 [Apache-2.0 许可证](../../LICENSE)，平台 SDK/服务遵循各自许可和条款。最近本地核验：2026-09-27。
 
-SDK 3.0.6 在下载并初始化所选语音模型和首个可播放画面时默认允许 900 秒准备时间（以服务器返回的 `v8_clock.prepare_until` 为准），期间占用并发名额，SDK 自动续期 120 秒的资源授权，准备时间不计费用。连接语音服务前请等待 `player.prepareSpeech()`，用返回的 `expires_at` 作为会话的实际截止时间。自动预热成功后开始计时。要让用户选择启动时机，请使用 `poster`。退出时调用 `destroy()`。
+SDK 3.0.7 在下载并初始化所选语音模型和首个可播放画面时默认允许 900 秒准备时间（以服务器返回的 `v8_clock.prepare_until` 为准），期间占用并发名额，SDK 自动续期 120 秒的资源授权，准备时间不计费用。连接语音服务前请等待 `player.prepareSpeech()`，用返回的 `expires_at` 作为会话的实际截止时间。自动预热成功后开始计时。要让用户选择启动时机，请使用 `poster`。退出时调用 `destroy()`。

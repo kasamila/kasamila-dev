@@ -1,6 +1,6 @@
 [English](README.en.md) | [简体中文](README.md)
 
-# Dify knowledge-base voice + Kasamila SDK 3.0.6
+# Dify knowledge-base voice + Kasamila SDK 3.0.7
 
 Select backend PROVIDER=dify, configure DIFY_API_KEY, optional DIFY_API_BASE and the shared Kasamila template/media settings.
 
