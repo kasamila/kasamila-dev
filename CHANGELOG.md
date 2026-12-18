@@ -1,5 +1,11 @@
 # Public developer resources
 
+## V8 playback recovery in SDK 3.0.8 · 2026-12-19
+
+- Retry interrupted encrypted blocks and show model verification, session creation and warmup separately.
+- Reduce WebGPU model allocation and release old providers before switching. Prefer a working mobile GPU over an unmeasured CPU path.
+- Report bounded failure categories and preserve the 3.0.7 pin and V7 default.
+
 ## Adaptive V8 playback in SDK 3.0.7 - 2026-12-18
 
 - Request a high-performance adapter and compare complete inference windows on slow WebGPU devices.
