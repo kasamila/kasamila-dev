@@ -21,13 +21,20 @@ export function resourceDirectory(value) {
   return url.href;
 }
 
+// Keep feature floors numeric so 3.0.10 and later patches also require the speech clock.
+export function v8Patch(version) {
+  const match = /^3\.0\.(0|[1-9][0-9]*)$/.exec(version);
+  return match ? Number(match[1]) : -1;
+}
+
 export function selectV8Client(registry, versionPin, preload) {
-  const version = versionPin || '3.0.8';
+  const version = versionPin || '3.0.10';
   const release = registry.releases?.[version];
   const required = ['geometry-v8', 'protected-runtime-v1', 'license-grant-v1'];
-  if (['3.0.3', '3.0.4', '3.0.5', '3.0.6', '3.0.7', '3.0.8'].includes(version)) required.push('v8-speech-clock-v1');
-  if (['3.0.4', '3.0.5', '3.0.6', '3.0.7', '3.0.8'].includes(version)) required.push('v8-continuous-source-v1');
-  if (['3.0.5', '3.0.6', '3.0.7', '3.0.8'].includes(version)) required.push('v8-playback-health-v1');
+  const patch = v8Patch(version);
+  if (patch >= 3) required.push('v8-speech-clock-v1');
+  if (patch >= 4) required.push('v8-continuous-source-v1');
+  if (patch >= 5) required.push('v8-playback-health-v1');
   if (preload !== undefined) {
     if (!['poster', 'speech'].includes(preload)) throw new Error('Invalid V8 preload mode');
     required.push('v8-preload-v1');

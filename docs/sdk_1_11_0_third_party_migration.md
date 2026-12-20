@@ -4,7 +4,7 @@
 
 # 第三方一次迁移：SDK 2.1.0
 
-> 本页保留早期版本的接入方式。使用 V8 模板时请阅读 [SDK 3.0.8 接入与自托管指南](native-v8.md)。
+> 本页保留早期版本的接入方式。使用 V8 模板时请阅读 [SDK 3.0.10 接入与自托管指南](native-v8.md)。
 
 本次不兼容 SDK 1 或旧 /web/sdk 入口。请执行[完整 Runtime 版本契约与迁移清单](sdk_2_runtime_release_contract.md)。
 

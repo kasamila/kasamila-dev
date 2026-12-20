@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# Google Gemini Live API + Kasamila SDK 3.0.8
+# Google Gemini Live API + Kasamila SDK 3.0.10
 
 Integration path: PCM. [Shared setup and lifecycle](../README.en.md).
 
