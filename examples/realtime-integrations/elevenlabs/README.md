@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# ElevenLabs Voice Agent + Kasamila SDK 3.0.8
+# ElevenLabs Voice Agent + Kasamila SDK 3.0.10
 
 服务端选择 PROVIDER=elevenlabs，配置 ELEVENLABS_API_KEY, ELEVENLABS_AGENT_ID 和共享 Kasamila 模板/媒体参数。
 

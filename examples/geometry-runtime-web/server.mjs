@@ -1,4 +1,4 @@
-import { emotions, resourceDirectory, v8SessionOptions } from '../shared/v8-contract.mjs';
+import { emotions, resourceDirectory, v8Patch, v8SessionOptions } from '../shared/v8-contract.mjs';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
@@ -17,10 +17,10 @@ const descriptorPath = process.env.KASAMILA_MEDIA_DESCRIPTOR || '';
 const updatePolicy = process.env.KASAMILA_UPDATE_POLICY || 'pinned';
 const runtimePipeline = process.env.KASAMILA_RUNTIME_PIPELINE || 'v8';
 if (!['v7','v8'].includes(runtimePipeline)) throw new Error('Unsupported Runtime pipeline');
-const sdkVersion = process.env.KASAMILA_SDK_VERSION || (runtimePipeline === 'v8' ? '3.0.8' : '2.1.0');
+const sdkVersion = process.env.KASAMILA_SDK_VERSION || (runtimePipeline === 'v8' ? '3.0.10' : '2.1.0');
 const resourceBaseUrl = process.env.KASAMILA_RESOURCE_BASE_URL || '';
 // Keep older pinned releases usable without declaring a capability they do not have.
-const v8Preload = process.env.KASAMILA_V8_PRELOAD || (['3.0.2', '3.0.3', '3.0.4', '3.0.5', '3.0.6', '3.0.7', '3.0.8'].includes(sdkVersion) ? 'speech' : undefined);
+const v8Preload = process.env.KASAMILA_V8_PRELOAD || (v8Patch(sdkVersion) >= 2 ? 'speech' : undefined);
 const isolate = runtimePipeline === 'v8' && process.env.KASAMILA_ISOLATE_WASM !== '0';
 const v8Controls = { style: process.env.KASAMILA_STYLE || 'C', emotion: process.env.KASAMILA_EMOTION || 'Neutral' };
 

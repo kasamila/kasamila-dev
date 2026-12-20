@@ -2,7 +2,7 @@
 
 # Six more voice platforms, one avatar audio path
 
-These runnable adapters extend the existing seven integrations. They relay agent reply audio to the official Kasamila SDK 3.0.8; they do not copy the rendering core, replace your agent or send user microphone audio to mouth inference.
+These runnable adapters extend the existing seven integrations. They relay agent reply audio to the official Kasamila SDK 3.0.10; they do not copy the rendering core, replace your agent or send user microphone audio to mouth inference.
 
 ## Quick start
 

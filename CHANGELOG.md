@@ -1,5 +1,11 @@
 # Public developer resources
 
+## V8 example defaults in SDK 3.0.10 · 2026-12-20
+
+- V8 examples request SDK 3.0.10 by default. Existing explicit SDK pins and the V7 path still work.
+- JavaScript and Python check the speech clock, continuous playback and playback health capabilities for double-digit 3.0.x patches.
+- The SDK reuses prepared speech sessions across turns and supports a classic worker on WebKit. Hosted portal downloads can use a short-lived mirror route. Self-hosted resources keep their configured URLs.
+
 ## V8 playback recovery in SDK 3.0.8 · 2026-12-19
 
 - Retry interrupted encrypted blocks and show model verification, session creation and warmup separately.
