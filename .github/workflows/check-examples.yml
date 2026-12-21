@@ -38,3 +38,4 @@ jobs:
       - run: node --check examples/geometry-runtime-web/server.mjs
       - run: node --check examples/geometry-runtime-web/public/app.js
       - run: python scripts/package_template_hls.py --help
+      - run: python scripts/test_stage_v8.py

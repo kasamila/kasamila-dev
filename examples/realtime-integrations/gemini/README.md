@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# Google Gemini Live API + Kasamila SDK 3.0.10
+# Google Gemini Live API + Kasamila SDK 3.0.12
 
 方式：PCM。[公共初始化与计费生命周期](../README.md)。
 

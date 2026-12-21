@@ -39,7 +39,7 @@ async def v8_session_options(client, base, *, preload=None):
     required = ["geometry-v8", "protected-runtime-v1", "license-grant-v1"]
     if preload is not None:
         required.append("v8-preload-v1")
-    version = os.getenv("KASAMILA_SDK_VERSION") or "3.0.10"
+    version = os.getenv("KASAMILA_SDK_VERSION") or "3.0.12"
     match = re.fullmatch(r"3\.0\.(0|[1-9][0-9]*)", version)
     patch = int(match[1]) if match else -1
     if patch >= 3:
@@ -48,6 +48,11 @@ async def v8_session_options(client, base, *, preload=None):
         required.append("v8-continuous-source-v1")
     if patch >= 5:
         required.append("v8-playback-health-v1")
+    model = os.getenv("KASAMILA_V8_MODEL") or None
+    if patch >= 12:
+        required.append("v8-a2f-model-v1")
+    if model is not None and (patch < 12 or model not in ("flash", "pro")):
+        raise ValueError("Use flash or pro with a supported SDK starting at 3.0.12")
     release = registry["releases"].get(version, {})
     if (release.get("status") != "supported" or release.get("protocol") != "kasamila-runtime-v1"
             or release.get("geometry_contract") != "kasamila-native-v8"
@@ -56,5 +61,6 @@ async def v8_session_options(client, base, *, preload=None):
     return {"client": {"sdk_version": version, "protocol": release["protocol"],
                        "geometry_contract": release["geometry_contract"], "update_policy": "pinned",
                        "required_capabilities": required},
+            **({"v8_model": model or "flash"} if patch >= 12 else {}),
             **({"v8_preload": preload} if preload is not None else {}),
             "v8_controls": {"style": style, "emotion": emotion, "strength": 1}}

@@ -1,5 +1,11 @@
 # Public developer resources
 
+## Flash and Pro in SDK 3.0.12 · 2026-12-21
+
+- V8 samples start with Flash. Select Pro with `KASAMILA_V8_MODEL=pro`.
+- For self-hosting, add the shared `?bundle=speech` ZIP beside each template. [Setup and switching](docs/native-v8.en.md).
+- The geometry binding is smaller. Browser playback adapts to the device and reuses its speech engine between turns. V7 and older V8 pins retain their existing contracts.
+
 ## V8 example defaults in SDK 3.0.10 · 2026-12-20
 
 - V8 examples request SDK 3.0.10 by default. Existing explicit SDK pins and the V7 path still work.

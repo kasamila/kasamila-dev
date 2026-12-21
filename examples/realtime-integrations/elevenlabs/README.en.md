@@ -1,6 +1,6 @@
 [English](README.en.md) | [简体中文](README.md)
 
-# ElevenLabs Voice Agent + Kasamila SDK 3.0.10
+# ElevenLabs Voice Agent + Kasamila SDK 3.0.12
 
 Select backend PROVIDER=elevenlabs, configure ELEVENLABS_API_KEY, ELEVENLABS_AGENT_ID and the shared Kasamila template/media settings.
 
