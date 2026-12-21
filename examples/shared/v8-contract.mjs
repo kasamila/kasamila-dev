@@ -28,13 +28,14 @@ export function v8Patch(version) {
 }
 
 export function selectV8Client(registry, versionPin, preload) {
-  const version = versionPin || '3.0.10';
+  const version = versionPin || '3.0.12';
   const release = registry.releases?.[version];
   const required = ['geometry-v8', 'protected-runtime-v1', 'license-grant-v1'];
   const patch = v8Patch(version);
   if (patch >= 3) required.push('v8-speech-clock-v1');
   if (patch >= 4) required.push('v8-continuous-source-v1');
   if (patch >= 5) required.push('v8-playback-health-v1');
+  if (patch >= 12) required.push('v8-a2f-model-v1');
   if (preload !== undefined) {
     if (!['poster', 'speech'].includes(preload)) throw new Error('Invalid V8 preload mode');
     required.push('v8-preload-v1');
@@ -53,6 +54,11 @@ export async function v8SessionOptions(apiBase, options = {}, fetcher = fetch, v
   const body = await response.json();
   if (!response.ok) throw new Error('Runtime release registry is unavailable');
   const client = selectV8Client(body.data || body, versionPin, options.v8Preload);
-  return { client, v8_controls: controls(options),
+  const models = client.required_capabilities.includes('v8-a2f-model-v1');
+  const model = options.v8Model ?? 'flash';
+  if (!['flash', 'pro'].includes(model) || (!models && options.v8Model != null)) {
+    throw new Error('Use flash or pro with a supported SDK starting at 3.0.12');
+  }
+  return { client, v8_controls: controls(options), ...(models ? {v8_model: model} : {}),
     ...(options.v8Preload !== undefined ? {v8_preload: options.v8Preload} : {}) };
 }

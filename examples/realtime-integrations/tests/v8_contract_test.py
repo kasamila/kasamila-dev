@@ -17,7 +17,7 @@ class NativeDemoTest(unittest.IsolatedAsyncioTestCase):
         release = {"status": "supported", "protocol": "kasamila-runtime-v1", "geometry_contract": "kasamila-native-v8",
                    "capabilities": ["geometry-v8", "protected-runtime-v1", "license-grant-v1"]}
         response = Mock()
-        response.json.return_value = {"data": {"stable": "2.1.0", "default": "2.1.0", "releases": {"3.0.10": release, "3.0.9": release, "3.0.8": release, "3.0.7": release, "3.0.6": release, "3.0.5": release, "3.0.4": release, "3.0.3": release}}}
+        response.json.return_value = {"data": {"stable": "2.1.0", "default": "2.1.0", "releases": {"3.0.12": release, "3.0.11": release, "3.0.10": release, "3.0.9": release, "3.0.8": release, "3.0.7": release, "3.0.6": release, "3.0.5": release, "3.0.4": release, "3.0.3": release}}}
         client = Mock(get=AsyncMock(return_value=response))
         with self.assertRaises(ValueError):
             await v8_session_options(client, "https://api.example")
@@ -42,9 +42,20 @@ class NativeDemoTest(unittest.IsolatedAsyncioTestCase):
                 pinned = await v8_session_options(client, "https://api.example")
                 self.assertEqual(pinned["client"]["sdk_version"], version)
                 self.assertIn("v8-playback-health-v1", pinned["client"]["required_capabilities"])
+        with self.assertRaises(ValueError):
+            await v8_session_options(client, "https://api.example")
+        release["capabilities"].append("v8-a2f-model-v1")
+        with patch.dict(os.environ, {"KASAMILA_V8_MODEL": "pro"}):
+            pro = await v8_session_options(client, "https://api.example")
+            self.assertEqual(pro["v8_model"], "pro")
+            with patch.dict(os.environ, {"KASAMILA_SDK_VERSION": "3.0.11"}), self.assertRaises(ValueError):
+                await v8_session_options(client, "https://api.example")
+        with patch.dict(os.environ, {"KASAMILA_V8_MODEL": "other"}), self.assertRaises(ValueError):
+            await v8_session_options(client, "https://api.example")
         data = await v8_session_options(client, "https://api.example")
+        self.assertEqual(data["v8_model"], "flash")
         self.assertIn("v8-speech-clock-v1", data["client"]["required_capabilities"])
-        self.assertEqual(data["client"]["sdk_version"], "3.0.10")
+        self.assertEqual(data["client"]["sdk_version"], "3.0.12")
         with patch.dict(os.environ, {"KASAMILA_SDK_VERSION": "3.0.7"}):
             pinned = await v8_session_options(client, "https://api.example")
             self.assertEqual(pinned["client"]["sdk_version"], "3.0.7")
@@ -54,7 +65,8 @@ class NativeDemoTest(unittest.IsolatedAsyncioTestCase):
         with patch.dict(os.environ, {"KASAMILA_SDK_VERSION": "3.0.5"}):
             pinned = await v8_session_options(client, "https://api.example")
             self.assertEqual(pinned["client"]["sdk_version"], "3.0.5")
-            self.assertEqual(pinned["client"]["required_capabilities"], data["client"]["required_capabilities"])
+            self.assertNotIn("v8_model", pinned)
+            self.assertEqual(pinned["client"]["required_capabilities"] + ["v8-a2f-model-v1"], data["client"]["required_capabilities"])
         self.assertIn("v8-playback-health-v1", data["client"]["required_capabilities"])
         self.assertIn("v8-continuous-source-v1", data["client"]["required_capabilities"])
         self.assertEqual(data["v8_controls"], {"style": "C", "emotion": "Neutral", "strength": 1})

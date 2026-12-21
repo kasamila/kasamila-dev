@@ -142,7 +142,8 @@ const server = createServer(async (req, res) => {
         ? JSON.parse(await readFile(resolve(root, process.env.KASAMILA_MEDIA_DESCRIPTOR), "utf8")) : null;
       const {resourceDirectory, v8SessionOptions} = await import('../shared/v8-contract.mjs');
       const resourceBaseUrl = resourceDirectory(process.env.KASAMILA_RESOURCE_BASE_URL || media?.resourceBaseUrl);
-      const v8 = await v8SessionOptions(apiBase, {style: process.env.KASAMILA_STYLE || 'C', emotion: process.env.KASAMILA_EMOTION || 'Neutral'},
+      const v8 = await v8SessionOptions(apiBase, {v8Model: process.env.KASAMILA_V8_MODEL || undefined,
+        style: process.env.KASAMILA_STYLE || 'C', emotion: process.env.KASAMILA_EMOTION || 'Neutral'},
         fetch, process.env.KASAMILA_SDK_VERSION);
       const response = await fetch(apiBase + "/api/v1/runtime/sessions", {
         method: "POST", headers: {Authorization: "Bearer " + process.env.KASAMILA_API_KEY, "Content-Type": "application/json"},

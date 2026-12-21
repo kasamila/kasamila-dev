@@ -17,7 +17,7 @@ const descriptorPath = process.env.KASAMILA_MEDIA_DESCRIPTOR || '';
 const updatePolicy = process.env.KASAMILA_UPDATE_POLICY || 'pinned';
 const runtimePipeline = process.env.KASAMILA_RUNTIME_PIPELINE || 'v8';
 if (!['v7','v8'].includes(runtimePipeline)) throw new Error('Unsupported Runtime pipeline');
-const sdkVersion = process.env.KASAMILA_SDK_VERSION || (runtimePipeline === 'v8' ? '3.0.10' : '2.1.0');
+const sdkVersion = process.env.KASAMILA_SDK_VERSION || (runtimePipeline === 'v8' ? '3.0.12' : '2.1.0');
 const resourceBaseUrl = process.env.KASAMILA_RESOURCE_BASE_URL || '';
 // Keep older pinned releases usable without declaring a capability they do not have.
 const v8Preload = process.env.KASAMILA_V8_PRELOAD || (v8Patch(sdkVersion) >= 2 ? 'speech' : undefined);
@@ -52,7 +52,9 @@ async function createRuntimeSession() {
   if (!apiKey || !avatarId) {
     throw new Error('KASAMILA_API_KEY and KASAMILA_AVATAR_ID are required');
   }
-  const v8 = runtimePipeline === 'v8' ? await v8SessionOptions(apiBase, {...v8Controls, v8Preload}, fetch, sdkVersion) : null;
+  const v8 = runtimePipeline === 'v8' ? await v8SessionOptions(apiBase, {
+    ...v8Controls, v8Preload, v8Model: process.env.KASAMILA_V8_MODEL || undefined,
+  }, fetch, sdkVersion) : null;
   const response = await fetch(`${apiBase}/api/v1/runtime/sessions`, {
     method: 'POST',
     headers: {
@@ -73,7 +75,7 @@ async function createRuntimeSession() {
         update_policy: updatePolicy,
         required_capabilities: ['geometry-v7', 'hls', 'protected-runtime-v1', 'license-grant-v1'],
       },
-      ...(v8 ? { v8_controls: v8.v8_controls, v8_preload: v8.v8_preload } : {}),
+      ...(v8 ? { v8_controls: v8.v8_controls, v8_preload: v8.v8_preload, v8_model: v8.v8_model } : {}),
     }),
   });
   const payload = await response.json().catch(() => ({}));

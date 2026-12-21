@@ -17,7 +17,7 @@ test('V7 releases never become a silent V8 fallback', () => {
 test('V8 defaults to the published pin while V7 stays stable', () => {
   const release = { status: 'supported', protocol: 'kasamila-runtime-v1', geometry_contract: 'kasamila-native-v8',
     capabilities: ['geometry-v8', 'protected-runtime-v1', 'license-grant-v1'] };
-  const registry = {stable: '2.1.0', default: '2.1.0', releases: {'3.0.10':release, '3.0.9':release, '3.0.8':release, '3.0.7':release, '3.0.6':release, '3.0.5':release, '3.0.4':release, '3.0.3':release, '3.0.2':release, '3.0.1':release, '3.0.0':release}};
+  const registry = {stable: '2.1.0', default: '2.1.0', releases: {'3.0.12':release, '3.0.11':release, '3.0.10':release, '3.0.9':release, '3.0.8':release, '3.0.7':release, '3.0.6':release, '3.0.5':release, '3.0.4':release, '3.0.3':release, '3.0.2':release, '3.0.1':release, '3.0.0':release}};
   assert.throws(() => selectV8Client(registry), /no session/);
   assert.equal(selectV8Client(registry, '3.0.2').sdk_version, '3.0.2');
   release.capabilities.push('v8-speech-clock-v1');
@@ -31,9 +31,12 @@ test('V8 defaults to the published pin while V7 stays stable', () => {
   for (const pin of ['3.0.8', '3.0.9', '3.0.10']) {
     const client = selectV8Client(registry, pin);
     assert.equal(client.sdk_version, pin);
-    assert.deepEqual(client.required_capabilities, selectV8Client(registry).required_capabilities);
+    assert.deepEqual(client.required_capabilities, selectV8Client(registry, '3.0.11').required_capabilities);
   }
-  assert.equal(selectV8Client(registry).sdk_version, '3.0.10');
+  assert.throws(() => selectV8Client(registry), /no session/);
+  release.capabilities.push('v8-a2f-model-v1');
+  assert.equal(selectV8Client(registry).sdk_version, '3.0.12');
+  assert.ok(selectV8Client(registry).required_capabilities.includes('v8-a2f-model-v1'));
   assert.equal(selectV8Client(registry, '3.0.7').sdk_version, '3.0.7');
   assert.equal(selectV8Client(registry, '3.0.6').sdk_version, '3.0.6');
   assert.equal(selectV8Client(registry, '3.0.5').sdk_version, '3.0.5');
@@ -61,10 +64,16 @@ test('an explicit preload mode requires compatible server and SDK capabilities',
   release.capabilities.push('v8-speech-clock-v1');
   release.capabilities.push('v8-continuous-source-v1');
   release.capabilities.push('v8-playback-health-v1');
-  const registry = {releases: {'3.0.10': release}};
+  release.capabilities.push('v8-a2f-model-v1');
+  const registry = {releases: {'3.0.12': release, '3.0.11': release}};
   const fetcher = async () => ({ok: true, json: async () => ({data: registry})});
   const create = options => v8SessionOptions('https://api.example', options, fetcher);
   assert.equal('v8_preload' in await create({}), false);
+  assert.equal((await create({})).v8_model, 'flash');
+  assert.equal((await create({v8Model: 'pro'})).v8_model, 'pro');
+  await assert.rejects(create({v8Model: 'custom'}), /flash or pro/);
+  await assert.rejects(v8SessionOptions('https://api.example', {v8Model:'pro'}, fetcher, '3.0.11'), /flash or pro/);
+  assert.ok(!('v8_model' in await v8SessionOptions('https://api.example', {}, fetcher, '3.0.11')));
   await assert.rejects(create({v8Preload: 'speech'}), /no session/);
   release.capabilities.push('v8-preload-v1');
   for (const v8Preload of ['poster', 'speech']) {
