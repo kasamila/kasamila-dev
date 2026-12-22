@@ -1,5 +1,10 @@
 # Public developer resources
 
+## Safari playback in SDK 3.0.13 · 2026-12-22
+
+- V8 examples now select 3.0.13 by default. Pin KASAMILA_SDK_VERSION=3.0.12 to keep the previous player.
+- The WebKit player uses a service-local key exchange and reports first-frame loading and decoding separately. Application authentication, model selection, and both hosted bundles remain compatible with 3.0.12.
+
 ## Flash and Pro in SDK 3.0.12 · 2026-12-21
 
 - V8 samples start with Flash. Select Pro with `KASAMILA_V8_MODEL=pro`.
