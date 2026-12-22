@@ -4,17 +4,17 @@
 
 [Get the example](https://github.com/kasamila/kasamila-dev/tree/main/examples/geometry-runtime-web) · [Shared session options](https://github.com/kasamila/kasamila-dev/blob/main/examples/shared/v8-contract.mjs)
 
-The example uses V8 and Web SDK 3.0.12 by default. Run it from the public repository root and keep `examples/shared` alongside it. Your server exchanges an API key for a short-lived session. The browser loads the selected SDK and encrypted files from your host. The local demo listens on loopback. Add user authentication, template authorization and rate limits before exposing a session endpoint.
+The example uses V8 and Web SDK 3.0.13 by default. Run it from the public repository root and keep `examples/shared` alongside it. Your server exchanges an API key for a short-lived session. The browser loads the selected SDK and encrypted files from your host. The local demo listens on loopback. Add user authentication, template authorization and rate limits before exposing a session endpoint.
 
 ## Flash and Pro
 
-SDK 3.0.12 defaults to Flash. Use `KASAMILA_V8_MODEL=pro` on the example server to request Pro. For earlier SDK pins, unset `KASAMILA_V8_MODEL`. In your own client, pass `v8_model` in the session request or `v8Model` to `Kasamila.create`. The client option takes precedence. Both accept `"flash"` and `"pro"`. With a ready avatar you can switch between utterances using `await avatar.setV8Model("pro")` or `await avatar.setV8Model("flash")`. The session clock keeps running. Check `avatar.v8Model` for the active selection.
+SDK 3.0.13 defaults to Flash. Use `KASAMILA_V8_MODEL=pro` on the example server to request Pro. For earlier SDK pins, unset `KASAMILA_V8_MODEL`. In your own client, pass `v8_model` in the session request or `v8Model` to `Kasamila.create`. The client option takes precedence. Both accept `"flash"` and `"pro"`. With a ready avatar you can switch between utterances using `await avatar.setV8Model("pro")` or `await avatar.setV8Model("flash")`. The session clock keeps running. Check `avatar.v8Model` for the active selection.
 
 Self-hosted deployments need two encrypted ZIPs. Download the template from `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}` and the shared model bundle from the same URL with `?bundle=speech`. Use your workspace key on the server for both. Verify each ZIP against `X-Content-SHA256` and each JSON manifest against `X-V8-Manifest-SHA256`. Place both manifests beside the same `objects/` directory at `KASAMILA_RESOURCE_BASE_URL`. Keep existing immutable files. Share the speech bundle across templates in the same deployment. The browser downloads only the selected model. The portal handles both bundles automatically.
 
 ## Prepare the V8 resources
 
-1. Choose a published V8 template, either public or private to your workspace. Confirm that `GET /api/v1/runtime/releases` lists a supported 3.0.12 release with `geometry-v8` in your environment. The example checks this before opening a session.
+1. Choose a published V8 template, either public or private to your workspace. Confirm that `GET /api/v1/runtime/releases` lists a supported 3.0.13 release with `geometry-v8` in your environment. The example checks this before opening a session.
 2. From your backend, send a request to `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}` with your API key as a Bearer token. Verify the ZIP against `X-Content-SHA256`. Serve the JSON manifest and `objects/` intact from your HTTPS directory. Allow cross-origin reads from the SDK origin. End the base URL with a slash.
 3. Authorize the application origin. Set `KASAMILA_API_KEY` through your server's secret store. Keep it out of browser code, Git and logs. Use Node.js 20 or later and replace the following sample values with your own.
 
@@ -23,7 +23,7 @@ export KASAMILA_API_BASE='https://api.example.com'
 export KASAMILA_AVATAR_ID='999000000001'
 export KASAMILA_TEMPLATE_CODE='001'
 export KASAMILA_RUNTIME_PIPELINE='v8'
-export KASAMILA_SDK_VERSION='3.0.12'
+export KASAMILA_SDK_VERSION='3.0.13'
 export KASAMILA_RESOURCE_BASE_URL='https://assets.example.com/avatars/001/'
 export KASAMILA_OUTPUT_MODE='original'
 export APP_ORIGIN='http://127.0.0.1:8788'
@@ -49,7 +49,7 @@ node examples/geometry-runtime-web/server.mjs
 
 V7 offers C, G, H and I profiles. Run the V8 configuration again to switch back. Both paths use the official loader to select the SDK matched to the session.
 
-With SDK 3.0.12, downloading and initializing the selected speech model and first playable frame has a default allowance of 900 seconds without consuming runtime. Use the server’s `v8_clock.prepare_until` as the deadline. The seat stays occupied and the SDK renews 120-second grants. Wait for `player.prepareSpeech()` before opening a voice connection. Use the returned `expires_at` for the active deadline. Automatic speech preparation starts the clock as soon as it succeeds. For user-controlled startup choose `poster`. Always close the player with `destroy()`.
+With SDK 3.0.13, downloading and initializing the selected speech model and first playable frame has a default allowance of 900 seconds without consuming runtime. Use the server’s `v8_clock.prepare_until` as the deadline. The seat stays occupied and the SDK renews 120-second grants. Wait for `player.prepareSpeech()` before opening a voice connection. Use the returned `expires_at` for the active deadline. Automatic speech preparation starts the clock as soon as it succeeds. For user-controlled startup choose `poster`. Always close the player with `destroy()`.
 
 ### Resume a timed-out download
 
