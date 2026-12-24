@@ -1,5 +1,11 @@
 # Public developer resources
 
+## Adaptive transfers in SDK 3.0.16 · 2026-12-24
+
+- V8 examples default to 3.0.16. Set `KASAMILA_SDK_VERSION=3.0.15` to pin the previous release.
+- For eligible hosted resources, the player can move the unread suffix of an encrypted block to a recently measured faster route. This requires range support, matching identity headers and an authorized alternative. The player still verifies the complete block.
+- Flash and Pro use the same delivery policy. Origin-only previews stay on the origin. V7 remains on SDK 2.1.0.
+
 ## Resumable downloads in SDK 3.0.15 · 2026-12-24
 
 - V8 examples default to 3.0.15. To keep 3.0.14 set `KASAMILA_SDK_VERSION=3.0.14`.
