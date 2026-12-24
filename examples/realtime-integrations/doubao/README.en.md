@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# Doubao realtime voice + Kasamila SDK 3.0.16
+# Doubao realtime voice + Kasamila SDK 3.0.17
 
 Integration path: PCM hook. [Shared setup and lifecycle](../README.en.md).
 

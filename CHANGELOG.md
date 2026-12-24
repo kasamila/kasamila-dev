@@ -1,5 +1,11 @@
 # Public developer resources
 
+## Streaming speech in SDK 3.0.17 · 2026-12-24
+
+- The examples select 3.0.17 by default. Set `KASAMILA_SDK_VERSION=3.0.16` to keep the previous player.
+- The player uses measured inference and delivery times to schedule streaming audio and facial motion. Existing session APIs and model choices are unchanged.
+- The authenticated avatar list now accepts `scope=private` and `scope=public_ready` with independent pagination. Both return a total count.
+
 ## Adaptive transfers in SDK 3.0.16 · 2026-12-24
 
 - V8 examples default to 3.0.16. Set `KASAMILA_SDK_VERSION=3.0.15` to pin the previous release.

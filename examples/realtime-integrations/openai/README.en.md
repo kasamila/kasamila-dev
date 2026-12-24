@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# OpenAI Realtime API + Kasamila SDK 3.0.16
+# OpenAI Realtime API + Kasamila SDK 3.0.17
 
 Integration path: PCM. [Shared setup and lifecycle](../README.en.md).
 
