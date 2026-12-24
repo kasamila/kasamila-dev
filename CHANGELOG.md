@@ -1,5 +1,11 @@
 # Public developer resources
 
+## Resumable downloads in SDK 3.0.15 · 2026-12-24
+
+- V8 examples default to 3.0.15. To keep 3.0.14 set `KASAMILA_SDK_VERSION=3.0.14`.
+- The hosted player can resume a partially saved encrypted block when the server supports byte ranges. The completed block must pass the same integrity check before use. An expired session still needs a fresh authorization.
+- Flash remains the default, with Pro available as an option. V7 still uses SDK 2.1.0.
+
 ## Safari playback in SDK 3.0.13 · 2026-12-22
 
 - V8 examples now select 3.0.13 by default. Pin KASAMILA_SDK_VERSION=3.0.12 to keep the previous player.
