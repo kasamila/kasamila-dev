@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# Hume EVI + Kasamila SDK 3.0.15
+# Hume EVI + Kasamila SDK 3.0.16
 
 服务端选择 PROVIDER=hume，配置 HUME_API_KEY, HUME_SECRET_KEY, HUME_CONFIG_ID 和共享 Kasamila 模板/媒体参数。
 
