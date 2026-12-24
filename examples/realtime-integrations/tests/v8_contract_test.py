@@ -17,7 +17,7 @@ class NativeDemoTest(unittest.IsolatedAsyncioTestCase):
         release = {"status": "supported", "protocol": "kasamila-runtime-v1", "geometry_contract": "kasamila-native-v8",
                    "capabilities": ["geometry-v8", "protected-runtime-v1", "license-grant-v1"]}
         response = Mock()
-        response.json.return_value = {"data": {"stable": "2.1.0", "default": "2.1.0", "releases": {"3.0.13": release, "3.0.12": release, "3.0.11": release, "3.0.10": release, "3.0.9": release, "3.0.8": release, "3.0.7": release, "3.0.6": release, "3.0.5": release, "3.0.4": release, "3.0.3": release}}}
+        response.json.return_value = {"data": {"stable": "2.1.0", "default": "2.1.0", "releases": {"3.0.15": release, "3.0.14": release, "3.0.13": release, "3.0.12": release, "3.0.11": release, "3.0.10": release, "3.0.9": release, "3.0.8": release, "3.0.7": release, "3.0.6": release, "3.0.5": release, "3.0.4": release, "3.0.3": release}}}
         client = Mock(get=AsyncMock(return_value=response))
         with self.assertRaises(ValueError):
             await v8_session_options(client, "https://api.example")
@@ -55,7 +55,15 @@ class NativeDemoTest(unittest.IsolatedAsyncioTestCase):
         data = await v8_session_options(client, "https://api.example")
         self.assertEqual(data["v8_model"], "flash")
         self.assertIn("v8-speech-clock-v1", data["client"]["required_capabilities"])
-        self.assertEqual(data["client"]["sdk_version"], "3.0.13")
+        self.assertEqual(data["client"]["sdk_version"], "3.0.15")
+        with patch.dict(os.environ, {"KASAMILA_SDK_VERSION": "3.0.14"}):
+            previous = await v8_session_options(client, "https://api.example")
+            self.assertEqual(previous["client"]["sdk_version"], "3.0.14")
+            self.assertEqual(previous["v8_model"], "flash")
+        with patch.dict(os.environ, {"KASAMILA_SDK_VERSION": "3.0.13"}):
+            previous = await v8_session_options(client, "https://api.example")
+            self.assertEqual(previous["client"]["sdk_version"], "3.0.13")
+            self.assertEqual(previous["v8_model"], "flash")
         with patch.dict(os.environ, {"KASAMILA_SDK_VERSION": "3.0.12"}):
             previous = await v8_session_options(client, "https://api.example")
             self.assertEqual(previous["client"]["sdk_version"], "3.0.12")

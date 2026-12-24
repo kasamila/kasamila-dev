@@ -29,8 +29,8 @@ const release = {status:'supported', protocol:'kasamila-runtime-v1', geometry_co
   capabilities:['geometry-v8','protected-runtime-v1','license-grant-v1']};
 
 for (const {mode, version, pin = '', preload = '', isolated, title} of [
-  {mode:'v8', version:'3.0.13', isolated:true, title:'V8 prepares speech in an isolated document with V7 stable'},
-  {mode:'v8', version:'3.0.13', preload:'poster', isolated:false, title:'V8 allows a poster-only start and explicit opt-out from isolation'},
+  {mode:'v8', version:'3.0.15', isolated:true, title:'V8 prepares speech in an isolated document with V7 stable'},
+  {mode:'v8', version:'3.0.15', preload:'poster', isolated:false, title:'V8 allows a poster-only start and explicit opt-out from isolation'},
   {mode:'v8', version:'3.0.10', pin:'3.0.10', isolated:true, title:'3.0.10 checks speech and playback capabilities'},
   {mode:'v8', version:'3.0.9', pin:'3.0.9', isolated:true, title:'3.0.9 keeps the previous download contract'},
   {mode:'v8', version:'3.0.8', pin:'3.0.8', isolated:true, title:'3.0.8 keeps its playback recovery contract'},
