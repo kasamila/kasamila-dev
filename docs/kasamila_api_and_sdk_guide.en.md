@@ -4,7 +4,7 @@
 
 # Kasamila API / Web SDK 2.1.0 developer handbook
 
-> This guide covers earlier integrations. For a V8 template use the [SDK 3.0.16 setup](native-v8.en.md) and the encrypted resource directory.
+> This guide covers earlier integrations. For a V8 template use the [SDK 3.0.17 setup](native-v8.en.md) and the encrypted resource directory.
 
 > SDK 2.1.0 released: read the [new Runtime release contract](sdk_2_runtime_release_contract.en.md) before integration. SDK 1 and mutable entry URLs are retired. This guide's fixed version checks apply only to explicitly pinned examples, not to a server-global latest version. Forward the Session response's sdk object from your backend and load it with the bootstrap. HLS is bundled. Production supports this release; use the one-time migration checklist.
 

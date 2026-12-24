@@ -1,10 +1,10 @@
 # 实时数字人聊天
 
-请从[完整样例仓库](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-chat)运行，保留同级目录中的 `examples/shared/v8_contract.py`。先按[自托管资源指南](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.md)准备 V8 环境。服务端会在创建会话前核对 SDK 3.0.16 的发布状态。默认设置为 `KASAMILA_STYLE=C` 和 `KASAMILA_EMOTION=Neutral`。
+请从[完整样例仓库](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-chat)运行，保留同级目录中的 `examples/shared/v8_contract.py`。先按[自托管资源指南](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.md)准备 V8 环境。服务端会在创建会话前核对 SDK 3.0.17 的发布状态。默认设置为 `KASAMILA_STYLE=C` 和 `KASAMILA_EMOTION=Neutral`。
 
 [English](README.en.md) | [简体中文](README.md)
 
-官网的[免登录应用展示](https://www.kasamila.com/portal/apps)使用 V8 样例的 SDK 3.0.16 与 `audio-bridge` PCM 底座。本例增加文字输入与回复文本、麦克风输入、五个平台的语音适配和打断，不修改 SDK、几何推理或口腔渲染。YouTube/Twitch 与卖货展示目前是即将推出的场景。
+官网的[免登录应用展示](https://www.kasamila.com/portal/apps)使用 V8 样例的 SDK 3.0.17 与 `audio-bridge` PCM 底座。本例增加文字输入与回复文本、麦克风输入、五个平台的语音适配和打断，不修改 SDK、几何推理或口腔渲染。YouTube/Twitch 与卖货展示目前是即将推出的场景。
 
 ## 本地运行
 
@@ -43,4 +43,4 @@ Qwen 3.8 需要 `VOICE_ENDPOINT=wss://工作空间ID.cn-beijing.maas.aliyuncs.co
 
 Portal 还会等待人物视频实际输出帧后才连接语音；只加载元数据不视为成功。视频加载或中途缓冲时展示封面，恢复后继续；播放被浏览器阻止时提供播放按钮，持续无帧或解码失败则结束并提示重试。视频监测不会改写 SDK 的口型、帧回调或几何时间轴。
 
-SDK 3.0.16 在下载并初始化所选语音模型和首个可播放画面时默认允许 900 秒准备时间（以服务器返回的 `v8_clock.prepare_until` 为准），期间占用并发名额，SDK 自动续期 120 秒的资源授权，准备时间不计费用。连接语音服务前请等待 `player.prepareSpeech()`，用返回的 `expires_at` 作为会话的实际截止时间。自动预热成功后开始计时。要让用户选择启动时机，请使用 `poster`。退出时调用 `destroy()`。
+SDK 3.0.17 在下载并初始化所选语音模型和首个可播放画面时默认允许 900 秒准备时间（以服务器返回的 `v8_clock.prepare_until` 为准），期间占用并发名额，SDK 自动续期 120 秒的资源授权，准备时间不计费用。连接语音服务前请等待 `player.prepareSpeech()`，用返回的 `expires_at` 作为会话的实际截止时间。自动预热成功后开始计时。要让用户选择启动时机，请使用 `poster`。退出时调用 `destroy()`。

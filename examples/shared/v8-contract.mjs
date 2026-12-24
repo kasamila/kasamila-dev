@@ -28,7 +28,7 @@ export function v8Patch(version) {
 }
 
 export function selectV8Client(registry, versionPin, preload) {
-  const version = versionPin || '3.0.16';
+  const version = versionPin || '3.0.17';
   const release = registry.releases?.[version];
   const required = ['geometry-v8', 'protected-runtime-v1', 'license-grant-v1'];
   const patch = v8Patch(version);
