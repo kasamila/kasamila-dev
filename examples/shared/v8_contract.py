@@ -42,6 +42,9 @@ async def v8_session_options(client, base, *, preload=None):
     version = os.getenv("KASAMILA_SDK_VERSION") or "3.0.17"
     match = re.fullmatch(r"3\.0\.(0|[1-9][0-9]*)", version)
     patch = int(match[1]) if match else -1
+    if version == "3.1.0":
+        required.append("v85-whole-head-v1")
+        patch = 17
     if patch >= 3:
         required.append("v8-speech-clock-v1")
     if patch >= 4:

@@ -59,7 +59,7 @@ const createOptions = {
   element: component,
   sessionToken: bootstrap.sessionToken,
 };
-if (bootstrap.pipeline === 'v8') {
+if (['v8','v8.5'].includes(bootstrap.pipeline)) {
   const hint = document.createElement('div');
   hint.setAttribute('role', 'status');
   const traffic = document.createElement('small');
@@ -169,7 +169,7 @@ play.addEventListener('click', async () => {
     show(text('正在准备播放 ', 'Preparing ') + file.name);
     const result = await player.setAudioFile(file);
     if (id !== playId) return;
-    if (bootstrap.pipeline === 'v8' && result?.frames) {
+    if (['v8','v8.5'].includes(bootstrap.pipeline) && result?.frames) {
       show({file: file.name, frames: result.frames, inference: result.inferenceBackend,
         presentation: result.presentationBackend, firstFrameMs: result.firstFrameMs,
         rebufferCount: result.rebufferCount, rebufferMs: result.rebufferMs,
@@ -190,7 +190,7 @@ stop.addEventListener('click', async () => {
   finally { if (id === playId) inputBusy(false); }
 });
 
-if (bootstrap.pipeline === 'v8') {
+if (['v8','v8.5'].includes(bootstrap.pipeline)) {
   const profiles = document.querySelector('#profiles'); profiles.replaceChildren();
   for (const style of ['C', 'M', 'J']) {
     const button = document.createElement('button'); button.dataset.profile = style;
@@ -201,11 +201,37 @@ if (bootstrap.pipeline === 'v8') {
   const select = document.createElement('select');
   for (const emotion of bootstrap.emotions) select.add(new Option(emotion, emotion));
   select.value = mouth.emotion;
+  const strength = document.createElement('input');
+  strength.type='range'; strength.min='0'; strength.max='1'; strength.step='0.01';
+  strength.value=String(mouth.strength ?? 1);
+  strength.setAttribute('aria-label',text('情绪幅度', 'Emotion strength'));
+  strength.addEventListener('input', async () => {
+    try { await player.setEmotion(select.value, Number(strength.value)); }
+    catch (error) { show({error:error.message}); }
+  });
   select.addEventListener('change', async () => {
-    try { show(await player.setEmotion(select.value)); }
+    try { show(await player.setEmotion(select.value, Number(strength.value))); }
     catch (error) { select.value = player.getMouthConfiguration().emotion; show({error: error.message}); }
   });
-  label.append(select); profiles.after(label);
+  label.append(select,strength); profiles.after(label);
+  if (bootstrap.pipeline === 'v8.5') {
+    const pose = document.createElement('input'), reset = document.createElement('button');
+    pose.type='file'; pose.accept='.json'; pose.setAttribute('aria-label',text('外部姿态', 'External pose'));
+    pose.onchange=async()=>{
+      try {
+        const file=pose.files[0];
+        if (!file) return;
+        if (file.size>64*1024*1024) throw Error(text('姿态文件过大','Pose file is too large'));
+        show(await player.setV85Pose(await file.text()));
+      } catch(error) { show({error:error.message}); }
+    };
+    reset.textContent=text('恢复模板姿态','Restore template pose');
+    reset.onclick=async()=>{
+      try { show(await player.setV85Pose(null));pose.value=''; }
+      catch(error) { show({error:error.message}); }
+    };
+    label.after(pose,reset);
+  }
   // A mode change reuses this session. The loaded SDK chooses the available
   // adapter. Observe the actual choice in the playback result.
   if (typeof player.setV8Backend === 'function') {
@@ -256,7 +282,7 @@ document.querySelector('#profiles').addEventListener('click', async event => {
   const profile = event.target.dataset.profile;
   if (!profile) return;
   try {
-    if (bootstrap.pipeline === 'v8') {
+    if (['v8','v8.5'].includes(bootstrap.pipeline)) {
       if (typeof player.setStyle !== 'function') throw new Error('Loaded SDK does not expose native V8 styles');
       await player.setStyle(profile);
     } else await player.setProfile(profile);

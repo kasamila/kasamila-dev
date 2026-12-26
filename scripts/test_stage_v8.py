@@ -72,6 +72,24 @@ class StageTest(unittest.TestCase):
             self.assertEqual(origin.get_header("Range"), "bytes=31-")
             self.assertEqual(edge.get_header("Range"), "bytes=31-")
 
+    def test_whole_head_contains_speech_and_selects_one_bundle_per_template(self):
+        calls = []
+
+        def locate(template, speech, head=False):
+            calls.append((template, speech, head))
+            label = template.encode()
+            data = example(label)
+            path = self.cache / digest(data)
+            path.write_bytes(data)
+            return app.Bundle("unused", None, path.name, digest(label), len(data))
+
+        with patch.object(app, "locate", side_effect=locate), patch.object(
+                app, "download", side_effect=lambda bundle, *_: self.cache / bundle.digest):
+            app.stage(self.templates, self.out, self.cache, head=True)
+        self.assertEqual(calls, [(t, False, True) for t in self.templates])
+        self.assertEqual(len(list(self.out.glob("*.json"))), len(self.templates))
+        self.assertEqual(len(list((self.out / "objects").iterdir())), 1)
+
     def test_shared_archive_staged_once(self):
         arrivals = {}
         def locate(template, speech):

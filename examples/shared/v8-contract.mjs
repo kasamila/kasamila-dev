@@ -31,7 +31,9 @@ export function selectV8Client(registry, versionPin, preload) {
   const version = versionPin || '3.0.17';
   const release = registry.releases?.[version];
   const required = ['geometry-v8', 'protected-runtime-v1', 'license-grant-v1'];
-  const patch = v8Patch(version);
+  const head = version === '3.1.0';
+  const patch = head ? 17 : v8Patch(version);
+  if (head) required.push('v85-whole-head-v1');
   if (patch >= 3) required.push('v8-speech-clock-v1');
   if (patch >= 4) required.push('v8-continuous-source-v1');
   if (patch >= 5) required.push('v8-playback-health-v1');

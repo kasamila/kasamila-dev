@@ -6,6 +6,42 @@
 
 The example uses V8 and Web SDK 3.0.17 by default. Run it from the public repository root and keep `examples/shared` alongside it. Your server exchanges an API key for a short-lived session. The browser loads the selected SDK and encrypted files from your host. The local demo listens on loopback. Add user authentication, template authorization and rate limits before exposing a session endpoint.
 
+## V8.5 full head (opt-in per template)
+
+The default remains V8 with 3.0.17. Check that `GET /api/v1/runtime/releases` lists 3.1.0 as `supported` with `v85-whole-head-v1`. Choose a visually approved template with an available V8.5 bundle. For creation in Workspace, check `whole_head.formats` from `GET /api/v1/training/v8/contract`. Use an MP4 at the original resolution. A single opaque portrait requires the original background.
+
+Set `KASAMILA_API_KEY`, `KASAMILA_AVATAR_ID` and `KASAMILA_TEMPLATE_CODE` on the server. From the repository root, stage to a new directory.
+
+```sh
+python scripts/stage_v8.py "$KASAMILA_AVATAR_ID-$KASAMILA_TEMPLATE_CODE" --pipeline v8.5 --output ./media-head --cache ./private-cache
+```
+
+The script requests `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5`. A single bundle contains both models and all three styles. Serve the verified output directory over HTTPS with cross-origin access. Keep the cache and API key private. Set `KASAMILA_RESOURCE_BASE_URL` to that directory with a trailing slash. Match `KASAMILA_OUTPUT_MODE` to the template (`original` or `transparent`). Allowlist `APP_ORIGIN` on the API key.
+
+```sh
+export KASAMILA_RUNTIME_PIPELINE=v8.5 KASAMILA_SDK_VERSION=3.1.0 KASAMILA_V8_MODEL=flash
+node examples/geometry-runtime-web/server.mjs
+```
+
+The server pins a short-lived session. Load its SDK in the browser and wait for `onV8SpeechReady` before supplying audio files or PCM. Measure presented frames, skips and rebuffering on the target device. Flash targets 60 fps and Pro targets 30 fps. Switch models and poses between utterances. Video follows its original camera motion. A portrait starts fixed. Optional pose timestamps increase strictly from zero. Supply root and local head rotation vectors in radians, and translation in metres. Each of ten emotions takes a strength from 0 to 1. Neutral clears expression. End the session with `await avatar.destroy()`.
+
+```js
+await avatar.setEmotion('Joy', 0.35);
+await avatar.setV85Pose({
+  format: 'gnm-relative-input-1',
+  units: ['radians', 'metres', 'seconds'],
+  seconds: [0, 1],
+  rotations: [[[0, 0, 0], [0, 0, 0]], [[0, .02, 0], [0, .04, 0]]],
+  translation: [[0, 0, 0], [0, 0, 0]]
+});
+const stats = await avatar.setAudioFile(file);
+console.log(stats.frames, stats.wallFPS, stats.skippedFrames, stats.rebufferCount);
+await avatar.setV85Pose(null);
+await avatar.setEmotion('Neutral', 0);
+```
+
+To roll back, switch to `v8`, `3.0.17` and the previous V8 resource directory together, then create a fresh session. The two-bundle download instructions below apply only to V8.
+
 ## Flash and Pro
 
 SDK 3.0.17 defaults to Flash. Use `KASAMILA_V8_MODEL=pro` on the example server to request Pro. For earlier SDK pins, unset `KASAMILA_V8_MODEL`. In your own client, pass `v8_model` in the session request or `v8Model` to `Kasamila.create`. The client option takes precedence. Both accept `"flash"` and `"pro"`. With a ready avatar you can switch between utterances using `await avatar.setV8Model("pro")` or `await avatar.setV8Model("flash")`. The session clock keeps running. Check `avatar.v8Model` for the active selection.

@@ -89,3 +89,13 @@ test('an explicit preload mode requires compatible server and SDK capabilities',
   }
   await assert.rejects(create({v8Preload: 'all'}), /Invalid V8 preload/);
 });
+
+test('Full head requires the 3.1.0 capability, including both speech models', () => {
+  const release={status:'supported',protocol:'kasamila-runtime-v1',geometry_contract:'kasamila-native-v8',
+    capabilities:['geometry-v8','protected-runtime-v1','license-grant-v1','v8-speech-clock-v1',
+      'v8-continuous-source-v1','v8-playback-health-v1','v8-a2f-model-v1']};
+  const registry={releases:{'3.1.0':release}};
+  assert.throws(()=>selectV8Client(registry,'3.1.0'));
+  release.capabilities.push('v85-whole-head-v1');
+  assert.equal(selectV8Client(registry,'3.1.0').sdk_version,'3.1.0');
+});
