@@ -16,12 +16,15 @@ const outputMode = process.env.KASAMILA_OUTPUT_MODE || 'original';
 const descriptorPath = process.env.KASAMILA_MEDIA_DESCRIPTOR || '';
 const updatePolicy = process.env.KASAMILA_UPDATE_POLICY || 'pinned';
 const runtimePipeline = process.env.KASAMILA_RUNTIME_PIPELINE || 'v8';
-if (!['v7','v8'].includes(runtimePipeline)) throw new Error('Unsupported Runtime pipeline');
-const sdkVersion = process.env.KASAMILA_SDK_VERSION || (runtimePipeline === 'v8' ? '3.0.17' : '2.1.0');
+if (!['v7','v8','v8.5'].includes(runtimePipeline)) throw new Error('Unsupported Runtime pipeline');
+const head = runtimePipeline === 'v8.5';
+const nativeRuntime = runtimePipeline !== 'v7';
+const sdkVersion = process.env.KASAMILA_SDK_VERSION || (head ? '3.1.1' : nativeRuntime ? '3.0.17' : '2.1.0');
+if (head !== ['3.1.0','3.1.1'].includes(sdkVersion)) throw Error('Use SDK 3.1.0 or 3.1.1 with the full-head bundle');
 const resourceBaseUrl = process.env.KASAMILA_RESOURCE_BASE_URL || '';
 // Keep older pinned releases usable without declaring a capability they do not have.
-const v8Preload = process.env.KASAMILA_V8_PRELOAD || (v8Patch(sdkVersion) >= 2 ? 'speech' : undefined);
-const isolate = runtimePipeline === 'v8' && process.env.KASAMILA_ISOLATE_WASM !== '0';
+const v8Preload = process.env.KASAMILA_V8_PRELOAD || (head || v8Patch(sdkVersion) >= 2 ? 'speech' : undefined);
+const isolate = nativeRuntime && process.env.KASAMILA_ISOLATE_WASM !== '0';
 const v8Controls = { style: process.env.KASAMILA_STYLE || 'C', emotion: process.env.KASAMILA_EMOTION || 'Neutral' };
 
 const types = {
@@ -52,8 +55,10 @@ async function createRuntimeSession() {
   if (!apiKey || !avatarId) {
     throw new Error('KASAMILA_API_KEY and KASAMILA_AVATAR_ID are required');
   }
-  const v8 = runtimePipeline === 'v8' ? await v8SessionOptions(apiBase, {
+  const v8 = nativeRuntime ? await v8SessionOptions(apiBase, {
     ...v8Controls, v8Preload, v8Model: process.env.KASAMILA_V8_MODEL || undefined,
+    eyeMode: process.env.KASAMILA_V85_EYES || undefined, blinkMode: process.env.KASAMILA_V85_BLINK || undefined,
+    v85Pose: process.env.KASAMILA_V85_POSE || undefined,
   }, fetch, sdkVersion) : null;
   const response = await fetch(`${apiBase}/api/v1/runtime/sessions`, {
     method: 'POST',
@@ -75,7 +80,8 @@ async function createRuntimeSession() {
         update_policy: updatePolicy,
         required_capabilities: ['geometry-v7', 'hls', 'protected-runtime-v1', 'license-grant-v1'],
       },
-      ...(v8 ? { v8_controls: v8.v8_controls, v8_preload: v8.v8_preload, v8_model: v8.v8_model } : {}),
+      ...(v8 ? { v8_controls: v8.v8_controls, v8_preload: v8.v8_preload, v8_model: v8.v8_model,
+        v85_eyes: v8.v85_eyes, v85_pose: v8.v85_pose } : {}),
     }),
   });
   const payload = await response.json().catch(() => ({}));
@@ -111,7 +117,7 @@ createServer(async (request, response) => {
       if (runtimePipeline === 'v7' && !media) {
         throw new Error('Geometry Runtime requires KASAMILA_MEDIA_DESCRIPTOR');
       }
-      const directory = runtimePipeline === 'v8' ? resourceDirectory(resourceBaseUrl) : null;
+      const directory = nativeRuntime ? resourceDirectory(resourceBaseUrl) : null;
       const runtime = await createRuntimeSession();
       json(response, 200, {
         sessionToken: runtime.client_token,
@@ -119,8 +125,8 @@ createServer(async (request, response) => {
         v8Clock: runtime.v8_clock,
         buildMode: runtime.build_mode,
         pipeline: runtimePipeline,
-        v8Controls: runtimePipeline === 'v8' ? v8Controls : null,
-        emotions: runtimePipeline === 'v8' ? emotions : [],
+        v8Controls: nativeRuntime ? v8Controls : null,
+        emotions: nativeRuntime ? emotions : [],
         resourceBaseUrl: directory,
         mediaDelivery: runtime.media_delivery,
         outputMode: runtime.output_mode,

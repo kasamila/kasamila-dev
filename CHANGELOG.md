@@ -1,5 +1,12 @@
 # Public developer resources
 
+## Full-head preview in SDK 3.1.1
+
+- Check the runtime's advertised SDK capabilities before opting into full-head previews. Existing V8 examples still select 3.0.17 by default.
+- Choose A2F eyelids and gaze with automatic or native blink timing, or retain a video's recorded eye motion independently of the head pose.
+- List public poses and use the same relative track across video and portrait templates. A local GNM file uses the same motion limits and fixed camera.
+- The web example documents the optional session fields, API endpoints, playback measurements and rollback.
+
 ## Streaming speech in SDK 3.0.17 · 2026-12-24
 
 - The examples select 3.0.17 by default. Set `KASAMILA_SDK_VERSION=3.0.16` to keep the previous player.

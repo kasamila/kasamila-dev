@@ -31,7 +31,10 @@ export function selectV8Client(registry, versionPin, preload) {
   const version = versionPin || '3.0.17';
   const release = registry.releases?.[version];
   const required = ['geometry-v8', 'protected-runtime-v1', 'license-grant-v1'];
-  const patch = v8Patch(version);
+  const head = ['3.1.0','3.1.1'].includes(version);
+  const patch = head ? 17 : v8Patch(version);
+  if (head) required.push('v85-whole-head-v1');
+  if (version === '3.1.1') required.push('v85-eye-control-v1', 'v85-public-poses-v1');
   if (patch >= 3) required.push('v8-speech-clock-v1');
   if (patch >= 4) required.push('v8-continuous-source-v1');
   if (patch >= 5) required.push('v8-playback-health-v1');
@@ -59,6 +62,22 @@ export async function v8SessionOptions(apiBase, options = {}, fetcher = fetch, v
   if (!['flash', 'pro'].includes(model) || (!models && options.v8Model != null)) {
     throw new Error('Use flash or pro with a supported SDK starting at 3.0.12');
   }
-  return { client, v8_controls: controls(options), ...(models ? {v8_model: model} : {}),
+  const extra = {};
+  const { eyeMode, blinkMode, v85Pose } = options;
+  if (eyeMode != null || blinkMode != null) {
+    if (!client.required_capabilities.includes('v85-eye-control-v1') ||
+        !['a2f','template'].includes(eyeMode ?? 'a2f') || !['auto','native'].includes(blinkMode ?? 'auto')) {
+      throw Error('Invalid or unsupported eye controls');
+    }
+    extra.v85_eyes = {mode: eyeMode ?? 'a2f', blink: blinkMode ?? 'auto'};
+  }
+  if (v85Pose != null) {
+    if (!client.required_capabilities.includes('v85-public-poses-v1') ||
+        typeof v85Pose !== 'string' || !/^[0-9]{3}-[0-9]{3}$/.test(v85Pose)) {
+      throw Error('Invalid or unsupported public pose');
+    }
+    extra.v85_pose = v85Pose;
+  }
+  return { client, ...extra, v8_controls: controls(options), ...(models ? {v8_model: model} : {}),
     ...(options.v8Preload !== undefined ? {v8_preload: options.v8Preload} : {}) };
 }

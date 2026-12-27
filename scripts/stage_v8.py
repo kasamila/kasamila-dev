@@ -58,13 +58,15 @@ def request(url, offset=0):
     return req
 
 
-def locate(template, speech):
+def locate(template, speech, *, head=False):
     if not re.fullmatch(r"[0-9]{12}-[0-9]{3}", template):
         raise ValueError("Expected AVATAR_ID-TEMPLATE_CODE, for example 100000000083-001")
     path = "/api/v1/runtime/hosted-families/" + template.replace("-", "/")
-    path += "?bundle=speech" if speech else ""
+    if speech and head:
+        raise ValueError("The V8.5 template already includes both models")
+    path += "?pipeline=v8.5" if head else "?bundle=speech" if speech else ""
     url = ORIGIN + path
-    with fetch(request(url + ("&" if speech else "?") + "delivery=locations")) as response:
+    with fetch(request(url + ("&" if speech or head else "?") + "delivery=locations")) as response:
         data = json.loads(response.read(65536))["data"]
         digest, manifest, size = data["sha256"], data["manifest"], data["bytes"]
         if (data["origin_path"] != path or not re.fullmatch(SHA, digest)
@@ -149,7 +151,7 @@ def stage_members(archive, manifest, dest):
         raise ValueError("Incomplete bundle")
 
 
-def stage(templates, target, cache, origin_only=False):
+def stage(templates, target, cache, origin_only=False, *, head=False):
     if target.exists() or target.is_symlink() or cache.is_symlink():
         raise ValueError("Use a fresh output path and a trusted private cache")
     if target.resolve() in cache.resolve().parents or target.resolve() == cache.resolve():
@@ -161,8 +163,8 @@ def stage(templates, target, cache, origin_only=False):
         folder = Path(tmp) / "release"
         (folder / "objects").mkdir(parents=True)
         for template in dict.fromkeys(templates):
-            for speech in (False, True):
-                bundle = locate(template, speech)
+            for speech in ((False,) if head else (False, True)):
+                bundle = locate(template, False, head=True) if head else locate(template, speech)
                 if bundle.digest in done:
                     continue
                 print("speech" if speech else template, bundle.size, "bytes", flush=True)
@@ -178,11 +180,12 @@ if __name__ == "__main__":
     parser.add_argument("templates", nargs="+", metavar="AVATAR_ID-CODE")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--cache", type=Path, required=True)
+    parser.add_argument("--pipeline", choices=("v8","v8.5"), default="v8")
     parser.add_argument("--origin-only", action="store_true", help="Skip the regional download endpoint")
     args = parser.parse_args()
     if not os.environ.get("KASAMILA_API_KEY"):
         parser.error("Set KASAMILA_API_KEY in the server environment")
     try:
-        stage(args.templates, args.output, args.cache, args.origin_only)
+        stage(args.templates, args.output, args.cache, args.origin_only, head=args.pipeline=="v8.5")
     except (KeyError, zipfile.BadZipFile, OSError, TypeError, ValueError) as exc:
         sys.exit(f"Staging failed: {exc}")

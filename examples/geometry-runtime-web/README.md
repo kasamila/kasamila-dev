@@ -6,6 +6,69 @@
 
 默认使用 V8 和 Web SDK 3.0.17。请从公开仓库根目录运行，保留 `examples/shared`。后端使用 API Key 创建短期会话，浏览器按会话加载 SDK，读取开发者托管的加密资源。示例服务只监听本机，公开部署前要加上用户身份校验、模板授权和频率限制。
 
+## V8.5 全头全脸（按模板启用）
+
+默认 V8 仍用 3.0.17。先确认 `GET /api/v1/runtime/releases` 中 3.1.1 为 `supported`，并包含 `v85-whole-head-v1`。只选择已通过视觉验收且能下载 V8.5 资源的模板。在网站制作时，以 `GET /api/v1/training/v8/contract` 返回的 `whole_head.formats` 为准。使用原分辨率 MP4。单张不透明照片须保留原背景。
+
+在服务端配置 `KASAMILA_API_KEY`、`KASAMILA_AVATAR_ID` 和 `KASAMILA_TEMPLATE_CODE`。从仓库根目录执行以下命令，使用新的输出目录。
+
+```powershell
+python scripts/stage_v8.py "$env:KASAMILA_AVATAR_ID-$env:KASAMILA_TEMPLATE_CODE" --pipeline v8.5 --output ./media-head --cache ./private-cache
+```
+
+脚本访问 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5`。同一包内含两档模型及三个风格。只将校验后的输出目录部署到支持跨域读取的 HTTPS 静态服务，保留私有缓存和密钥在服务端。将 `KASAMILA_RESOURCE_BASE_URL` 指向该目录，结尾保留斜线。按模板设置 `KASAMILA_OUTPUT_MODE` 为 `original` 或 `transparent`。将 `APP_ORIGIN` 加到 API Key 的来源名单中。
+
+```powershell
+$env:KASAMILA_RUNTIME_PIPELINE="v8.5"
+$env:KASAMILA_SDK_VERSION="3.1.1"
+$env:KASAMILA_V8_MODEL="flash"
+node examples/geometry-runtime-web/server.mjs
+```
+
+服务端按版本创建短期会话。浏览器按清单加载 SDK。等 `onV8SpeechReady` 后输入文件或 PCM 音频。FLASH 的目标是 60 fps，PRO 为 30 fps。记录实际展示帧、跳帧和音频停顿，设备负载与网络会影响结果。切换档位和姿态应在两段语音之间进行。默认视频沿用模板姿态，单图固定。外部姿态的时间从零开始，严格递增。每帧为根关节和局部头部旋转向量，单位为弧度，位移用米。可使用下方调用测试。十种情绪支持 0 到 1，`Neutral` 清空情绪。结束预览后调用 `await avatar.destroy()`。
+
+```js
+await avatar.setEmotion('Joy', 0.35);
+await avatar.setV85Pose({
+  format: 'gnm-relative-input-1',
+  units: ['radians', 'metres', 'seconds'],
+  seconds: [0, 1],
+  rotations: [[[0, 0, 0], [0, 0, 0]], [[0, .02, 0], [0, .04, 0]]],
+  translation: [[0, 0, 0], [0, 0, 0]]
+});
+const stats = await avatar.setAudioFile(file);
+console.log(stats.frames, stats.wallFPS, stats.skippedFrames, stats.rebufferCount);
+await avatar.setV85Pose(null);
+await avatar.setEmotion('Neutral', 0);
+```
+
+### 选择眼部驱动和公共姿态
+
+SDK 3.1.1 需同时声明 `v85-eye-control-v1` 和 `v85-public-poses-v1`。3.1.0 仍支持本地姿态文件和原有眼部模式。若站点尚未提供 3.1.1，请固定旧版本并移除下面三个可选环境变量。
+
+默认使用 A2F 控制眼周、眼睑和视线，自动补充眨眼。选择 `native` 后只使用 A2F 自身的驱动信号，一段语音可能没有完整闭眼。视频还可选择 `template`，保留模板视线和眨眼，叠加 A2F 表情。单图始终使用 A2F。以上选择与头部姿态独立。
+
+在服务端可设置 `KASAMILA_V85_EYES=a2f`、`KASAMILA_V85_BLINK=auto`、`KASAMILA_V85_POSE=041-001`。对应会话字段为 `v85_eyes`（如 `{"mode":"a2f","blink":"auto"}`）和 `v85_pose`。不指定姿态时，视频保留模板姿态，单图固定。
+
+```js
+const entries = await avatar.listV85Poses()
+console.table(entries.map(({id, duration, motion}) => ({id, duration, motion})))
+await avatar.setV85PublicPose('041-001')
+await avatar.setV85Eyes('a2f', 'auto')
+await avatar.setAudioFile(file)
+await avatar.setV85Eyes('a2f', 'native')
+await avatar.setV85PublicPose(null)
+if (avatar.manifest.runtime.hosted.whole_head.frames > 1) {
+  await avatar.setV85Eyes('template')
+}
+```
+
+也可以用 `GET /api/v1/runtime/poses` 查看 `data.items`，用 `GET /api/v1/runtime/poses/041-001` 下载带摘要的原始 JSON，再把文本传给 `setV85Pose`。按索引的 `sha256` 验证下载字节，避免重新序列化改变数值表示。每条轨迹仅含相对首帧的根部、局部头颈旋转及位移，时间按语音时钟插值，超出长度时往返播放。选择公共姿态或导入姿态后，播放器将接收者的相机固定在首帧，按接收者的头部比例投影运动。头发和头部一起动，背景保持原有画幅。视频选择 `template` 时，视线与眼睑仍按接收者视频的原始时间戳播放。姿态文件不携带眼动，也不切换人物、声音或表情。
+
+对于密集采集的动作，播放器会按时间间隔平滑播放副本，保留原始 JSON 和时间戳。稀疏关键帧直接插值。播放器按整条轨迹的幅度预先适配运动范围，根部最多 3°，头部最多 6°，平移最多 4 毫米。`pose.clipped` 只统计适配后仍触发逐帧限幅的帧数，零也可能表示已经整体缩小。两段语音之间调用 `await avatar.setV85Pose(null)` 即可恢复模板姿态或单图的静止姿态。
+
+回退时将管线、SDK、资源目录一起切回 `v8`、`3.0.17` 和原 V8 双包目录，并重新创建会话。下面的双包下载说明仅适用于 V8。
+
 ## Flash 和 Pro
 
 SDK 3.0.17 默认使用 Flash。示例服务端可设置 `KASAMILA_V8_MODEL=pro`，回退旧版 SDK 时请移除这个设置。创建会话时用 `v8_model`，调用 `Kasamila.create` 时可用 `v8Model` 覆盖会话初始值，两者均接受 `"flash"` 和 `"pro"`。在两段语音之间调用 `await avatar.setV8Model("pro")` 或 `await avatar.setV8Model("flash")` 可原地切换，计时继续。可用 `avatar.v8Model` 读取当前选择。
