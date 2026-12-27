@@ -8,7 +8,7 @@
 
 ## V8.5 全头全脸（按模板启用）
 
-默认 V8 仍用 3.0.17。先确认 `GET /api/v1/runtime/releases` 中 3.1.0 为 `supported`，并包含 `v85-whole-head-v1`。只选择已通过视觉验收且能下载 V8.5 资源的模板。在网站制作时，以 `GET /api/v1/training/v8/contract` 返回的 `whole_head.formats` 为准。使用原分辨率 MP4。单张不透明照片须保留原背景。
+默认 V8 仍用 3.0.17。先确认 `GET /api/v1/runtime/releases` 中 3.1.1 为 `supported`，并包含 `v85-whole-head-v1`。只选择已通过视觉验收且能下载 V8.5 资源的模板。在网站制作时，以 `GET /api/v1/training/v8/contract` 返回的 `whole_head.formats` 为准。使用原分辨率 MP4。单张不透明照片须保留原背景。
 
 在服务端配置 `KASAMILA_API_KEY`、`KASAMILA_AVATAR_ID` 和 `KASAMILA_TEMPLATE_CODE`。从仓库根目录执行以下命令，使用新的输出目录。
 
@@ -20,7 +20,7 @@ python scripts/stage_v8.py "$env:KASAMILA_AVATAR_ID-$env:KASAMILA_TEMPLATE_CODE"
 
 ```powershell
 $env:KASAMILA_RUNTIME_PIPELINE="v8.5"
-$env:KASAMILA_SDK_VERSION="3.1.0"
+$env:KASAMILA_SDK_VERSION="3.1.1"
 $env:KASAMILA_V8_MODEL="flash"
 node examples/geometry-runtime-web/server.mjs
 ```
@@ -41,6 +41,31 @@ console.log(stats.frames, stats.wallFPS, stats.skippedFrames, stats.rebufferCoun
 await avatar.setV85Pose(null);
 await avatar.setEmotion('Neutral', 0);
 ```
+
+### 选择眼部驱动和公共姿态
+
+SDK 3.1.1 需同时声明 `v85-eye-control-v1` 和 `v85-public-poses-v1`。3.1.0 仍支持本地姿态文件和原有眼部模式。若站点尚未提供 3.1.1，请固定旧版本并移除下面三个可选环境变量。
+
+默认使用 A2F 控制眼周、眼睑和视线，自动补充眨眼。选择 `native` 后只使用 A2F 自身的驱动信号，一段语音可能没有完整闭眼。视频还可选择 `template`，保留模板视线和眨眼，叠加 A2F 表情。单图始终使用 A2F。以上选择与头部姿态独立。
+
+在服务端可设置 `KASAMILA_V85_EYES=a2f`、`KASAMILA_V85_BLINK=auto`、`KASAMILA_V85_POSE=041-001`。对应会话字段为 `v85_eyes`（如 `{"mode":"a2f","blink":"auto"}`）和 `v85_pose`。不指定姿态时，视频保留模板姿态，单图固定。
+
+```js
+const entries = await avatar.listV85Poses()
+console.table(entries.map(({id, duration, motion}) => ({id, duration, motion})))
+await avatar.setV85PublicPose('041-001')
+await avatar.setV85Eyes('a2f', 'auto')
+await avatar.setAudioFile(file)
+await avatar.setV85Eyes('a2f', 'native')
+await avatar.setV85PublicPose(null)
+if (avatar.manifest.runtime.hosted.whole_head.frames > 1) {
+  await avatar.setV85Eyes('template')
+}
+```
+
+也可以用 `GET /api/v1/runtime/poses` 查看 `data.items`，用 `GET /api/v1/runtime/poses/041-001` 下载带摘要的原始 JSON，再把文本传给 `setV85Pose`。按索引的 `sha256` 验证下载字节，避免重新序列化改变数值表示。每条轨迹仅含相对首帧的根部、局部头颈旋转及位移，时间按语音时钟插值，超出长度时往返播放。选择公共姿态或导入姿态后，播放器将接收者的相机固定在首帧，按接收者的头部比例投影运动。头发和头部一起动，背景保持原有画幅。视频选择 `template` 时，视线与眼睑仍按接收者视频的原始时间戳播放。姿态文件不携带眼动，也不切换人物、声音或表情。
+
+对于密集采集的动作，播放器会按时间间隔平滑播放副本，保留原始 JSON 和时间戳。稀疏关键帧直接插值。播放器按整条轨迹的幅度预先适配运动范围，根部最多 3°，头部最多 6°，平移最多 4 毫米。`pose.clipped` 只统计适配后仍触发逐帧限幅的帧数，零也可能表示已经整体缩小。两段语音之间调用 `await avatar.setV85Pose(null)` 即可恢复模板姿态或单图的静止姿态。
 
 回退时将管线、SDK、资源目录一起切回 `v8`、`3.0.17` 和原 V8 双包目录，并重新创建会话。下面的双包下载说明仅适用于 V8。
 

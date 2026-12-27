@@ -1,6 +1,6 @@
 # Kasamila developer resources
 
-[V8.5 full-head setup and rollback](examples/geometry-runtime-web/README.en.md) · SDK 3.1.0
+[V8.5 full-head setup and rollback](examples/geometry-runtime-web/README.en.md) · SDK 3.1.1
 
 [English](README.md) | [简体中文](README.zh.md)
 

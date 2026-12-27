@@ -19,8 +19,8 @@ const runtimePipeline = process.env.KASAMILA_RUNTIME_PIPELINE || 'v8';
 if (!['v7','v8','v8.5'].includes(runtimePipeline)) throw new Error('Unsupported Runtime pipeline');
 const head = runtimePipeline === 'v8.5';
 const nativeRuntime = runtimePipeline !== 'v7';
-const sdkVersion = process.env.KASAMILA_SDK_VERSION || (head ? '3.1.0' : nativeRuntime ? '3.0.17' : '2.1.0');
-if (head !== (sdkVersion === '3.1.0')) throw Error('Use SDK 3.1.0 with the full-head bundle');
+const sdkVersion = process.env.KASAMILA_SDK_VERSION || (head ? '3.1.1' : nativeRuntime ? '3.0.17' : '2.1.0');
+if (head !== ['3.1.0','3.1.1'].includes(sdkVersion)) throw Error('Use SDK 3.1.0 or 3.1.1 with the full-head bundle');
 const resourceBaseUrl = process.env.KASAMILA_RESOURCE_BASE_URL || '';
 // Keep older pinned releases usable without declaring a capability they do not have.
 const v8Preload = process.env.KASAMILA_V8_PRELOAD || (head || v8Patch(sdkVersion) >= 2 ? 'speech' : undefined);
@@ -57,6 +57,8 @@ async function createRuntimeSession() {
   }
   const v8 = nativeRuntime ? await v8SessionOptions(apiBase, {
     ...v8Controls, v8Preload, v8Model: process.env.KASAMILA_V8_MODEL || undefined,
+    eyeMode: process.env.KASAMILA_V85_EYES || undefined, blinkMode: process.env.KASAMILA_V85_BLINK || undefined,
+    v85Pose: process.env.KASAMILA_V85_POSE || undefined,
   }, fetch, sdkVersion) : null;
   const response = await fetch(`${apiBase}/api/v1/runtime/sessions`, {
     method: 'POST',
@@ -78,7 +80,8 @@ async function createRuntimeSession() {
         update_policy: updatePolicy,
         required_capabilities: ['geometry-v7', 'hls', 'protected-runtime-v1', 'license-grant-v1'],
       },
-      ...(v8 ? { v8_controls: v8.v8_controls, v8_preload: v8.v8_preload, v8_model: v8.v8_model } : {}),
+      ...(v8 ? { v8_controls: v8.v8_controls, v8_preload: v8.v8_preload, v8_model: v8.v8_model,
+        v85_eyes: v8.v85_eyes, v85_pose: v8.v85_pose } : {}),
     }),
   });
   const payload = await response.json().catch(() => ({}));

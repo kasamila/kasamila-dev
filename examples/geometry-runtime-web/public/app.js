@@ -8,11 +8,11 @@ play.textContent = text('播放本地声音', 'Play audio');
 stop.textContent = text('停止声音', 'Stop');
 const status = document.querySelector('#status');
 let expired = false, mode, changing = false;
+const headInputs = [];
 function inputBusy(active) {
-  if (mode) {
-    mode.disabled = active || expired;
-    play.disabled = active || expired;
-  }
+  for (const input of headInputs) input.disabled = active || expired;
+  if (mode) mode.disabled = active || expired;
+  if (mode || headInputs.length) play.disabled = active || expired;
 }
 
 status.textContent = text('初始化中…', 'Starting…');
@@ -172,6 +172,7 @@ play.addEventListener('click', async () => {
     if (['v8','v8.5'].includes(bootstrap.pipeline) && result?.frames) {
       show({file: file.name, frames: result.frames, inference: result.inferenceBackend,
         presentation: result.presentationBackend, firstFrameMs: result.firstFrameMs,
+        pose: result.pose, wallFPS: result.wallFPS, skippedFrames: result.skippedFrames,
         rebufferCount: result.rebufferCount, rebufferMs: result.rebufferMs,
         health: result.health});
     } else show(text('正在播放 ', 'Playing ') + file.name);
@@ -216,21 +217,80 @@ if (['v8','v8.5'].includes(bootstrap.pipeline)) {
   label.append(select,strength); profiles.after(label);
   if (bootstrap.pipeline === 'v8.5') {
     const pose = document.createElement('input'), reset = document.createElement('button');
+    const library = document.createElement('select');
+    const defaults = text('默认姿态','Default pose');
+    let currentPose = player.v85PoseId || '';
+    function changeHead(control, fn) {
+      headInputs.push(control);
+      return async () => {
+        if (control.disabled || expired || changing) return;
+        changing = true;
+        inputBusy(true);
+        try { await fn(); }
+        catch (error) { show({error:error.message}); }
+        finally { changing = false; inputBusy(false); }
+      };
+    }
+    function selectPose(value, file) {
+      currentPose = value;
+      library.querySelector('[value="file"]')?.remove();
+      if (file) library.add(new Option(file.name,'file'));
+      library.value = value;
+    }
     pose.type='file'; pose.accept='.json'; pose.setAttribute('aria-label',text('外部姿态', 'External pose'));
-    pose.onchange=async()=>{
-      try {
-        const file=pose.files[0];
-        if (!file) return;
-        if (file.size>64*1024*1024) throw Error(text('姿态文件过大','Pose file is too large'));
-        show(await player.setV85Pose(await file.text()));
-      } catch(error) { show({error:error.message}); }
-    };
-    reset.textContent=text('恢复模板姿态','Restore template pose');
-    reset.onclick=async()=>{
-      try { show(await player.setV85Pose(null));pose.value=''; }
-      catch(error) { show({error:error.message}); }
-    };
+    pose.onchange = changeHead(pose, async () => {
+      const file = pose.files[0];
+      pose.value = '';
+      if (!file) return;
+      if (file.size > 64*1024*1024) throw Error(text('姿态文件过大','Pose file is too large'));
+      show(await player.setV85Pose(await file.text()));
+      selectPose('file',file);
+    });
+    reset.textContent = text('恢复默认姿态','Restore default pose');
+    reset.onclick = changeHead(reset, async () => {
+      show(await player.setV85Pose(null));
+      selectPose('');
+    });
     label.after(pose,reset);
+    if (player.setV85Eyes) {
+      const eyeLabel = document.createElement('label'), eye = document.createElement('select');
+      eyeLabel.textContent = text('眼部驱动 ', 'Eye motion ');
+      eye.add(new Option(text('A2F + 自动眨眼','A2F + auto blink'),'auto'));
+      eye.add(new Option(text('仅 A2F 模型','A2F model only'),'native'));
+      if (player.manifest.runtime.hosted.whole_head.frames > 1) {
+        eye.add(new Option(text('保留模板眼神和眨眼','Keep template eye motion'),'template'));
+      }
+      const initial = player.manifest.runtime.v85_eyes;
+      let active = initial?.mode === 'template' ? 'template' : initial?.blink ?? 'auto';
+      eye.value = active;
+      eye.onchange = changeHead(eye, async () => {
+        const choice = eye.value;
+        try {
+          show(await player.setV85Eyes(choice === 'template' ? 'template' : 'a2f', choice === 'native' ? 'native' : 'auto'));
+          active = choice;
+        } finally { eye.value = active; }
+      });
+      eyeLabel.append(eye); pose.before(eyeLabel);
+    }
+    if (player.listV85Poses && player.setV85PublicPose) {
+      const poseLabel = document.createElement('label');
+      poseLabel.textContent = text('公共姿态库 ', 'Public poses ');
+      library.add(new Option(defaults,''));
+      try {
+        const entries = await player.listV85Poses();
+        for (const row of entries) library.add(new Option(row.id + ' · ' + row.duration.toFixed(1) + ' s',row.id));
+        library.value = currentPose;
+        library.onchange = changeHead(library, async () => {
+          const id = library.value;
+          try {
+            if (id === 'file') return;
+            show(await player.setV85PublicPose(id || null));
+            selectPose(id);
+          } finally { library.value = currentPose; }
+        });
+        poseLabel.append(library); pose.before(poseLabel);
+      } catch (error) { show({error:error.message}); }
+    }
   }
   // A mode change reuses this session. The loaded SDK chooses the available
   // adapter. Observe the actual choice in the playback result.
