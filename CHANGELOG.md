@@ -1,7 +1,8 @@
 # Public developer resources
 
-## Expressions and tooth lighting in SDK 3.1.3
+## Expressions, tooth lighting and mobile playback in SDK 3.1.3
 
+- Mobile playback presents complete frames at the original dimensions. Check idle and speech refresh rates separately in the playback result.
 - The selected emotion also affects the cheeks and mouth corners during idle motion. Template eye mode retains the video's gaze and blinks.
 - Live controls take effect at the next unpredicted A2F frame. Lighting on visible tooth surfaces accounts for contact with the lips.
 - Website previews and demos start with a gentle smile. SDK and API clients keep the neutral default. The JavaScript and Python examples accept an optional `KASAMILA_STRENGTH` from 0 to 1.

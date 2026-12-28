@@ -57,6 +57,14 @@ For model-only timing, call `setV85Eyes('a2f', 'native')`. For recorded video ey
 
 Flash targets 60 fps and Pro targets 30 fps. Check playback at the template's original dimensions on the target device. For V8 fallback, use the V8 directory and SDK 3.0.17, remove the V8.5 options and create a new session. Existing sessions keep their original SDK.
 
+### Check playback on mobile
+
+WASM and WebGPU run speech inference. Both use WebGL 2 to draw the full head. SDK 3.1.3 renders a complete frame before updating the visible canvas on phones. It keeps the original dimensions and transfers a bitmap when available, with a separate display canvas as the fallback.
+
+Keep the page visible. Let the avatar idle for a few seconds, then play a continuous speech sample. In the playback result, compare `health.idleRefreshFPS` with `health.refreshFPS`. These estimates count distinct browser refresh callbacks after frame submission during idle and speech. They can be null when there are too few samples. Also check `displayPath`, `longestRefreshGapMs`, `skippedFrames` and `rebufferCount` under `health`.
+
+`wallFPS` measures frame submissions. Several frames can arrive before a single refresh. Browser counters cannot measure the physical display directly. Check the system browser and the in-app browser on the target phone separately.
+
 ## V8 compatibility with SDK 3.0.17
 
 The remaining examples use the V8 two-bundle layout. Keep them separate from V8.5.
