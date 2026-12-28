@@ -1,5 +1,11 @@
 # Public developer resources
 
+## Idle motion in SDK 3.1.2
+
+- Full-head players continue the selected pose and eye mode before and after speech. An imported pose also drives a portrait while idle.
+- Set the V8.5 pipeline in the browser example to select 3.1.2. JavaScript and Python check `v85-idle-motion-v1` before opening a session.
+- SDK 3.1.1 remains available for full-head rollback. V8 continues to use 3.0.17.
+
 ## Full-head preview in SDK 3.1.1
 
 - Check the runtime's advertised SDK capabilities before opting into full-head previews. Existing V8 examples still select 3.0.17 by default.

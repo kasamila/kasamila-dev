@@ -12,6 +12,27 @@ from v8_contract import template_media, v8_session_options
 
 
 class NativeDemoTest(unittest.IsolatedAsyncioTestCase):
+    @patch.dict(os.environ, {"KASAMILA_SDK_VERSION": "3.1.2", "KASAMILA_V85_POSE": "041-001",
+                             "KASAMILA_V85_EYES": "template"}, clear=True)
+    async def test_idle_release_requires_motion_capability(self):
+        release = {"status": "supported", "protocol": "kasamila-runtime-v1", "geometry_contract": "kasamila-native-v8",
+                   "capabilities": ["geometry-v8", "protected-runtime-v1", "license-grant-v1", "v8-speech-clock-v1",
+                                    "v8-continuous-source-v1", "v8-playback-health-v1", "v8-a2f-model-v1",
+                                    "v85-whole-head-v1", "v85-eye-control-v1", "v85-public-poses-v1"]}
+        response = Mock()
+        response.json.return_value = {"releases": {"3.1.2": release, "3.1.1": release}}
+        client = Mock(get=AsyncMock(return_value=response))
+        with self.assertRaises(ValueError):
+            await v8_session_options(client, "https://api.example")
+        with patch.dict(os.environ, {"KASAMILA_SDK_VERSION": "3.1.1"}):
+            old = await v8_session_options(client, "https://api.example")
+            self.assertNotIn("v85-idle-motion-v1", old["client"]["required_capabilities"])
+        release["capabilities"].append("v85-idle-motion-v1")
+        current = await v8_session_options(client, "https://api.example")
+        self.assertIn("v85-idle-motion-v1", current["client"]["required_capabilities"])
+        self.assertEqual(current["v85_pose"], "041-001")
+        self.assertEqual(current["v85_eyes"]["mode"], "template")
+
     @patch.dict(os.environ, {}, clear=True)
     async def test_pinned_sdk_and_controls(self):
         release = {"status": "supported", "protocol": "kasamila-runtime-v1", "geometry_contract": "kasamila-native-v8",

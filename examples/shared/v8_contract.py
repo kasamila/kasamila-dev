@@ -42,21 +42,24 @@ async def v8_session_options(client, base, *, preload=None):
     version = os.getenv("KASAMILA_SDK_VERSION") or "3.0.17"
     match = re.fullmatch(r"3\.0\.(0|[1-9][0-9]*)", version)
     patch = int(match[1]) if match else -1
-    if version in ("3.1.0", "3.1.1"):
+    eyes = version in ("3.1.1", "3.1.2")
+    if version == "3.1.0" or eyes:
         required.append("v85-whole-head-v1")
         patch = 17
     extras = {}
-    if version == "3.1.1":
+    if eyes:
         required.extend(["v85-eye-control-v1", "v85-public-poses-v1"])
+    if version == "3.1.2":
+        required.append("v85-idle-motion-v1")
     mode = os.getenv("KASAMILA_V85_EYES") or None
     blink = os.getenv("KASAMILA_V85_BLINK") or None
     pose = os.getenv("KASAMILA_V85_POSE") or None
     if mode or blink:
-        if version != "3.1.1" or mode not in (None, "template", "a2f") or blink not in (None, "native", "auto"):
+        if not eyes or mode not in (None, "template", "a2f") or blink not in (None, "native", "auto"):
             raise ValueError("Invalid or unsupported eye controls")
         extras["v85_eyes"] = {"mode": mode or "a2f", "blink": blink or "auto"}
     if pose:
-        if version != "3.1.1" or not re.fullmatch("[0-9]{3}-[0-9]{3}", pose):
+        if not eyes or not re.fullmatch("[0-9]{3}-[0-9]{3}", pose):
             raise ValueError("Invalid or unsupported public pose")
         extras["v85_pose"] = pose
     if patch >= 3:

@@ -2,6 +2,10 @@
 
 # Kasamila Geometry Runtime 网页样例
 
+全头模板请参阅 [V8.5 与 SDK 3.1.2 接入指南](native-v8.md)。待机时保留所选姿态和眼控。V8 模板继续使用 SDK 3.0.17。
+
+设置 `KASAMILA_RUNTIME_PIPELINE=v8.5`、`KASAMILA_SDK_VERSION=3.1.2`，将 `KASAMILA_RESOURCE_BASE_URL` 指向全头密文目录。全头包内已含两个语音模型。以下内容用于旧版 V8 双包配置。
+
 [获取样例源码](https://github.com/kasamila/kasamila-dev/tree/main/examples/geometry-runtime-web) · [共享会话配置](https://github.com/kasamila/kasamila-dev/blob/main/examples/shared/v8-contract.mjs)
 
 默认使用 V8 和 Web SDK 3.0.17。请从公开仓库根目录运行，保留 `examples/shared`。后端使用 API Key 创建短期会话，浏览器按会话加载 SDK，读取开发者托管的加密资源。示例服务只监听本机，公开部署前要加上用户身份校验、模板授权和频率限制。

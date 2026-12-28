@@ -1,16 +1,42 @@
 [English](native-v8.en.md) | [简体中文](native-v8.md)
 
-# Run a V8 avatar with SDK 3.0.17
+# V8.5 full-head avatars with SDK 3.1.2
 
 Start with the [audio file example](../examples/geometry-runtime-web/README.en.md). Then choose a source such as [LiveKit](../examples/realtime-integrations/livekit/README.en.md), [Pipecat](../examples/realtime-integrations/pipecat/README.en.md) or [OBS](../examples/realtime-integrations/obs-streamlabs/README.en.md).
 
-The V8 examples now request `3.0.17`. Check the release registry on your deployment before starting a session. To roll back, set `KASAMILA_SDK_VERSION=3.0.11` on the example server and restart it. Existing sessions keep their original pin. Kasamila portal sessions can download encrypted blocks directly from a regional mirror. Self-hosted clients continue to use the HTTPS directory you supply.
+## Prepare the full-head bundle
 
-## V8.5 full head with SDK 3.1.1
+Choose a template with `runtime_pipeline` set to `v8.5`. Check that `GET /api/v1/runtime/releases` lists SDK `3.1.2` with `v85-whole-head-v1`, `v85-eye-control-v1`, `v85-public-poses-v1` and `v85-idle-motion-v1`. Keep the API key on your server. For self-hosting, download `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` and serve the verified encrypted directory over HTTPS. Both speech models are included. Keep the original V8 directory separate.
 
-Choose a template with `runtime_pipeline` set to `v8.5`. Check that `GET /api/v1/runtime/releases` lists SDK `3.1.1` with `v85-whole-head-v1`, `v85-eye-control-v1` and `v85-public-poses-v1`. Keep the API key on your server. For self-hosting, download `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` and serve the verified encrypted directory over HTTPS. Both speech models are included. Keep the original V8 directory separate.
+In the web example, set `KASAMILA_RUNTIME_PIPELINE=v8.5`, `KASAMILA_SDK_VERSION=3.1.2` and `KASAMILA_RESOURCE_BASE_URL` for that directory. The optional session fields are `v85_eyes` and `v85_pose`. Omit the pose to keep video movement or a fixed portrait. The default eye mode uses Audio2Face with added blinks. Use native timing to see only model output. It can contain no full blinks. Video templates also support their own gaze and blink timing.
 
-In the web example, set `KASAMILA_RUNTIME_PIPELINE=v8.5`, `KASAMILA_SDK_VERSION=3.1.1` and `KASAMILA_RESOURCE_BASE_URL` for that directory. The optional session fields are `v85_eyes` and `v85_pose`. Omit the pose to keep video movement or a fixed portrait. The default eye mode uses Audio2Face with added blinks. Use native timing to see only model output. It can contain no full blinks. Video templates also support their own gaze and blink timing.
+## Create a V8.5 session
+
+In the example backend, check the current release before calling `POST /api/v1/runtime/sessions`. Merge `options` into the session body alongside your authorized template, origin, input modes and output mode. These options are for full-head resources only. Omit `v85Pose` to use the template pose.
+
+```js
+import {v8SessionOptions} from './examples/shared/v8-contract.mjs'
+const options = await v8SessionOptions(apiBase, {
+  style: 'C', emotion: 'Neutral', strength: 0,
+  v8Model: 'flash', v8Preload: 'speech',
+  eyeMode: 'a2f', blinkMode: 'auto', v85Pose: '041-001'
+}, fetch, '3.1.2')
+```
+
+## Idle motion in SDK 3.1.2
+
+After the full-head player is ready, watch it before the first word, while it waits for streamed speech, after the file finishes and after `await avatar.stop()`. The same session keeps its pose and eye settings. Do not send silent PCM or poll `play`. The session clock continues until expiry or `await avatar.destroy()`. Hiding the tab pauses idle drawing.
+
+| Setting | What to expect while idle |
+| --- | --- |
+| Video without a pose override | The recording supplies head and body motion on its original timeline. |
+| Portrait without a pose override | The head stays in the photographed position. Choose a public pose to move it. |
+| Public or imported pose | The receiver follows the track. `await avatar.setV85Pose(null)` restores its own pose. |
+| `a2f` + `auto` | A2F drives gaze and the eye area for the selected emotion. The blink controller supplements closure. |
+| `a2f` + `native` | A2F alone controls the eyes. A full blink is not guaranteed. |
+| `template` on video | The receiver retains recorded gaze and blinks, even with another avatar's pose. A portrait uses A2F. |
+
+To check an upgrade, confirm `client.sdk_version` is `3.1.2` and `v85-idle-motion-v1` is present before creating a session. Recreate existing sessions to use the new SDK. For a full-head rollback pin `3.1.1` with the same encrypted directory and omit the idle capability.
 
 Use these controls on a ready full-head avatar between utterances. Choose one eye mode. Use the neutral setting to reset expression. The ten non-neutral emotions accept values from 0 to 1.
 
@@ -25,7 +51,11 @@ For model-only timing, call `setV85Eyes('a2f', 'native')`. For recorded video ey
 
 Flash targets 60 fps and Pro targets 30 fps. Check playback at the template's original dimensions on the target device. For V8 fallback, use the V8 directory and SDK 3.0.17, remove the V8.5 options and create a new session. Existing sessions keep their original SDK.
 
-## Flash and Pro
+## V8 compatibility with SDK 3.0.17
+
+The remaining examples use the V8 two-bundle layout. Keep them separate from V8.5.
+
+### Flash and Pro
 
 SDK 3.0.17 defaults to Flash. Use `KASAMILA_V8_MODEL=pro` on the example server to request Pro. For earlier SDK pins, unset `KASAMILA_V8_MODEL`. In your own client, pass `v8_model` in the session request or `v8Model` to `Kasamila.create`. The client option takes precedence. Both accept `"flash"` and `"pro"`. With a ready avatar you can switch between utterances using `await avatar.setV8Model("pro")` or `await avatar.setV8Model("flash")`. The session clock keeps running. Check `avatar.v8Model` for the active selection.
 
@@ -55,7 +85,7 @@ import {resourceDirectory, v8SessionOptions} from './examples/shared/v8-contract
 
 export async function openSession({apiBase, apiKey, avatarId, templateCode, appOrigin, directory}) {
   const resourceBaseUrl = resourceDirectory(directory);
-  const options = await v8SessionOptions(apiBase, {style: 'C', emotion: 'Neutral', v8Model: 'flash', v8Preload: 'speech'});
+  const options = await v8SessionOptions(apiBase, {style: 'C', emotion: 'Neutral', v8Model: 'flash', v8Preload: 'speech'}, fetch, '3.0.17');
   const reply = await fetch(new URL('/api/v1/runtime/sessions', apiBase), {
     method: 'POST',
     headers: {Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json'},

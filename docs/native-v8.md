@@ -1,16 +1,42 @@
 [English](native-v8.en.md) | [简体中文](native-v8.md)
 
-# 用 SDK 3.0.17 接入 V8 数字人
+# 用 SDK 3.1.2 接入 V8.5 全头数字人
 
 先用[音频文件示例](../examples/geometry-runtime-web/README.md)验证一个模板。再按音频来源接入 [LiveKit](../examples/realtime-integrations/livekit/README.md)、[Pipecat](../examples/realtime-integrations/pipecat/README.md) 或 [OBS](../examples/realtime-integrations/obs-streamlabs/README.md)。
 
-V8 样例默认请求 `3.0.17`。创建会话前先核对当前环境的版本清单。如需回退，请在样例服务端设置 `KASAMILA_SDK_VERSION=3.0.11` 并重启样例。原有会话继续使用创建时锁定的版本。Kasamila 门户会话可以直接从区域节点下载加密分块。自行托管时，客户端仍从你配置的 HTTPS 目录读取资源。
+## 准备全头资源包
 
-## 用 SDK 3.1.1 接入 V8.5 全头全脸
+选择 `runtime_pipeline` 为 `v8.5` 的已发布模板。通过 `GET /api/v1/runtime/releases` 确认 SDK `3.1.2` 支持 `v85-whole-head-v1`、`v85-eye-control-v1`、`v85-public-poses-v1`、`v85-idle-motion-v1`。API 密钥只保存在业务后端。自托管时，后端通过 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` 下载并校验密文包，使用独立的 HTTPS 目录提供资源。包内已含两档语音模型。保留原来的 V8 目录以便回退。
 
-选择 `runtime_pipeline` 为 `v8.5` 的已发布模板。通过 `GET /api/v1/runtime/releases` 确认 SDK `3.1.1` 支持 `v85-whole-head-v1`、`v85-eye-control-v1` 和 `v85-public-poses-v1`。API 密钥只保存在业务后端。自托管时，后端通过 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` 下载并校验密文包，使用独立的 HTTPS 目录提供资源。包内已含两档语音模型。保留原来的 V8 目录以便回退。
+运行网页示例时，设置 `KASAMILA_RUNTIME_PIPELINE=v8.5`、`KASAMILA_SDK_VERSION=3.1.2`，并将 `KASAMILA_RESOURCE_BASE_URL` 指向新目录。创建会话时可选传 `v85_eyes` 和 `v85_pose`。不传姿态时，视频保留模板动作，单图保持照片姿态。默认由 Audio2Face 驱动眼部并补充自然眨眼。选择模型原生时序时，可能没有完整眨眼。视频还可保留模板原有的眼神和眨眼时序。
 
-运行网页示例时，设置 `KASAMILA_RUNTIME_PIPELINE=v8.5`、`KASAMILA_SDK_VERSION=3.1.1`，并将 `KASAMILA_RESOURCE_BASE_URL` 指向新目录。创建会话时可选传 `v85_eyes` 和 `v85_pose`。不传姿态时，视频保留模板动作，单图保持照片姿态。默认由 Audio2Face 驱动眼部并补充自然眨眼。选择模型原生时序时，可能没有完整眨眼。视频还可保留模板原有的眼神和眨眼时序。
+## 创建 V8.5 会话
+
+在示例后端调用 `POST /api/v1/runtime/sessions` 前，先检查当前发行版。把 `options` 展开到请求体中，与已授权模板、应用来源、输入模式和输出模式一并提交。以下配置用于全头资源。省略 `v85Pose` 即可使用模板默认姿态。
+
+```js
+import {v8SessionOptions} from './examples/shared/v8-contract.mjs'
+const options = await v8SessionOptions(apiBase, {
+  style: 'C', emotion: 'Neutral', strength: 0,
+  v8Model: 'flash', v8Preload: 'speech',
+  eyeMode: 'a2f', blinkMode: 'auto', v85Pose: '041-001'
+}, fetch, '3.1.2')
+```
+
+## SDK 3.1.2 的待机动作
+
+全头播放器就绪后，先不播放声音，观察画面。等待流式语音、音频自然结束或调用 `await avatar.stop()` 后，数字人都沿用当前姿态和眼控。无需发送静音 PCM，也无需反复调用播放接口。隐藏标签页会暂停待机绘制，会话仍继续计时。结束使用时调用 `await avatar.destroy()`。
+
+| 当前设置 | 待机时的表现 |
+| --- | --- |
+| 视频未指定外部姿态 | 按原视频时间轴播放头部和身体动作。 |
+| 单图未指定外部姿态 | 头部保持照片姿态，眼睛按眼控设置活动。需要头动时选择公共姿态。 |
+| 公共姿态或导入的姿态 | 头颈沿所选轨迹运动。用 `await avatar.setV85Pose(null)` 恢复自身姿态。 |
+| `a2f` 和 `auto` | A2F 根据当前情绪驱动眼周、眼睑和眼球，眨眼控制器补充闭眼动作。 |
+| `a2f` 和 `native` | 完全使用模型眼动，有时不会出现完整眨眼。 |
+| 视频的 `template` | 保留接收人物原视频的眼神和眨眼，换用其他人的姿态也一样。单图使用 A2F。 |
+
+升级时先核对 `client.sdk_version` 为 `3.1.2` 且支持 `v85-idle-motion-v1`，再新建会话。旧会话继续使用原版本。全头版本回退可沿用同一个密文目录，固定 `3.1.1` 并移除待机能力要求。
 
 在全头实例就绪后、两段语音之间切换眼动和姿态。中性会将情绪归零，其他十种情绪的幅度范围为 0 到 1。
 
@@ -25,7 +51,11 @@ if (tracks.length) await avatar.setV85PublicPose(tracks[0].id)
 
 Flash 目标为 60 fps，Pro 目标为 30 fps。请在目标设备上按模板原始宽高测量实际播放速度。回退时使用 V8 的资源目录和 SDK 3.0.17，移除 V8.5 选项并新建会话。现有会话仍使用创建时的版本。
 
-## Flash 和 Pro
+## V8 兼容接入与 SDK 3.0.17
+
+以下示例使用 V8 双包目录，请与 V8.5 全头资源分开部署。
+
+### Flash 和 Pro
 
 SDK 3.0.17 默认使用 Flash。示例服务端可设置 `KASAMILA_V8_MODEL=pro`，回退旧版 SDK 时请移除这个设置。创建会话时用 `v8_model`，调用 `Kasamila.create` 时可用 `v8Model` 覆盖会话初始值，两者均接受 `"flash"` 和 `"pro"`。在两段语音之间调用 `await avatar.setV8Model("pro")` 或 `await avatar.setV8Model("flash")` 可原地切换，计时继续。可用 `avatar.v8Model` 读取当前选择。
 
@@ -55,7 +85,7 @@ import {resourceDirectory, v8SessionOptions} from './examples/shared/v8-contract
 
 export async function openSession({apiBase, apiKey, avatarId, templateCode, appOrigin, directory}) {
   const resourceBaseUrl = resourceDirectory(directory);
-  const options = await v8SessionOptions(apiBase, {style: 'C', emotion: 'Neutral', v8Model: 'flash', v8Preload: 'speech'});
+  const options = await v8SessionOptions(apiBase, {style: 'C', emotion: 'Neutral', v8Model: 'flash', v8Preload: 'speech'}, fetch, '3.0.17');
   const reply = await fetch(new URL('/api/v1/runtime/sessions', apiBase), {
     method: 'POST',
     headers: {Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json'},
