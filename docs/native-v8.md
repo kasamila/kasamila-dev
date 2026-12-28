@@ -1,14 +1,14 @@
 [English](native-v8.en.md) | [简体中文](native-v8.md)
 
-# 用 SDK 3.1.2 接入 V8.5 全头数字人
+# 用 SDK 3.1.3 接入 V8.5 全头数字人
 
 先用[音频文件示例](../examples/geometry-runtime-web/README.md)验证一个模板。再按音频来源接入 [LiveKit](../examples/realtime-integrations/livekit/README.md)、[Pipecat](../examples/realtime-integrations/pipecat/README.md) 或 [OBS](../examples/realtime-integrations/obs-streamlabs/README.md)。
 
 ## 准备全头资源包
 
-选择 `runtime_pipeline` 为 `v8.5` 的已发布模板。通过 `GET /api/v1/runtime/releases` 确认 SDK `3.1.2` 支持 `v85-whole-head-v1`、`v85-eye-control-v1`、`v85-public-poses-v1`、`v85-idle-motion-v1`。API 密钥只保存在业务后端。自托管时，后端通过 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` 下载并校验密文包，使用独立的 HTTPS 目录提供资源。包内已含两档语音模型。保留原来的 V8 目录以便回退。
+选择 `runtime_pipeline` 为 `v8.5` 的已发布模板。通过 `GET /api/v1/runtime/releases` 确认 SDK `3.1.3` 支持 `v85-whole-head-v1`、`v85-eye-control-v1`、`v85-public-poses-v1`、`v85-idle-motion-v1`、`v85-idle-expression-v1`。API 密钥只保存在业务后端。自托管时，后端通过 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` 下载并校验密文包，使用独立的 HTTPS 目录提供资源。包内已含两档语音模型。保留原来的 V8 目录以便回退。
 
-运行网页示例时，设置 `KASAMILA_RUNTIME_PIPELINE=v8.5`、`KASAMILA_SDK_VERSION=3.1.2`，并将 `KASAMILA_RESOURCE_BASE_URL` 指向新目录。创建会话时可选传 `v85_eyes` 和 `v85_pose`。不传姿态时，视频保留模板动作，单图保持照片姿态。默认由 Audio2Face 驱动眼部并补充自然眨眼。选择模型原生时序时，可能没有完整眨眼。视频还可保留模板原有的眼神和眨眼时序。
+运行网页示例时，设置 `KASAMILA_RUNTIME_PIPELINE=v8.5`、`KASAMILA_SDK_VERSION=3.1.3`，并将 `KASAMILA_RESOURCE_BASE_URL` 指向新目录。创建会话时可选传 `v85_eyes` 和 `v85_pose`。不传姿态时，视频保留模板动作，单图保持照片姿态。默认由 Audio2Face 驱动眼部并补充自然眨眼。选择模型原生时序时，可能没有完整眨眼。视频还可保留模板原有的眼神和眨眼时序。
 
 ## 创建 V8.5 会话
 
@@ -20,10 +20,10 @@ const options = await v8SessionOptions(apiBase, {
   style: 'C', emotion: 'Neutral', strength: 0,
   v8Model: 'flash', v8Preload: 'speech',
   eyeMode: 'a2f', blinkMode: 'auto', v85Pose: '041-001'
-}, fetch, '3.1.2')
+}, fetch, '3.1.3')
 ```
 
-## SDK 3.1.2 的待机动作
+## SDK 3.1.3 的待机动作
 
 全头播放器就绪后，先不播放声音，观察画面。等待流式语音、音频自然结束或调用 `await avatar.stop()` 后，数字人都沿用当前姿态和眼控。无需发送静音 PCM，也无需反复调用播放接口。隐藏标签页会暂停待机绘制，会话仍继续计时。结束使用时调用 `await avatar.destroy()`。
 
@@ -36,7 +36,13 @@ const options = await v8SessionOptions(apiBase, {
 | `a2f` 和 `native` | 完全使用模型眼动，有时不会出现完整眨眼。 |
 | 视频的 `template` | 保留接收人物原视频的眼神和眨眼，换用其他人的姿态也一样。单图使用 A2F。 |
 
-升级时先核对 `client.sdk_version` 为 `3.1.2` 且支持 `v85-idle-motion-v1`，再新建会话。旧会话继续使用原版本。全头版本回退可沿用同一个密文目录，固定 `3.1.1` 并移除待机能力要求。
+创建新会话前，确认 SDK `3.1.3` 同时支持 `v85-idle-motion-v1` 和 `v85-idle-expression-v1`。已有会话继续使用原版本。回退到 3.1.2 时可沿用原密文目录，移除待机表情能力要求。回退到 3.1.1 时还要移除待机动作能力要求。
+
+### 待机与说话时的表情
+
+官网试看和体验默认选中“温和友好”。SDK 和 API 仍默认使用 `Neutral`。如需与官网一致，创建时传入 `emotion: 'Joy', strength: 0.55`，或调用 `await avatar.setEmotion('Joy', 0.55)`。示例服务端可设置 `KASAMILA_EMOTION=Joy` 和 `KASAMILA_STRENGTH=0.55`。调用 `await avatar.setEmotion('Neutral', 0)` 可将情绪归零。`friendly` 是官网预设名称，SDK 参数使用 `Joy`。
+
+待机时，嘴角和脸颊会随当前表情变化，双唇保持自然静息状态。模板眼控仍保留原视频的眼神和眨眼。说话中调整表情时，从 A2F 下一帧尚未推理的动作开始生效。已缓冲的画面保留原表情。牙齿受光调整只作用于可见牙冠，保留嘴唇接触处的阴影。
 
 在全头实例就绪后、两段语音之间切换眼动和姿态。中性会将情绪归零，其他十种情绪的幅度范围为 0 到 1。
 
@@ -50,6 +56,14 @@ if (tracks.length) await avatar.setV85PublicPose(tracks[0].id)
 调用 `setV85Eyes('a2f', 'native')` 只用模型眼动。视频还可以调用 `setV85Eyes('template')` 保留自身眼动。通过 `GET /api/v1/runtime/poses` 列出公共姿态。按目录中的 SHA-256 核对 `GET /api/v1/runtime/poses/041-001` 返回的原始字节后，将 JSON 文本传给 `setV85Pose`。外部姿态只提供相对头颈动作，接收者保留自己的表情、背景和眼部设置。调用 `setV85Pose(null)` 恢复默认。
 
 Flash 目标为 60 fps，Pro 目标为 30 fps。请在目标设备上按模板原始宽高测量实际播放速度。回退时使用 V8 的资源目录和 SDK 3.0.17，移除 V8.5 选项并新建会话。现有会话仍使用创建时的版本。
+
+### 在手机上检查播放
+
+WASM 和 WebGPU 负责语音推理。两者都通过 WebGL 2 绘制全头画面。SDK 3.1.3 在手机上先画好一整帧，再更新可见画布，保留模板原始宽高。可用时通过位图交接，否则复制到独立的显示画布。
+
+在页面可见时让数字人先待机几秒，再播放一段连续语音。读取播放结果的 `health`，分别比较 `idleRefreshFPS` 和 `refreshFPS`。它们是待机和说话时提交画面后按浏览器刷新回调去重的帧率。样本不足时值为空。开发者还可以检查 `displayPath`、`longestRefreshGapMs`、`skippedFrames` 和 `rebufferCount`。
+
+`wallFPS` 统计提交速度。同一刷新周期内可能提交多帧。浏览器计数无法直接测量屏幕实际显示的画面，请分别在目标手机的系统浏览器和应用内浏览器检查。
 
 ## V8 兼容接入与 SDK 3.0.17
 

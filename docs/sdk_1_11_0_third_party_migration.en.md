@@ -4,7 +4,7 @@ English | [简体中文](sdk_1_11_0_third_party_migration.md)
 
 # Third-party migration: SDK 2.1.0
 
-For a full-head template, see [V8.5 with SDK 3.1.2](native-v8.en.md). The player keeps the selected pose and eye settings while idle. V8 continues to use SDK 3.0.17.
+For a full-head template, see [V8.5 with SDK 3.1.3](native-v8.en.md). The player keeps the selected pose and eye settings while idle. V8 continues to use SDK 3.0.17.
 
 SDK 2 is a breaking, one-time migration. Do not use SDK 1 or the old /web/sdk entry.
 Follow the [complete Runtime release contract and migration checklist](sdk_2_runtime_release_contract.en.md).

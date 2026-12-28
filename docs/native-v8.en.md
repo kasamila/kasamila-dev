@@ -1,14 +1,14 @@
 [English](native-v8.en.md) | [简体中文](native-v8.md)
 
-# V8.5 full-head avatars with SDK 3.1.2
+# V8.5 full-head avatars with SDK 3.1.3
 
 Start with the [audio file example](../examples/geometry-runtime-web/README.en.md). Then choose a source such as [LiveKit](../examples/realtime-integrations/livekit/README.en.md), [Pipecat](../examples/realtime-integrations/pipecat/README.en.md) or [OBS](../examples/realtime-integrations/obs-streamlabs/README.en.md).
 
 ## Prepare the full-head bundle
 
-Choose a template with `runtime_pipeline` set to `v8.5`. Check that `GET /api/v1/runtime/releases` lists SDK `3.1.2` with `v85-whole-head-v1`, `v85-eye-control-v1`, `v85-public-poses-v1` and `v85-idle-motion-v1`. Keep the API key on your server. For self-hosting, download `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` and serve the verified encrypted directory over HTTPS. Both speech models are included. Keep the original V8 directory separate.
+Choose a template with `runtime_pipeline` set to `v8.5`. Check that `GET /api/v1/runtime/releases` lists SDK `3.1.3` with `v85-whole-head-v1`, `v85-eye-control-v1`, `v85-public-poses-v1`, `v85-idle-motion-v1` and `v85-idle-expression-v1`. Keep the API key on your server. For self-hosting, download `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` and serve the verified encrypted directory over HTTPS. Both speech models are included. Keep the original V8 directory separate.
 
-In the web example, set `KASAMILA_RUNTIME_PIPELINE=v8.5`, `KASAMILA_SDK_VERSION=3.1.2` and `KASAMILA_RESOURCE_BASE_URL` for that directory. The optional session fields are `v85_eyes` and `v85_pose`. Omit the pose to keep video movement or a fixed portrait. The default eye mode uses Audio2Face with added blinks. Use native timing to see only model output. It can contain no full blinks. Video templates also support their own gaze and blink timing.
+In the web example, set `KASAMILA_RUNTIME_PIPELINE=v8.5`, `KASAMILA_SDK_VERSION=3.1.3` and `KASAMILA_RESOURCE_BASE_URL` for that directory. The optional session fields are `v85_eyes` and `v85_pose`. Omit the pose to keep video movement or a fixed portrait. The default eye mode uses Audio2Face with added blinks. Use native timing to see only model output. It can contain no full blinks. Video templates also support their own gaze and blink timing.
 
 ## Create a V8.5 session
 
@@ -20,10 +20,10 @@ const options = await v8SessionOptions(apiBase, {
   style: 'C', emotion: 'Neutral', strength: 0,
   v8Model: 'flash', v8Preload: 'speech',
   eyeMode: 'a2f', blinkMode: 'auto', v85Pose: '041-001'
-}, fetch, '3.1.2')
+}, fetch, '3.1.3')
 ```
 
-## Idle motion in SDK 3.1.2
+## Idle motion in SDK 3.1.3
 
 After the full-head player is ready, watch it before the first word, while it waits for streamed speech, after the file finishes and after `await avatar.stop()`. The same session keeps its pose and eye settings. Do not send silent PCM or poll `play`. The session clock continues until expiry or `await avatar.destroy()`. Hiding the tab pauses idle drawing.
 
@@ -36,7 +36,13 @@ After the full-head player is ready, watch it before the first word, while it wa
 | `a2f` + `native` | A2F alone controls the eyes. A full blink is not guaranteed. |
 | `template` on video | The receiver retains recorded gaze and blinks, even with another avatar's pose. A portrait uses A2F. |
 
-To check an upgrade, confirm `client.sdk_version` is `3.1.2` and `v85-idle-motion-v1` is present before creating a session. Recreate existing sessions to use the new SDK. For a full-head rollback pin `3.1.1` with the same encrypted directory and omit the idle capability.
+Before opening a session, verify that SDK `3.1.3` lists both `v85-idle-motion-v1` and `v85-idle-expression-v1`. Existing sessions keep their pinned version. To roll back to 3.1.2, keep the encrypted directory and remove the expression requirement. For 3.1.1, also remove the idle motion requirement.
+
+### Expressions during pauses
+
+Website previews and demos start with a gentle smile. The SDK and API still default to `Neutral`. To match the site, pass `emotion: 'Joy', strength: 0.55` at creation or call `await avatar.setEmotion('Joy', 0.55)`. In the example server, set `KASAMILA_EMOTION=Joy` and `KASAMILA_STRENGTH=0.55`. Use `await avatar.setEmotion('Neutral', 0)` to clear the expression. The website label `friendly` is a preset, not a value for the SDK enum.
+
+While idle, the cheeks and mouth corners follow the selected expression without generating speech. Template eye mode preserves the recorded gaze and blinks. During speech, changes start at the next A2F frame that has yet to be predicted. Frames already in the playback buffer keep their original expression. Lighting changes on visible tooth surfaces preserve lip contact shadows.
 
 Use these controls on a ready full-head avatar between utterances. Choose one eye mode. Use the neutral setting to reset expression. The ten non-neutral emotions accept values from 0 to 1.
 
@@ -50,6 +56,14 @@ if (tracks.length) await avatar.setV85PublicPose(tracks[0].id)
 For model-only timing, call `setV85Eyes('a2f', 'native')`. For recorded video eye motion, call `setV85Eyes('template')`. Use `GET /api/v1/runtime/poses` for the catalog. Check the raw bytes of `GET /api/v1/runtime/poses/041-001` against the listed SHA-256, then pass the JSON text to `setV85Pose`. The track supplies relative head and neck motion. The receiving avatar keeps its own expression, background and eye settings. Call `setV85Pose(null)` to restore the default.
 
 Flash targets 60 fps and Pro targets 30 fps. Check playback at the template's original dimensions on the target device. For V8 fallback, use the V8 directory and SDK 3.0.17, remove the V8.5 options and create a new session. Existing sessions keep their original SDK.
+
+### Check playback on mobile
+
+WASM and WebGPU run speech inference. Both use WebGL 2 to draw the full head. SDK 3.1.3 renders a complete frame before updating the visible canvas on phones. It keeps the original dimensions and transfers a bitmap when available, with a separate display canvas as the fallback.
+
+Keep the page visible. Let the avatar idle for a few seconds, then play a continuous speech sample. In the playback result, compare `health.idleRefreshFPS` with `health.refreshFPS`. These estimates count distinct browser refresh callbacks after frame submission during idle and speech. They can be null when there are too few samples. Also check `displayPath`, `longestRefreshGapMs`, `skippedFrames` and `rebufferCount` under `health`.
+
+`wallFPS` measures frame submissions. Several frames can arrive before a single refresh. Browser counters cannot measure the physical display directly. Check the system browser and the in-app browser on the target phone separately.
 
 ## V8 compatibility with SDK 3.0.17
 

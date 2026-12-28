@@ -1,6 +1,6 @@
 # Kasamila developer resources
 
-[V8.5 full-head setup and rollback](examples/geometry-runtime-web/README.en.md) · SDK 3.1.2 · [Idle motion, eye modes and pose controls](docs/native-v8.en.md)
+[V8.5 full-head setup and rollback](examples/geometry-runtime-web/README.en.md) · SDK 3.1.3 · [Idle motion, eye modes and pose controls](docs/native-v8.en.md)
 
 [English](README.md) | [简体中文](README.zh.md)
 
