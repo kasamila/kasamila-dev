@@ -4,11 +4,11 @@
 
 [获取样例源码](https://github.com/kasamila/kasamila-dev/tree/main/examples/geometry-runtime-web) · [共享会话配置](https://github.com/kasamila/kasamila-dev/blob/main/examples/shared/v8-contract.mjs)
 
-默认使用 V8 和 Web SDK 3.0.17。请从公开仓库根目录运行，保留 `examples/shared`。后端使用 API Key 创建短期会话，浏览器按会话加载 SDK，读取开发者托管的加密资源。示例服务只监听本机，公开部署前要加上用户身份校验、模板授权和频率限制。
+按 `config/v8.env.example` 配置 V8.5 和 SDK 3.1.2。未指定管线时，服务端沿用 V8 和 SDK 3.0.17。请从公开仓库根目录运行，保留 `examples/shared`。后端使用 API Key 创建短期会话，浏览器按会话加载 SDK，读取开发者托管的加密资源。示例服务只监听本机，公开部署前要加上用户身份校验、模板授权和频率限制。
 
 ## V8.5 全头全脸（按模板启用）
 
-默认 V8 仍用 3.0.17。先确认 `GET /api/v1/runtime/releases` 中 3.1.1 为 `supported`，并包含 `v85-whole-head-v1`。只选择已通过视觉验收且能下载 V8.5 资源的模板。在网站制作时，以 `GET /api/v1/training/v8/contract` 返回的 `whole_head.formats` 为准。使用原分辨率 MP4。单张不透明照片须保留原背景。
+默认 V8 仍用 3.0.17。先确认 `GET /api/v1/runtime/releases` 中 3.1.2 为 `supported`，并包含 `v85-whole-head-v1`。只选择已通过视觉验收且能下载 V8.5 资源的模板。在网站制作时，以 `GET /api/v1/training/v8/contract` 返回的 `whole_head.formats` 为准。使用原分辨率 MP4。单张不透明照片须保留原背景。
 
 在服务端配置 `KASAMILA_API_KEY`、`KASAMILA_AVATAR_ID` 和 `KASAMILA_TEMPLATE_CODE`。从仓库根目录执行以下命令，使用新的输出目录。
 
@@ -20,7 +20,7 @@ python scripts/stage_v8.py "$env:KASAMILA_AVATAR_ID-$env:KASAMILA_TEMPLATE_CODE"
 
 ```powershell
 $env:KASAMILA_RUNTIME_PIPELINE="v8.5"
-$env:KASAMILA_SDK_VERSION="3.1.1"
+$env:KASAMILA_SDK_VERSION="3.1.2"
 $env:KASAMILA_V8_MODEL="flash"
 node examples/geometry-runtime-web/server.mjs
 ```
@@ -42,9 +42,24 @@ await avatar.setV85Pose(null);
 await avatar.setEmotion('Neutral', 0);
 ```
 
+### SDK 3.1.2 的待机动作
+
+全头播放器就绪后，先不播放声音，观察画面。等待流式语音、音频自然结束或调用 `await avatar.stop()` 后，数字人都沿用当前姿态和眼控。无需发送静音 PCM，也无需反复调用播放接口。隐藏标签页会暂停待机绘制，会话仍继续计时。结束使用时调用 `await avatar.destroy()`。
+
+| 当前设置 | 待机时的表现 |
+| --- | --- |
+| 视频未指定外部姿态 | 按原视频时间轴播放头部和身体动作。 |
+| 单图未指定外部姿态 | 头部保持照片姿态，眼睛按眼控设置活动。需要头动时选择公共姿态。 |
+| 公共姿态或导入的姿态 | 头颈沿所选轨迹运动。用 `await avatar.setV85Pose(null)` 恢复自身姿态。 |
+| `a2f` 和 `auto` | A2F 根据当前情绪驱动眼周、眼睑和眼球，眨眼控制器补充闭眼动作。 |
+| `a2f` 和 `native` | 完全使用模型眼动，有时不会出现完整眨眼。 |
+| 视频的 `template` | 保留接收人物原视频的眼神和眨眼，换用其他人的姿态也一样。单图使用 A2F。 |
+
+升级时先核对 `client.sdk_version` 为 `3.1.2` 且支持 `v85-idle-motion-v1`，再新建会话。旧会话继续使用原版本。全头版本回退可沿用同一个密文目录，固定 `3.1.1` 并移除待机能力要求。
+
 ### 选择眼部驱动和公共姿态
 
-SDK 3.1.1 需同时声明 `v85-eye-control-v1` 和 `v85-public-poses-v1`。3.1.0 仍支持本地姿态文件和原有眼部模式。若站点尚未提供 3.1.1，请固定旧版本并移除下面三个可选环境变量。
+SDK 3.1.1 和 3.1.2 均需声明 `v85-eye-control-v1` 和 `v85-public-poses-v1`。3.1.0 仍支持本地姿态文件和原有眼部模式。固定 3.1.0 时，请使用原版眼控并移除下面三个可选环境变量。
 
 默认使用 A2F 控制眼周、眼睑和视线，自动补充眨眼。选择 `native` 后只使用 A2F 自身的驱动信号，一段语音可能没有完整闭眼。视频还可选择 `template`，保留模板视线和眨眼，叠加 A2F 表情。单图始终使用 A2F。以上选择与头部姿态独立。
 

@@ -2,6 +2,10 @@
 
 # Kasamila Geometry Runtime browser example
 
+For a full-head template, see [V8.5 with SDK 3.1.2](native-v8.en.md). The player keeps the selected pose and eye settings while idle. V8 continues to use SDK 3.0.17.
+
+Set `KASAMILA_RUNTIME_PIPELINE=v8.5`, `KASAMILA_SDK_VERSION=3.1.2` and point `KASAMILA_RESOURCE_BASE_URL` to the full-head directory. Both speech models are included. The instructions below cover the previous V8 two-bundle configuration.
+
 [Get the example](https://github.com/kasamila/kasamila-dev/tree/main/examples/geometry-runtime-web) · [Shared session options](https://github.com/kasamila/kasamila-dev/blob/main/examples/shared/v8-contract.mjs)
 
 The example uses V8 and Web SDK 3.0.17 by default. Run it from the public repository root and keep `examples/shared` alongside it. Your server exchanges an API key for a short-lived session. The browser loads the selected SDK and encrypted files from your host. The local demo listens on loopback. Add user authentication, template authorization and rate limits before exposing a session endpoint.
