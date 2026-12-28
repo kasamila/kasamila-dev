@@ -20,7 +20,7 @@ class NativeDemoTest(unittest.IsolatedAsyncioTestCase):
                                     "v8-continuous-source-v1", "v8-playback-health-v1", "v8-a2f-model-v1",
                                     "v85-whole-head-v1", "v85-eye-control-v1", "v85-public-poses-v1"]}
         response = Mock()
-        response.json.return_value = {"releases": {"3.1.2": release, "3.1.1": release}}
+        response.json.return_value = {"releases": {"3.1.3": release, "3.1.2": release, "3.1.1": release}}
         client = Mock(get=AsyncMock(return_value=response))
         with self.assertRaises(ValueError):
             await v8_session_options(client, "https://api.example")
@@ -30,6 +30,20 @@ class NativeDemoTest(unittest.IsolatedAsyncioTestCase):
         release["capabilities"].append("v85-idle-motion-v1")
         current = await v8_session_options(client, "https://api.example")
         self.assertIn("v85-idle-motion-v1", current["client"]["required_capabilities"])
+        self.assertNotIn("v85-idle-expression-v1", current["client"]["required_capabilities"])
+        with patch.dict(os.environ, {"KASAMILA_SDK_VERSION": "3.1.3"}):
+            with self.assertRaises(ValueError):
+                await v8_session_options(client, "https://api.example")
+            release["capabilities"].append("v85-idle-expression-v1")
+            expressive = await v8_session_options(client, "https://api.example")
+            self.assertIn("v85-idle-expression-v1", expressive["client"]["required_capabilities"])
+            self.assertEqual(expressive["v8_controls"]["emotion"], "Neutral")
+            os.environ.update(KASAMILA_EMOTION="Joy", KASAMILA_STRENGTH="0.55")
+            friendly = await v8_session_options(client, "https://api.example")
+            self.assertEqual(friendly["v8_controls"], {"style": "C", "emotion": "Joy", "strength": 0.55})
+            for bad in ("NaN", "1.01", "-0.1", "invalid"):
+                with patch.dict(os.environ, {"KASAMILA_STRENGTH": bad}), self.assertRaises(ValueError):
+                    await v8_session_options(client, "https://api.example")
         self.assertEqual(current["v85_pose"], "041-001")
         self.assertEqual(current["v85_eyes"]["mode"], "template")
 

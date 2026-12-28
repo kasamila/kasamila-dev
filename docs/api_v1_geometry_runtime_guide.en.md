@@ -4,7 +4,7 @@
 
 # Geometry models: API / Web SDK integration
 
-For a full-head template, see [V8.5 with SDK 3.1.2](native-v8.en.md). The player keeps the selected pose and eye settings while idle. V8 continues to use SDK 3.0.17.
+For a full-head template, see [V8.5 with SDK 3.1.3](native-v8.en.md). The player keeps the selected pose and eye settings while idle. V8 continues to use SDK 3.0.17.
 
 > SDK 2.1.0 released: read the [new Runtime release contract](sdk_2_runtime_release_contract.en.md) before integration. SDK 1 and mutable entry URLs are retired. This guide's fixed version checks apply only to explicitly pinned examples, not to a server-global latest version. Forward the Session response's sdk object from your backend and load it with the bootstrap. HLS is bundled. Production supports this release; use the one-time migration checklist.
 
@@ -279,3 +279,7 @@ Before production, verify:
 - C remains default unless a profile is explicitly selected; permissions are minimal.
 - Actual Windows/macOS/iOS/Android devices pass audio unlock, background restore and long-run memory tests.
 - SPA teardown/page exit ends Runtime with `destroy()`.
+
+## Avatar artwork
+
+For portraits, full-body images, and template artwork, upload JPEG, PNG, or single-frame WebP (up to 20 MiB). Use `.webp` and `image/webp` together for WebP. The upload checks the actual file. Training media and dental reference photos have separate requirements.

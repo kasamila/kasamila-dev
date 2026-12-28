@@ -30,6 +30,9 @@ async def v8_session_options(client, base, *, preload=None):
     if preload is not None and preload not in ("poster", "speech"):
         raise ValueError("Invalid V8 preload mode")
     style, emotion = os.getenv("KASAMILA_STYLE") or "C", os.getenv("KASAMILA_EMOTION") or "Neutral"
+    strength = float(os.getenv("KASAMILA_STRENGTH", "").strip() or "1")
+    if not 0 <= strength <= 1:
+        raise ValueError("Invalid V8 strength")
     if style not in ("C", "M", "J") or emotion not in EMOTIONS:
         raise ValueError("Invalid V8 style or emotion")
     response = await client.get(base + "/api/v1/runtime/releases")
@@ -42,15 +45,17 @@ async def v8_session_options(client, base, *, preload=None):
     version = os.getenv("KASAMILA_SDK_VERSION") or "3.0.17"
     match = re.fullmatch(r"3\.0\.(0|[1-9][0-9]*)", version)
     patch = int(match[1]) if match else -1
-    eyes = version in ("3.1.1", "3.1.2")
+    eyes = version in ("3.1.1", "3.1.2", "3.1.3")
     if version == "3.1.0" or eyes:
         required.append("v85-whole-head-v1")
         patch = 17
     extras = {}
     if eyes:
         required.extend(["v85-eye-control-v1", "v85-public-poses-v1"])
-    if version == "3.1.2":
+    if version in ("3.1.2", "3.1.3"):
         required.append("v85-idle-motion-v1")
+    if version == "3.1.3":
+        required.append("v85-idle-expression-v1")
     mode = os.getenv("KASAMILA_V85_EYES") or None
     blink = os.getenv("KASAMILA_V85_BLINK") or None
     pose = os.getenv("KASAMILA_V85_POSE") or None
@@ -83,4 +88,4 @@ async def v8_session_options(client, base, *, preload=None):
                        "required_capabilities": required},
             **({"v8_model": model or "flash"} if patch >= 12 else {}),
             **({"v8_preload": preload} if preload is not None else {}),
-            "v8_controls": {"style": style, "emotion": emotion, "strength": 1}}
+            "v8_controls": {"style": style, "emotion": emotion, "strength": strength}}

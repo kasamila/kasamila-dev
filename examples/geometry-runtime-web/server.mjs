@@ -19,13 +19,16 @@ const runtimePipeline = process.env.KASAMILA_RUNTIME_PIPELINE || 'v8';
 if (!['v7','v8','v8.5'].includes(runtimePipeline)) throw new Error('Unsupported Runtime pipeline');
 const head = runtimePipeline === 'v8.5';
 const nativeRuntime = runtimePipeline !== 'v7';
-const sdkVersion = process.env.KASAMILA_SDK_VERSION || (head ? '3.1.2' : nativeRuntime ? '3.0.17' : '2.1.0');
-if (head !== ['3.1.0','3.1.1','3.1.2'].includes(sdkVersion)) throw Error('Use SDK 3.1.0, 3.1.1 or 3.1.2 with the full-head bundle');
+const sdkVersion = process.env.KASAMILA_SDK_VERSION || (head ? '3.1.3' : nativeRuntime ? '3.0.17' : '2.1.0');
+if (head !== ['3.1.0','3.1.1','3.1.2','3.1.3'].includes(sdkVersion)) throw Error('Use SDK 3.1.0, 3.1.1, 3.1.2 or 3.1.3 with the full-head bundle');
 const resourceBaseUrl = process.env.KASAMILA_RESOURCE_BASE_URL || '';
 // Keep older pinned releases usable without declaring a capability they do not have.
 const v8Preload = process.env.KASAMILA_V8_PRELOAD || (head || v8Patch(sdkVersion) >= 2 ? 'speech' : undefined);
 const isolate = nativeRuntime && process.env.KASAMILA_ISOLATE_WASM !== '0';
-const v8Controls = { style: process.env.KASAMILA_STYLE || 'C', emotion: process.env.KASAMILA_EMOTION || 'Neutral' };
+const v8Controls = {
+  style: process.env.KASAMILA_STYLE || 'C', emotion: process.env.KASAMILA_EMOTION || 'Neutral',
+  strength: Number(process.env.KASAMILA_STRENGTH?.trim() || 1),
+};
 
 const types = {
   '.html': 'text/html; charset=utf-8',

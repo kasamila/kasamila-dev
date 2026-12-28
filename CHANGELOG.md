@@ -1,5 +1,12 @@
 # Public developer resources
 
+## Expressions and tooth lighting in SDK 3.1.3
+
+- The selected emotion also affects the cheeks and mouth corners during idle motion. Template eye mode retains the video's gaze and blinks.
+- Live controls take effect at the next unpredicted A2F frame. Lighting on visible tooth surfaces accounts for contact with the lips.
+- Website previews and demos start with a gentle smile. SDK and API clients keep the neutral default. The JavaScript and Python examples accept an optional `KASAMILA_STRENGTH` from 0 to 1.
+- Set the full-head example to SDK 3.1.3 and check `v85-idle-expression-v1`. Pin 3.1.2 to go back to the previous behavior.
+
 ## Idle motion in SDK 3.1.2
 
 - Full-head players continue the selected pose and eye mode before and after speech. An imported pose also drives a portrait while idle.

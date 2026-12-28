@@ -104,7 +104,7 @@ test('3.1.1 pins both head controls without changing earlier contracts', async (
   const release={status:'supported',protocol:'kasamila-runtime-v1',geometry_contract:'kasamila-native-v8',
     capabilities:['geometry-v8','protected-runtime-v1','license-grant-v1','v8-speech-clock-v1',
       'v8-continuous-source-v1','v8-playback-health-v1','v8-a2f-model-v1','v85-whole-head-v1']};
-  const registry={releases:{'3.1.0':release,'3.1.1':release,'3.1.2':release}};
+  const registry={releases:{'3.1.0':release,'3.1.1':release,'3.1.2':release,'3.1.3':release}};
   const create=(opts,version='3.1.1')=>v8SessionOptions('https://example.com',opts,
     async()=>({ok:true,json:async()=>({data:registry})}),version);
   await assert.rejects(create({}),/unavailable/);
@@ -120,6 +120,14 @@ test('3.1.1 pins both head controls without changing earlier contracts', async (
   release.capabilities.push('v85-idle-motion-v1');
   const current=await create({eyeMode:'template',v85Pose:'041-001'},'3.1.2');
   assert.ok(current.client.required_capabilities.includes('v85-idle-motion-v1'));
+  assert.ok(!current.client.required_capabilities.includes('v85-idle-expression-v1'));
+  await assert.rejects(create({},'3.1.3'),/unavailable/);
+  release.capabilities.push('v85-idle-expression-v1');
+  const expressive=await create({},'3.1.3');
+  assert.ok(expressive.client.required_capabilities.includes('v85-idle-expression-v1'));
+  assert.equal(expressive.v8_controls.emotion,'Neutral');
+  const friendly=await create({emotion:'Joy',strength:0.55},'3.1.3');
+  assert.deepEqual(friendly.v8_controls,{style:'C',emotion:'Joy',strength:0.55});
   assert.equal(current.v85_eyes.mode,'template');
   assert.equal(current.v85_pose,'041-001');
   assert.equal((await create({eyeMode:'template'})).v85_eyes.blink,'auto');

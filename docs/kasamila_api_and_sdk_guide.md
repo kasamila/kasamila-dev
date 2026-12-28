@@ -4,7 +4,7 @@
 
 # Kasamila API / Web SDK 2.1.0 开发者手册
 
-全头模板请参阅 [V8.5 与 SDK 3.1.2 接入指南](native-v8.md)。待机时保留所选姿态和眼控。V8 模板继续使用 SDK 3.0.17。
+全头模板请参阅 [V8.5 与 SDK 3.1.3 接入指南](native-v8.md)。待机时保留所选姿态和眼控。V8 模板继续使用 SDK 3.0.17。
 
 > SDK 2.1.0 已上线：请先阅读[新 Runtime 版本契约](sdk_2_runtime_release_contract.md)。不兼容 SDK 1 或旧可变入口。本文固定版本检查仅适用于显式 pinned 的样例，不能与服务端全局最新版本比较。后端须透传 Session 返回的 sdk，网页使用 bootstrap 加载。HLS 已内置。现在可以按清单迁移。
 
@@ -230,3 +230,7 @@ img-src 'self' https://www.kasamila.com data: blob:;
 第三方升级时可直接采用
 [`sdk_1_11_0_third_party_migration.md`](sdk_1_11_0_third_party_migration.md)
 作为交付和验收清单。
+
+## 数字人展示图片
+
+头像、全身图和模板展示图支持 JPEG、PNG 和静态 WebP，每张最大 20 MiB。上传 WebP 时使用 `.webp` 后缀和 `image/webp`，服务端会核验图片内容。训练素材和牙齿参考照片仍按各自的格式要求提交。
