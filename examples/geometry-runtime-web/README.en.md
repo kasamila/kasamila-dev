@@ -4,11 +4,11 @@
 
 [Get the example](https://github.com/kasamila/kasamila-dev/tree/main/examples/geometry-runtime-web) · [Shared session options](https://github.com/kasamila/kasamila-dev/blob/main/examples/shared/v8-contract.mjs)
 
-Use the supplied `config/v8.env.example` settings for V8.5 and SDK 3.1.4. With no pipeline setting the server keeps V8 and SDK 3.0.17 for compatibility. Run it from the public repository root and keep `examples/shared` alongside it. Your server exchanges an API key for a short-lived session. The browser loads the selected SDK and encrypted files from your host. The local demo listens on loopback. Add user authentication, template authorization and rate limits before exposing a session endpoint.
+Use the supplied `config/v8.env.example` settings for V8.5 and SDK 3.1.5. With no pipeline setting the server keeps V8 and SDK 3.0.17 for compatibility. Run it from the public repository root and keep `examples/shared` alongside it. Your server exchanges an API key for a short-lived session. The browser loads the selected SDK and encrypted files from your host. The local demo listens on loopback. Add user authentication, template authorization and rate limits before exposing a session endpoint.
 
 ## V8.5 full head (opt-in per template)
 
-The default remains V8 with 3.0.17. Check that `GET /api/v1/runtime/releases` lists 3.1.4 as `supported` with `v85-whole-head-v1`. Choose a visually approved template with an available V8.5 bundle. For creation in Workspace, check `whole_head.formats` from `GET /api/v1/training/v8/contract`. Use an MP4 at the original resolution. A single opaque portrait requires the original background.
+The default remains V8 with 3.0.17. Check that `GET /api/v1/runtime/releases` lists 3.1.5 as `supported` with `v85-whole-head-v1`. Choose a visually approved template with an available V8.5 bundle. For creation in Workspace, check `whole_head.formats` from `GET /api/v1/training/v8/contract`. Use an MP4 at the original resolution. A single opaque portrait requires the original background.
 
 Set `KASAMILA_API_KEY`, `KASAMILA_AVATAR_ID` and `KASAMILA_TEMPLATE_CODE` on the server. From the repository root, stage to a new directory.
 
@@ -19,7 +19,7 @@ python scripts/stage_v8.py "$KASAMILA_AVATAR_ID-$KASAMILA_TEMPLATE_CODE" --pipel
 The script requests `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5`. A single bundle contains both models and all three styles. Serve the verified output directory over HTTPS with cross-origin access. Keep the cache and API key private. Set `KASAMILA_RESOURCE_BASE_URL` to that directory with a trailing slash. Match `KASAMILA_OUTPUT_MODE` to the template (`original` or `transparent`). Allowlist `APP_ORIGIN` on the API key.
 
 ```sh
-export KASAMILA_RUNTIME_PIPELINE=v8.5 KASAMILA_SDK_VERSION=3.1.4 KASAMILA_V8_MODEL=flash
+export KASAMILA_RUNTIME_PIPELINE=v8.5 KASAMILA_SDK_VERSION=3.1.5 KASAMILA_V8_MODEL=flash
 node examples/geometry-runtime-web/server.mjs
 ```
 
@@ -40,7 +40,11 @@ await avatar.setV85Pose(null);
 await avatar.setEmotion('Neutral', 0);
 ```
 
-### Mobile playback and memory in SDK 3.1.4
+### Mobile playback and memory in SDK 3.1.5
+
+On Android, SDK 3.1.5 reads camera frames ahead by time and can reuse a decoder between video pages. The player keeps more synchronized audio ready during a delayed refresh. Streamed PCM may wait for another inference window before starting. Short replies start when the stream ends. If your app supplies an `AudioContext`, create it on the user's playback gesture. On Android, try `latencyHint: 'playback'` at the device sample rate.
+
+When you switch avatars in a WebKit tab, destroy the previous player before creating its replacement. Each worker now starts with its own resource binding even when the SDK script is cached. A lost service handshake can trigger one new frame before the session clock starts. An expired or rejected grant still requires valid authorization.
 
 On Android the player keeps a copy of each decoded camera frame until it finishes drawing that frame. If the decoder returns an empty image, the player can use a still image from the same timestamp. The image, mask and facial motion must match before audio advances. This applies to both WASM and WebGPU. The canvas keeps the template resolution.
 
@@ -50,11 +54,11 @@ For a device check, run idle motion, a full utterance and streamed PCM, then swi
 
 ### Starting speech with a high-latency audio device
 
-SDK 3.1.4 fixes a case where the avatar stayed idle after playback was requested. The player now prepares enough pictures and audio for the output device, including when the device reports its latency after playback is requested. A late browser callback no longer increases the audio reserve for the rest of the utterance. The fix covers files and streamed PCM with both WASM and WebGPU.
+SDK 3.1.4 fixed a case where the avatar stayed idle after playback was requested. The player now prepares enough pictures and audio for the output device, including when the device reports its latency after playback is requested. A late browser callback no longer increases the audio reserve for the rest of the utterance. The fix covers files and streamed PCM with both WASM and WebGPU.
 
-For new V8.5 sessions, pin `client.sdk_version` to `3.1.4`. When hosting the SDK yourself, use the entry script and dependencies from the same release. You can keep the encrypted V8.5 directory, the existing capability list and all expression, eye and pose settings. Rolling back to 3.1.3 restores the previous playback behavior and can bring back the startup delay. Existing sessions keep their original version.
+For new V8.5 sessions, pin `client.sdk_version` to `3.1.5`. When hosting the SDK yourself, use the entry script and dependencies from the same release. You can keep the encrypted V8.5 directory, the existing capability list and all expression, eye and pose settings. Version 3.1.4 remains available with its earlier buffering and worker behavior. Rolling back to 3.1.3 restores the previous playback behavior and can bring back the startup delay. Existing sessions keep their original version.
 
-### Idle motion in SDK 3.1.4
+### Idle motion in SDK 3.1.5
 
 After the full-head player is ready, watch it before the first word, while it waits for streamed speech, after the file finishes and after `await avatar.stop()`. The same session keeps its pose and eye settings. Do not send silent PCM or poll `play`. The session clock continues until expiry or `await avatar.destroy()`. Hiding the tab pauses idle drawing.
 
@@ -67,7 +71,7 @@ After the full-head player is ready, watch it before the first word, while it wa
 | `a2f` + `native` | A2F alone controls the eyes. A full blink is not guaranteed. |
 | `template` on video | The receiver retains recorded gaze and blinks, even with another avatar's pose. A portrait uses A2F. |
 
-Before opening a session, verify that SDK `3.1.4` lists both `v85-idle-motion-v1` and `v85-idle-expression-v1`. Existing sessions keep their pinned version. To roll back to 3.1.2, keep the encrypted directory and remove the expression requirement. For 3.1.1, also remove the idle motion requirement.
+Before opening a session, verify that SDK `3.1.5` lists both `v85-idle-motion-v1` and `v85-idle-expression-v1`. Existing sessions keep their pinned version. To roll back to 3.1.2, keep the encrypted directory and remove the expression requirement. For 3.1.1, also remove the idle motion requirement.
 
 ### Expressions during pauses
 
@@ -77,7 +81,7 @@ While idle, the cheeks and mouth corners follow the selected expression without 
 
 ### Eye motion and public poses
 
-SDK versions 3.1.1 through 3.1.4 require `v85-eye-control-v1` and `v85-public-poses-v1`. Version 3.1.0 retains local pose import and the previous eye behavior. When pinning 3.1.0, unset the following optional environment variables.
+SDK versions 3.1.1 through 3.1.5 require `v85-eye-control-v1` and `v85-public-poses-v1`. Version 3.1.0 retains local pose import and the previous eye behavior. When pinning 3.1.0, unset the following optional environment variables.
 
 A2F drives the eye area, eyelids and gaze by default, with supplemental blinks. Choose `native` to use the model's motion alone. It may produce no full blink in an utterance. For video, `template` retains the recorded gaze and blinks with A2F expression. A portrait always uses A2F. Select eye motion independently of the head pose.
 
