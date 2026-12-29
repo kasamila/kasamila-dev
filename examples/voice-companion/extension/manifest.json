@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kasamila Voice Companion",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Animate a Kasamila avatar with audio from the tab you explicitly select.",
   "minimum_chrome_version": "116",
   "permissions": [
@@ -15,9 +15,19 @@
     "service_worker": "worker.js",
     "type": "module"
   },
-  "web_accessible_resources": [{"resources":["panel.html"],"matches":["https://*/*","http://*/*"]}],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "panel.html"
+      ],
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ]
+    }
+  ],
   "action": {
-    "default_title": "Kasamila \u8def Connect this tab",
+    "default_title": "Kasamila · Connect this tab",
     "default_icon": {
       "16": "icon-16.png",
       "32": "icon-32.png",
@@ -34,7 +44,7 @@
     }
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'none'; frame-src https://kasamila.com; connect-src 'self'"
+    "extension_pages": "script-src 'self'; object-src 'none'; frame-src https://www.kasamila.com; connect-src 'self'"
   },
   "icons": {
     "16": "icon-16.png",
