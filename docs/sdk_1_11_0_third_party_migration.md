@@ -4,7 +4,7 @@
 
 # 第三方一次迁移：SDK 2.1.0
 
-全头模板请参阅 [V8.5 与 SDK 3.1.6 接入指南](native-v8.md)。待机时保留所选姿态和眼控。V8 模板继续使用 SDK 3.0.17。
+全头模板请参阅 [V8.5 与 SDK 3.1.7 接入指南](native-v8.md)。待机时保留所选姿态和眼控。V8 模板继续使用 SDK 3.0.17。
 
 本次不兼容 SDK 1 或旧 /web/sdk 入口。请执行[完整 Runtime 版本契约与迁移清单](sdk_2_runtime_release_contract.md)。
 
