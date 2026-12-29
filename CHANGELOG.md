@@ -1,5 +1,11 @@
 # Public developer resources
 
+## Mobile speech and avatar switching in SDK 3.1.5
+
+- Android keeps a longer queue of synchronized speech and camera frames and reuses the video decoder across compatible pages. Streamed speech may take slightly longer to start on a busy device.
+- WebKit creates a fresh resource binding when you change avatars. Before the speech clock starts, the player can replace an unresponsive frame once. Authorization and integrity checks still apply.
+- Pin new V8.5 sessions to 3.1.5. Encrypted assets and capabilities from 3.1.4 still work. SDK controls default to Neutral. V8 stays on 3.0.17.
+
 ## Mobile playback and speech startup in SDK 3.1.4
 
 - Keep a stable camera image for each mobile render and align its timestamp with the mask and motion.

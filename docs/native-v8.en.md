@@ -1,14 +1,14 @@
 [English](native-v8.en.md) | [简体中文](native-v8.md)
 
-# V8.5 full-head avatars with SDK 3.1.4
+# V8.5 full-head avatars with SDK 3.1.5
 
 Start with the [audio file example](../examples/geometry-runtime-web/README.en.md). Then choose a source such as [LiveKit](../examples/realtime-integrations/livekit/README.en.md), [Pipecat](../examples/realtime-integrations/pipecat/README.en.md) or [OBS](../examples/realtime-integrations/obs-streamlabs/README.en.md).
 
 ## Prepare the full-head bundle
 
-Choose a template with `runtime_pipeline` set to `v8.5`. Check that `GET /api/v1/runtime/releases` lists SDK `3.1.4` with `v85-whole-head-v1`, `v85-eye-control-v1`, `v85-public-poses-v1`, `v85-idle-motion-v1` and `v85-idle-expression-v1`. Keep the API key on your server. For self-hosting, download `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` and serve the verified encrypted directory over HTTPS. Both speech models are included. Keep the original V8 directory separate.
+Choose a template with `runtime_pipeline` set to `v8.5`. Check that `GET /api/v1/runtime/releases` lists SDK `3.1.5` with `v85-whole-head-v1`, `v85-eye-control-v1`, `v85-public-poses-v1`, `v85-idle-motion-v1` and `v85-idle-expression-v1`. Keep the API key on your server. For self-hosting, download `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` and serve the verified encrypted directory over HTTPS. Both speech models are included. Keep the original V8 directory separate.
 
-In the web example, set `KASAMILA_RUNTIME_PIPELINE=v8.5`, `KASAMILA_SDK_VERSION=3.1.4` and `KASAMILA_RESOURCE_BASE_URL` for that directory. The optional session fields are `v85_eyes` and `v85_pose`. Omit the pose to keep video movement or a fixed portrait. The default eye mode uses Audio2Face with added blinks. Use native timing to see only model output. It can contain no full blinks. Video templates also support their own gaze and blink timing.
+In the web example, set `KASAMILA_RUNTIME_PIPELINE=v8.5`, `KASAMILA_SDK_VERSION=3.1.5` and `KASAMILA_RESOURCE_BASE_URL` for that directory. The optional session fields are `v85_eyes` and `v85_pose`. Omit the pose to keep video movement or a fixed portrait. The default eye mode uses Audio2Face with added blinks. Use native timing to see only model output. It can contain no full blinks. Video templates also support their own gaze and blink timing.
 
 ## Create a V8.5 session
 
@@ -20,10 +20,14 @@ const options = await v8SessionOptions(apiBase, {
   style: 'C', emotion: 'Neutral', strength: 0,
   v8Model: 'flash', v8Preload: 'speech',
   eyeMode: 'a2f', blinkMode: 'auto', v85Pose: '041-001'
-}, fetch, '3.1.4')
+}, fetch, '3.1.5')
 ```
 
-## Mobile playback and memory in SDK 3.1.4
+## Mobile playback and memory in SDK 3.1.5
+
+On Android, SDK 3.1.5 reads camera frames ahead by time and can reuse a decoder between video pages. The player keeps more synchronized audio ready during a delayed refresh. Streamed PCM may wait for another inference window before starting. Short replies start when the stream ends. If your app supplies an `AudioContext`, create it on the user's playback gesture. On Android, try `latencyHint: 'playback'` at the device sample rate.
+
+When you switch avatars in a WebKit tab, destroy the previous player before creating its replacement. Each worker now starts with its own resource binding even when the SDK script is cached. A lost service handshake can trigger one new frame before the session clock starts. An expired or rejected grant still requires valid authorization.
 
 On Android the player keeps a copy of each decoded camera frame until it finishes drawing that frame. If the decoder returns an empty image, the player can use a still image from the same timestamp. The image, mask and facial motion must match before audio advances. This applies to both WASM and WebGPU. The canvas keeps the template resolution.
 
@@ -33,11 +37,11 @@ For a device check, run idle motion, a full utterance and streamed PCM, then swi
 
 ## Starting speech with a high-latency audio device
 
-SDK 3.1.4 fixes a case where the avatar stayed idle after playback was requested. The player now prepares enough pictures and audio for the output device, including when the device reports its latency after playback is requested. A late browser callback no longer increases the audio reserve for the rest of the utterance. The fix covers files and streamed PCM with both WASM and WebGPU.
+SDK 3.1.4 fixed a case where the avatar stayed idle after playback was requested. The player now prepares enough pictures and audio for the output device, including when the device reports its latency after playback is requested. A late browser callback no longer increases the audio reserve for the rest of the utterance. The fix covers files and streamed PCM with both WASM and WebGPU.
 
-For new V8.5 sessions, pin `client.sdk_version` to `3.1.4`. When hosting the SDK yourself, use the entry script and dependencies from the same release. You can keep the encrypted V8.5 directory, the existing capability list and all expression, eye and pose settings. Rolling back to 3.1.3 restores the previous playback behavior and can bring back the startup delay. Existing sessions keep their original version.
+For new V8.5 sessions, pin `client.sdk_version` to `3.1.5`. When hosting the SDK yourself, use the entry script and dependencies from the same release. You can keep the encrypted V8.5 directory, the existing capability list and all expression, eye and pose settings. Version 3.1.4 remains available with its earlier buffering and worker behavior. Rolling back to 3.1.3 restores the previous playback behavior and can bring back the startup delay. Existing sessions keep their original version.
 
-## Idle motion in SDK 3.1.4
+## Idle motion in SDK 3.1.5
 
 After the full-head player is ready, watch it before the first word, while it waits for streamed speech, after the file finishes and after `await avatar.stop()`. The same session keeps its pose and eye settings. Do not send silent PCM or poll `play`. The session clock continues until expiry or `await avatar.destroy()`. Hiding the tab pauses idle drawing.
 
@@ -50,7 +54,7 @@ After the full-head player is ready, watch it before the first word, while it wa
 | `a2f` + `native` | A2F alone controls the eyes. A full blink is not guaranteed. |
 | `template` on video | The receiver retains recorded gaze and blinks, even with another avatar's pose. A portrait uses A2F. |
 
-Before opening a session, verify that SDK `3.1.4` lists both `v85-idle-motion-v1` and `v85-idle-expression-v1`. Existing sessions keep their pinned version. To roll back to 3.1.2, keep the encrypted directory and remove the expression requirement. For 3.1.1, also remove the idle motion requirement.
+Before opening a session, verify that SDK `3.1.5` lists both `v85-idle-motion-v1` and `v85-idle-expression-v1`. Existing sessions keep their pinned version. To roll back to 3.1.2, keep the encrypted directory and remove the expression requirement. For 3.1.1, also remove the idle motion requirement.
 
 ### Expressions during pauses
 
@@ -73,7 +77,7 @@ Flash targets 60 fps and Pro targets 30 fps. Check playback at the template's or
 
 ### Check playback on mobile
 
-WASM and WebGPU run speech inference. Both use WebGL 2 to draw the full head. SDK 3.1.4 renders a complete frame before updating the visible canvas on phones. It keeps the original dimensions and transfers a bitmap when available, with a separate display canvas as the fallback.
+WASM and WebGPU run speech inference. Both use WebGL 2 to draw the full head. SDK 3.1.5 renders a complete frame before updating the visible canvas on phones. It keeps the original dimensions and transfers a bitmap when available, with a separate display canvas as the fallback.
 
 Keep the page visible. Let the avatar idle for a few seconds, then play a continuous speech sample. In the playback result, compare `health.idleRefreshFPS` with `health.refreshFPS`. These estimates count distinct browser refresh callbacks after frame submission during idle and speech. They can be null when there are too few samples. Also check `displayPath`, `longestRefreshGapMs`, `skippedFrames` and `rebufferCount` under `health`.
 
