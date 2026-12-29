@@ -1,5 +1,11 @@
 # Public developer resources
 
+## OBS startup recovery in SDK 3.1.6
+
+Set `client.sdk_version` to `3.1.6` when creating a session. New OBS browser sources request startup recovery when connecting and keep that choice on renewal. Refresh the source page to opt in. The source URL stays the same. Existing documents keep their original selection.
+
+If a decoder or compute worker fails without details or does not acknowledge startup within 12 seconds, the player runs the same module in its isolated frame before submitting any work. Sharing the rendering thread can lower the frame rate under load. The player never resends admitted tasks. Authorization and integrity checks still apply. To roll back, pin new sessions to `3.1.5`. Keep your encrypted assets, expression settings, poses and eye controls.
+
 ## Mobile speech and avatar switching in SDK 3.1.5
 
 - Android keeps a longer queue of synchronized speech and camera frames and reuses the video decoder across compatible pages. Streamed speech may take slightly longer to start on a busy device.
