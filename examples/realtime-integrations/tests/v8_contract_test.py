@@ -20,7 +20,7 @@ class NativeDemoTest(unittest.IsolatedAsyncioTestCase):
                                     "v8-continuous-source-v1", "v8-playback-health-v1", "v8-a2f-model-v1",
                                     "v85-whole-head-v1", "v85-eye-control-v1", "v85-public-poses-v1"]}
         response = Mock()
-        response.json.return_value = {"releases": {"3.1.3": release, "3.1.2": release, "3.1.1": release}}
+        response.json.return_value = {"releases": {"3.1.4": release, "3.1.3": release, "3.1.2": release, "3.1.1": release}}
         client = Mock(get=AsyncMock(return_value=response))
         with self.assertRaises(ValueError):
             await v8_session_options(client, "https://api.example")
@@ -31,6 +31,8 @@ class NativeDemoTest(unittest.IsolatedAsyncioTestCase):
         current = await v8_session_options(client, "https://api.example")
         self.assertIn("v85-idle-motion-v1", current["client"]["required_capabilities"])
         self.assertNotIn("v85-idle-expression-v1", current["client"]["required_capabilities"])
+        with patch.dict(os.environ, {"KASAMILA_SDK_VERSION": "3.1.4"}), self.assertRaises(ValueError):
+            await v8_session_options(client, "https://api.example")
         with patch.dict(os.environ, {"KASAMILA_SDK_VERSION": "3.1.3"}):
             with self.assertRaises(ValueError):
                 await v8_session_options(client, "https://api.example")
@@ -38,6 +40,11 @@ class NativeDemoTest(unittest.IsolatedAsyncioTestCase):
             expressive = await v8_session_options(client, "https://api.example")
             self.assertIn("v85-idle-expression-v1", expressive["client"]["required_capabilities"])
             self.assertEqual(expressive["v8_controls"]["emotion"], "Neutral")
+            with patch.dict(os.environ, {"KASAMILA_SDK_VERSION": "3.1.4"}):
+                playback = await v8_session_options(client, "https://api.example")
+                self.assertEqual(playback["client"]["sdk_version"], "3.1.4")
+                self.assertEqual(playback["client"]["required_capabilities"], expressive["client"]["required_capabilities"])
+                self.assertEqual(playback["v8_controls"], expressive["v8_controls"])
             os.environ.update(KASAMILA_EMOTION="Joy", KASAMILA_STRENGTH="0.55")
             friendly = await v8_session_options(client, "https://api.example")
             self.assertEqual(friendly["v8_controls"], {"style": "C", "emotion": "Joy", "strength": 0.55})

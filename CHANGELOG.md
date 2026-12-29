@@ -1,5 +1,15 @@
 # Public developer resources
 
+## Mobile playback and speech startup in SDK 3.1.4
+
+- Keep a stable camera image for each mobile render and align its timestamp with the mask and motion.
+- Bound prefetch and model memory on WebKit. Release retired canvases when switching avatars.
+- Account for the time origin of an audio context shared with the embedding page.
+
+- Fix a wait before the first spoken frame when an audio device needs a longer lead. File playback and streamed PCM share the fix across WASM and WebGPU.
+- Keep late display callbacks from increasing the audio buffer for the rest of the utterance.
+- Pin new V8.5 sessions to 3.1.4. You can reuse the 3.1.3 assets and capabilities. V8 stays on 3.0.17 and SDK controls still default to Neutral.
+
 ## Expressions, tooth lighting and mobile playback in SDK 3.1.3
 
 - Mobile playback presents complete frames at the original dimensions. Check idle and speech refresh rates separately in the playback result.
