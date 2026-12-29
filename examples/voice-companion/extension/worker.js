@@ -1,11 +1,13 @@
 // One foreground PiP renderer. Capture and permissions stay in extension code.
 let capturePort,panelPort,state={type:'state',status:'idle',source:''};
+let waiting=null;
 let busy=false,ready=false,sequence=0,sourceTab=null,sourceOrigin='',generation=0,launchId='',lastLevel=0;
 const pending=new Map();
 function publish(){try{panelPort?.postMessage(state);}catch{}}
 function setState(status,source=state.source,reason=''){state={type:'state',status,source,reason};publish();}
 async function stop(status='idle',reason=''){
- generation++;ready=false;pending.clear();
+ generation++;ready=false;pending.clear();launchId='';
+ waiting?.();
  try{capturePort?.postMessage({type:'stop'});}catch{}
  setState(status,state.source,reason);await chrome.action.setBadgeText({text:status==='failed'?'!':''});
 }
@@ -19,7 +21,12 @@ function failure(error,stage){
 async function openMini(url){
  if(!window.documentPictureInPicture)throw new Error('Document PiP unavailable');
  const current=documentPictureInPicture.window;
- if(current&&current.document.querySelector('iframe')?.src===url){current.focus();return;}
+ if(current){
+  const frame=current.document.querySelector('iframe');
+  // Do not replace another application's picture-in-picture document.
+  if(!frame||frame.src.split('#')[0]!==url.split('#')[0])return false;
+  if(frame.src===url){current.focus();return true;}
+ }
  const mini=current||await documentPictureInPicture.requestWindow({width:280,height:330,disallowReturnToOpener:true});
  mini.document.title='Kasamila';
  mini.document.documentElement.style.cssText='height:100%;background:#091b20';
@@ -28,6 +35,18 @@ async function openMini(url){
  frame.title='Kasamila Voice Companion';frame.allow='autoplay';frame.referrerPolicy='no-referrer';
  frame.style.cssText='border:0;width:100%;height:100%;display:block';frame.src=url;
  mini.document.body.replaceChildren(frame);
+ return true;
+}
+function panelConnected(attempt){
+ if(attempt!==generation||panelPort)return Promise.resolve(attempt===generation&&!!panelPort);
+ return new Promise(resolve=>{
+  const check=()=>{
+   clearTimeout(timer);if(waiting===check)waiting=null;
+   resolve(attempt===generation&&!!panelPort);
+  };
+  const timer=setTimeout(check,3500);
+  waiting=check;
+ });
 }
 export function handleAction(tab){
  if(busy)return;
@@ -37,6 +56,7 @@ export function handleAction(tab){
  if(panelPort&&sourceTab===tab.id&&state.status==='capturing'){
   void chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>documentPictureInPicture.window?.focus()});return;
  }
+ if(state.status==='capturing')void stop();
  if(panelPort){const previous=panelPort;panelPort=null;try{previous.postMessage({type:'replaced'});previous.disconnect();}catch{}}
  busy=true;const attempt=++generation;sourceTab=tab.id;sourceOrigin=url.origin;
  launchId=crypto.randomUUID();ready=false;pending.clear();setState('connecting',url.hostname);
@@ -46,8 +66,12 @@ export function handleAction(tab){
  void (async()=>{
   let stage='pip';
   try{
-   await windowRequest;if(attempt!==generation)return;
-   stage='permission';const streamId=await streamRequest;stage='offscreen';
+   const opened=await windowRequest;
+   if(attempt!==generation)return;
+   if(!opened?.[0]?.result||!await panelConnected(attempt))throw Error('Mini window unavailable');
+   stage='permission';const streamId=await streamRequest;
+   if(attempt!==generation||!panelPort)return;
+   stage='offscreen';
    const contexts=await chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT']});
    if(!contexts.length)await chrome.offscreen.createDocument({url:'offscreen.html',reasons:['USER_MEDIA'],justification:'Capture selected tab audio and preserve its playback while animating the avatar.'});
    if(attempt!==generation)return;
@@ -85,15 +109,16 @@ chrome.runtime.onConnect.addListener(port=>{
   port.onDisconnect.addListener(()=>{if(capturePort===port){capturePort=null;void stop('failed','offscreen');}});
  }else if(port.name==='panel'&&launchId&&port.sender.url===chrome.runtime.getURL('panel.html')+'#'+launchId){
   if(panelPort&&panelPort!==port){port.disconnect();return;}
-  panelPort=port;ready=false;pending.clear();publish();
+  panelPort=port;waiting?.();ready=false;pending.clear();publish();
   void chrome.storage.local.get('companion').then(value=>{if(panelPort===port)port.postMessage({type:'preferences',value:value.companion||null,host:sourceOrigin});});
   port.onMessage.addListener(message=>{
    if(panelPort!==port)return;
-   if(message.type==='ready'){ready=true;pending.clear();}
+   if(message.type==='ready'&&state.status==='capturing'){ready=true;pending.clear();}
    if(message.type==='not-ready'){ready=false;pending.clear();}
    if(message.type==='ack')pending.delete(message.sequence);
    if(message.type==='stop')void stop();
-   if(message.type==='save'&&typeof message.avatar==='string'&&/^[\w-]{1,48}$/.test(message.avatar)&&typeof message.consent==='boolean'){
+   if(message.type==='unavailable')void stop('failed','unavailable');
+   if(message.type==='save'&&state.status==='capturing'&&typeof message.avatar==='string'&&/^[\w-]{1,48}$/.test(message.avatar)&&typeof message.consent==='boolean'){
     void chrome.storage.local.set({companion:{avatar:message.avatar,consent:message.consent,version:1}});
    }
   });
