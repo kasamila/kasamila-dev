@@ -104,7 +104,7 @@ test('3.1.1 pins both head controls without changing earlier contracts', async (
   const release={status:'supported',protocol:'kasamila-runtime-v1',geometry_contract:'kasamila-native-v8',
     capabilities:['geometry-v8','protected-runtime-v1','license-grant-v1','v8-speech-clock-v1',
       'v8-continuous-source-v1','v8-playback-health-v1','v8-a2f-model-v1','v85-whole-head-v1']};
-  const registry={releases:{'3.1.0':release,'3.1.1':release,'3.1.2':release,'3.1.3':release,'3.1.4':release,'3.1.5':release,'3.1.6':release}};
+  const registry={releases:{'3.1.0':release,'3.1.1':release,'3.1.2':release,'3.1.3':release,'3.1.4':release,'3.1.5':release,'3.1.6':release,'3.1.7':release}};
   const create=(opts,version='3.1.1')=>v8SessionOptions('https://example.com',opts,
     async()=>({ok:true,json:async()=>({data:registry})}),version);
   await assert.rejects(create({}),/unavailable/);
@@ -125,6 +125,7 @@ test('3.1.1 pins both head controls without changing earlier contracts', async (
   await assert.rejects(create({},'3.1.4'),/unavailable/);
   await assert.rejects(create({},'3.1.5'),/unavailable/);
   await assert.rejects(create({},'3.1.6'),/unavailable/);
+  await assert.rejects(create({},'3.1.7'),/unavailable/);
   release.capabilities.push('v85-idle-expression-v1');
   const expressive=await create({},'3.1.3');
   assert.ok(expressive.client.required_capabilities.includes('v85-idle-expression-v1'));
@@ -141,7 +142,11 @@ test('3.1.1 pins both head controls without changing earlier contracts', async (
   assert.equal(recovery.client.sdk_version,'3.1.6');
   assert.deepEqual(recovery.client.required_capabilities,mobile.client.required_capabilities);
   assert.deepEqual(recovery.v8_controls,mobile.v8_controls);
-  const friendly=await create({emotion:'Joy',strength:0.55},'3.1.6');
+  const transfer=await create({},'3.1.7');
+  assert.equal(transfer.client.sdk_version,'3.1.7');
+  assert.deepEqual(transfer.client.required_capabilities,recovery.client.required_capabilities);
+  assert.deepEqual(transfer.v8_controls,recovery.v8_controls);
+  const friendly=await create({emotion:'Joy',strength:0.55},'3.1.7');
   assert.deepEqual(friendly.v8_controls,{style:'C',emotion:'Joy',strength:0.55});
   assert.equal(current.v85_eyes.mode,'template');
   assert.equal(current.v85_pose,'041-001');

@@ -45,16 +45,16 @@ async def v8_session_options(client, base, *, preload=None):
     version = os.getenv("KASAMILA_SDK_VERSION") or "3.0.17"
     match = re.fullmatch(r"3\.0\.(0|[1-9][0-9]*)", version)
     patch = int(match[1]) if match else -1
-    eyes = version in ("3.1.1", "3.1.2", "3.1.3", "3.1.4", "3.1.5", "3.1.6")
+    eyes = version in ("3.1.1", "3.1.2", "3.1.3", "3.1.4", "3.1.5", "3.1.6", "3.1.7")
     if version == "3.1.0" or eyes:
         required.append("v85-whole-head-v1")
         patch = 17
     extras = {}
     if eyes:
         required.extend(["v85-eye-control-v1", "v85-public-poses-v1"])
-    if version in ("3.1.2", "3.1.3", "3.1.4", "3.1.5", "3.1.6"):
+    if version in ("3.1.2", "3.1.3", "3.1.4", "3.1.5", "3.1.6", "3.1.7"):
         required.append("v85-idle-motion-v1")
-    if version in ("3.1.3", "3.1.4", "3.1.5", "3.1.6"):
+    if version in ("3.1.3", "3.1.4", "3.1.5", "3.1.6", "3.1.7"):
         required.append("v85-idle-expression-v1")
     mode = os.getenv("KASAMILA_V85_EYES") or None
     blink = os.getenv("KASAMILA_V85_BLINK") or None
