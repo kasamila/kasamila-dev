@@ -3,10 +3,16 @@ let capturePort,panelPort,state={type:'state',status:'idle',source:''};
 let waiting=null;
 let busy=false,ready=false,sequence=0,sourceTab=null,sourceOrigin='',generation=0,launchId='',lastLevel=0;
 const pending=new Map();
+let route=0;
+function playbackRoute(sync){
+ route=sync?++sequence:0;
+ pending.clear();
+ capturePort?.postMessage({type:'route',route});
+}
 function publish(){try{panelPort?.postMessage(state);}catch{}}
 function setState(status,source=state.source,reason=''){state={type:'state',status,source,reason};publish();}
 async function stop(status='idle',reason=''){
- generation++;ready=false;pending.clear();launchId='';
+ generation++;ready=false;route=0;pending.clear();launchId='';
  waiting?.();
  try{capturePort?.postMessage({type:'stop'});}catch{}
  setState(status,state.source,reason);await chrome.action.setBadgeText({text:status==='failed'?'!':''});
@@ -100,11 +106,18 @@ chrome.runtime.onConnect.addListener(port=>{
    if(message.type!=='pcm'||!panelPort||state.status!=='capturing'||!Array.isArray(message.samples)||message.samples.length!==640)return;
    const now=Date.now();
    if(now-lastLevel>250){lastLevel=now;panelPort.postMessage({type:'level',audible:message.samples.some(v=>Math.abs(v)>100)});}
-   if(!ready)return;
-   // Lost ACKs must never permanently stop the next voice reply.
-   for(const [id,sent] of pending)if(now-sent>1000)pending.delete(id);
-   if(pending.size>=8)return;
-   const id=++sequence;pending.set(id,now);panelPort.postMessage({type:'pcm',sequence:id,sentAt:now,samples:message.samples});
+   if(!ready||message.route!==route)return;
+   // In direct mode the SDK is only a visual consumer. With synchronized
+   // output, every forwarded packet is also part of the audible stream.
+   // End a stuck capture so that the browser restores the source audio.
+   if(route){
+    if(pending.size>=50){void stop('failed','unavailable');return;}
+   }else{
+    for(const [id,sent] of pending)if(now-sent>1000)pending.delete(id);
+    if(pending.size>=8)return;
+   }
+   const id=++sequence;pending.set(id,now);
+   panelPort.postMessage({type:'pcm',sequence:id,sentAt:now,sync:route?1:0,samples:message.samples});
   });
   port.onDisconnect.addListener(()=>{if(capturePort===port){capturePort=null;void stop('failed','offscreen');}});
  }else if(port.name==='panel'&&launchId&&port.sender.url===chrome.runtime.getURL('panel.html')+'#'+launchId){
@@ -113,9 +126,20 @@ chrome.runtime.onConnect.addListener(port=>{
   void chrome.storage.local.get('companion').then(value=>{if(panelPort===port)port.postMessage({type:'preferences',value:value.companion||null,host:sourceOrigin});});
   port.onMessage.addListener(message=>{
    if(panelPort!==port)return;
-   if(message.type==='ready'&&state.status==='capturing'){ready=true;pending.clear();}
-   if(message.type==='not-ready'){ready=false;pending.clear();}
-   if(message.type==='ack')pending.delete(message.sequence);
+   if(message.type==='ready'&&state.status==='capturing'&&!ready){
+    ready=true;playbackRoute(message.sync===1);
+   }
+   if(message.type==='not-ready'&&ready){ready=false;playbackRoute(false);}
+   if(message.type==='ack'&&pending.has(message.sequence)){
+    // Ordered delivery means an ACK also covers earlier packets. A lost
+    // acknowledgement must not slowly exhaust the synchronized queue.
+    if(route){
+     for(const id of pending.keys()){
+      if(id>message.sequence)break;
+      pending.delete(id);
+     }
+    }else pending.delete(message.sequence);
+   }
    if(message.type==='stop')void stop();
    if(message.type==='unavailable')void stop('failed','unavailable');
    if(message.type==='save'&&state.status==='capturing'&&typeof message.avatar==='string'&&/^[\w-]{1,48}$/.test(message.avatar)&&typeof message.consent==='boolean'){

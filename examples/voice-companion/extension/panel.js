@@ -16,7 +16,7 @@ function waitForBridge(url){
 const port=chrome.runtime.connect({name:'panel'});
 function relay(value){try{port.postMessage(value);}catch{}}
 function send(value){frame.contentWindow?.postMessage(value,origin);}
-function capture(){if(loaded)send({type:'capture-state',active:state.status==='capturing'});}
+function capture(){if(loaded)send({type:'capture-state',active:state.status==='capturing',sync:1});}
 document.documentElement.lang=zh?'zh':'en';
 const settings=document.querySelector('#settings'),stop=document.querySelector('#stop');
 settings.title=words.settings;settings.setAttribute('aria-label',words.settings);stop.title=words.stop;stop.setAttribute('aria-label',words.stop);
@@ -58,7 +58,7 @@ window.addEventListener('message',event=>{
  }
  if(!loaded)return;
  if(message?.type==='unavailable'){relay({type:'unavailable'});return;}
- if(message?.type==='ready'){document.body.classList.add('connected');relay({type:'ready'});}
+ if(message?.type==='ready'){document.body.classList.add('connected');relay({type:'ready',sync:message.sync===1?1:0});}
  if(message?.type==='not-ready'){document.body.classList.remove('connected');relay({type:'not-ready'});}
  if(message?.type==='ack'&&Number.isSafeInteger(message.sequence))relay({type:'ack',sequence:message.sequence});
  if(message?.type==='save'){
