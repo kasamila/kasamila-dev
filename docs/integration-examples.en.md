@@ -2,11 +2,11 @@
 
 # Kasamila integration examples
 
-For a full-head template, see [V8.5 with SDK 3.1.7](native-v8.en.md). The player keeps the selected pose and eye settings while idle. V8 continues to use SDK 3.0.17.
+For a full-head template, see [V8.5 with SDK 3.1.7](native-v8.en.md). The player keeps the selected pose and eye settings while idle.
 
 [kasamila/kasamila-dev](https://github.com/kasamila/kasamila-dev) is the public home for API/SDK documentation, upgrade notes, examples and platform integrations. System core remains private.
 
-The V8 browser examples target Web SDK **3.0.17**.
+The V8.5 browser examples target Web SDK **3.1.7**.
 
 ## Available now
 

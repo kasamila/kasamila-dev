@@ -1,393 +1,84 @@
 [English](api_v1_geometry_runtime_guide.en.md) | [简体中文](api_v1_geometry_runtime_guide.md)
 
-> SDK 2.1：GLSL/ONNX 加密与 Runtime 临时授权，第三方无需配置解密密钥。参见 [AILIVE 升级与保护说明](sdk_2_1_protected_runtime.md)。固定 2.0.0 仍受支持。
+# 浏览器端全头渲染与资源托管
 
-# Kasamila 几何模型 API / Web SDK 第三方接入指南
+Kasamila 的新模板使用 V8.5。示例固定 Web SDK 3.1.7。可先在工作区试看，再按本文在应用中接入。完整示例和能力要求见 [V8.5 全头接入指南](https://www.kasamila.com/portal/docs/native-v8?lang=zh)。
 
-全头模板请参阅 [V8.5 与 SDK 3.1.7 接入指南](native-v8.md)。待机时保留所选姿态和眼控。V8 模板继续使用 SDK 3.0.17。
+## 浏览器示例
 
-> SDK 2.1.0 已上线：请先阅读[新 Runtime 版本契约](sdk_2_runtime_release_contract.md)。不兼容 SDK 1 或旧可变入口。本文固定版本检查仅适用于显式 pinned 的样例，不能与服务端全局最新版本比较。后端须透传 Session 返回的 sdk，网页使用 bootstrap 加载。HLS 已内置。现在可以按清单迁移。
+运行 [examples/geometry-runtime-web](https://github.com/kasamila/kasamila-dev/tree/main/examples/geometry-runtime-web)。先从 `GET /api/v1/runtime/releases` 确认版本为 `supported`，能力包含 `v85-whole-head-v1`。示例后端使用 `v8SessionOptions` 声明所需能力。使用内容安全策略时，允许页面嵌入 SDK 所用的同源 iframe，并按实际部署来源设置脚本、连接、媒体和 Worker 权限。Worker 使用 Blob URL 时在所属文档的策略里允许 `worker-src blob:`。待机状态保留所选姿态和眼控。在 `onV8SpeechReady` 回调后播放语音。
 
+## 选择模板和托管密文
 
-本文是几何模型模板的正式第三方接入说明，适用于 Kasamila API v1 和 Web SDK
-`2.1.0`。自 2026-09-20 起，几何训练是唯一可创建和运行的模板处理模式：它通过离线计算生成逐帧跟踪、网格、口腔材质和校准数据组成的几何模型，不训练人物专属神经网络权重，
-但仍需要离线执行全片人脸追踪、MediaPipe 468 点数据生成、V7 口腔处理、材质先验、
-几何轨道打包和质量门禁。
+后端使用 `Authorization: Bearer <API key>` 请求 `GET /api/v1/runtime/catalog`，根据 `data.next_cursor` 翻页。在 `data.items[].templates[]` 里选择已发布的 `runtime_pipeline = v8.5`。保留 12 位数字人 ID 和 3 位模板编号的前导零。将密钥注入后端的 `KASAMILA_API_KEY`，在公开示例仓库根目录运行下列命令。
 
-SDK `2.1.0` 在源牙清理与声音驱动牙齿显隐的基础上，为开口原片增加了通用的动态
-闭合唇缝重建。接触层使用几何模型内经过鲁棒取样、离线时序滤波和运行时平滑的双唇
-材质色，减少逐帧源视频唇边的影响，旨在抑制牙齿、高光及压缩噪声在 IDLE、静音或
-闭合音中形成游荡乳白像素、双排亮片或肉色补片；个别模板仍需按实际效果验收，不能保证消除所有伪影。唇缝随声音
-开度连续淡出，真正张开后仍由 V7 WebGL renderer 平滑生成上下牙。该变更不依赖
-模板编号，也不需要重新进行几何训练。
-
-可运行代码位于
-[`examples/geometry-runtime-web`](../examples/geometry-runtime-web/README.md)。
-
-## 1. 架构和责任边界
-
-```text
-模板所有者上传原片
-        │
-        ▼
-Kasamila Worker：V7 口腔处理 + 468 点跟踪 + Mouth Rig + geometry track
-        │
-        ├── Kasamila 托管：mesh、rig、材质、几何分块、Runtime Manifest
-        └── 交付规范媒体：原背景 MP4 或 Packed Matte MP4
-                                  │
-                                  ▼
-接入方：按 2 秒切成 HLS，上传自己的 CDN，保存 kasamila-media.json
-                                  │
-商户后端：永久 API Key → 短期 Runtime Token
-                                  │
-浏览器：HLS + Kasamila 几何数据 + 音频 → WebGL 实时渲染
+```sh
+python scripts/stage_v8.py "$KASAMILA_AVATAR_ID-$KASAMILA_TEMPLATE_CODE" --pipeline v8.5 --cache ./private-cache --output ./media-head
 ```
 
-几何数据归 Kasamila API/SDK 管理；模板视频的生产存储、CDN、带宽、签名和 HLS
-传输归接入方管理。短片和长片使用完全相同的 HLS 接口，不存在“小于某时长就整段
-下载”的另一套几何协议。
+脚本通过 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` 下载资源，校验 `X-Content-SHA256`、`X-V8-Manifest-SHA256` 和密文对象。中断后沿用相同缓存，输出路径须为未使用的新目录。缓存必须留在站点目录之外。仅将已验证的目录交给受控的静态站点，按业务来源配置 CORS。将 `KASAMILA_RESOURCE_BASE_URL` 设为以斜杠结尾的 HTTPS 地址。无需单独请求语音包。
 
-## 2. 当前生产模式
+## 准备浏览器页面
 
-| 项目 | 生产契约 |
+将 `APP_ORIGIN` 配置为业务页面的来源，包含协议、主机和非默认端口，在 API 密钥允许列表中登记完全相同的来源。资源地址须指向以斜杠结尾的目录。跨域时，资源服务器要允许该来源读取文件。不要把缓存目录、长期密钥或授权请求头发给资源托管方。
+
+页面放置有实际宽度和高度的 `<kasamila-avatar>`。按模板的宽高比布局，预留空间。输出模式默认使用 `original`，只有当 `available_output_modes` 包含 `transparent` 时才请求透明输出。使用透明模板时，在浅色和深色背景上检查头发边缘与静止背景。
+
+请先检查浏览器具备 WebGL 2 支持。语音后端可使用 WASM。设备及浏览器支持时还可选择 WebGPU。移动端切换角色时先销毁当前播放器，再申请并初始化新的会话。
+
+## 切换模型与风格
+
+自托管时只下载一个全头资源包，里面包含 Flash、Pro 和 C、M、J 三种风格。示例默认使用 Flash。通过 `KASAMILA_V8_MODEL=pro` 启动 Pro，或在两次发言之间调用 `await avatar.setV8Model('pro')`。读取 `avatar.v8Model` 确认当前档位。切换不会重置会话计时。
+
+## SDK 3.1.7 的待机动作
+
+全头播放器就绪后，先不播放声音，观察画面。等待流式语音、音频自然结束或调用 `await avatar.stop()` 后，数字人都沿用当前姿态和眼控。无需发送静音 PCM，也无需反复调用播放接口。隐藏标签页会暂停待机绘制，会话仍继续计时。结束使用时调用 `await avatar.destroy()`。
+
+| 当前设置 | 待机时的表现 |
 | --- | --- |
-| 构建字段 | `build_mode=geometry`；可省略 |
-| 额度 | `geometry_templates`，每个 ready 模板核销 1 额度 |
-| 人物专属模型 | 不训练 |
-| 预处理 | V7 分割、逐帧 468 点、动态 ROI 与质量门禁 |
-| 浏览器口腔 renderer | 完整 V7 几何、材质、遮挡与牙齿链 |
-| Runtime 默认口型 | C |
-| 可选口型 | C/G/H/I；I 仍为显式候选 |
-| 长短片媒体 | 统一 HLS + 对齐的几何分块 |
+| 视频未指定外部姿态 | 按原视频时间轴播放头部和身体动作。 |
+| 单图未指定外部姿态 | 头部保持照片姿态，眼睛按眼控设置活动。需要头动时选择公共姿态。 |
+| 公共姿态或导入的姿态 | 头颈沿所选轨迹运动。用 `await avatar.setV85Pose(null)` 恢复自身姿态。 |
+| `a2f` 和 `auto` | A2F 根据当前情绪驱动眼周、眼睑和眼球，眨眼控制器补充闭眼动作。 |
+| `a2f` 和 `native` | 完全使用模型眼动，有时不会出现完整眨眼。 |
+| 视频的 `template` | 保留接收人物原视频的眼神和眨眼，换用其他人的姿态也一样。单图使用 A2F。 |
 
-人物专属 MouthUNet 和 V7+v29 混合模式已经退役。历史记录只用于审计，不能创建、
-重试或运行。对外支持能力和变更说明见
-[版本公告](https://www.kasamila.com/portal/releases)。
+创建新会话前，确认 SDK `3.1.7` 同时支持 `v85-idle-motion-v1` 和 `v85-idle-expression-v1`。已有会话继续使用原版本。回退到 3.1.2 时可沿用原密文目录，移除待机表情能力要求。回退到 3.1.1 时还要移除待机动作能力要求。
 
-模板构建通过 Portal 登录会话和 CSRF 保护，不使用 Runtime API Key。第三方只消费
-已经 ready 的模板时，可以跳过构建 API，直接从目录和 Runtime Session 开始。
+### 待机与说话时的表情
 
-几何构建的排队请求为：
+官网试看和体验默认选中“温和友好”。SDK 和 API 仍默认使用 `Neutral`。如需与官网一致，创建时传入 `emotion: 'Joy', strength: 0.55`，或调用 `await avatar.setEmotion('Joy', 0.55)`。示例服务端可设置 `KASAMILA_EMOTION=Joy` 和 `KASAMILA_STRENGTH=0.55`。调用 `await avatar.setEmotion('Neutral', 0)` 可将情绪归零。`friendly` 是官网预设名称，SDK 参数使用 `Joy`。
 
-```http
-POST /api/v1/avatars/{avatar_id}/templates/{template_code}/train
-Content-Type: application/json
-X-CSRF-Token: …
-Idempotency-Key: geometry-999000000001-001-v1
+待机时，嘴角和脸颊会随当前表情变化，双唇保持自然静息状态。模板眼控仍保留原视频的眼神和眨眼。说话中调整表情时，从 A2F 下一帧尚未推理的动作开始生效。已缓冲的画面保留原表情。牙齿受光调整只作用于可见牙冠，保留嘴唇接触处的阴影。
+
+在全头实例就绪后、两段语音之间切换眼动和姿态。中性会将情绪归零，其他十种情绪的幅度范围为 0 到 1。
+
+```js
+await avatar.setEmotion('Neutral', 0)
+await avatar.setV85Eyes('a2f', 'auto')
+const tracks = await avatar.listV85Poses()
+if (tracks.length) await avatar.setV85PublicPose(tracks[0].id)
 ```
 
-```json
-{
-  "upload_id": "00000000-0000-4000-8000-000000000000",
-  "background_mode_confirmation": "original",
-  "build_mode": "geometry",
-  "epochs": 1,
-  "priority": 0,
-  "max_retries": 2
-}
-```
+调用 `setV85Eyes('a2f', 'native')` 只用模型眼动。视频还可以调用 `setV85Eyes('template')` 保留自身眼动。通过 `GET /api/v1/runtime/poses` 列出公共姿态。按目录中的 SHA-256 核对 `GET /api/v1/runtime/poses/041-001` 返回的原始字节后，将 JSON 文本传给 `setV85Pose`。外部姿态只提供相对头颈动作，接收者保留自己的表情、背景和眼部设置。调用 `setV85Pose(null)` 恢复默认。
 
-`epochs` 在 geometry 模式固定按 1 处理，只是兼容字段。额度查询：
+Flash 目标为 60 fps，Pro 目标为 30 fps。请在目标设备上按模板原始宽高测量实际播放速度。
 
-```http
-GET /api/v1/training/entitlement
-```
+### 在手机上检查播放
 
-## 3. 查询可用模板
+WASM 和 WebGPU 负责语音推理。两者都通过 WebGL 2 绘制全头画面。SDK 3.1.7 在手机上先画好一整帧，再更新可见画布，保留模板原始宽高。可用时通过位图交接，否则复制到独立的显示画布。
 
-永久 `ks_live_`/`ks_test_` Key 只能在商户后端使用：
+在页面可见时让数字人先待机几秒，再播放一段连续语音。读取播放结果的 `health`，分别比较 `idleRefreshFPS` 和 `refreshFPS`。它们是待机和说话时提交画面后按浏览器刷新回调去重的帧率。样本不足时值为空。开发者还可以检查 `displayPath`、`longestRefreshGapMs`、`skippedFrames` 和 `rebufferCount`。
 
-```http
-GET https://www.kasamila.com/api/v1/runtime/catalog?visibility=all&orientation=all
-Authorization: Bearer ks_live_REDACTED
-```
+`wallFPS` 统计提交速度。同一刷新周期内可能提交多帧。浏览器计数无法直接测量屏幕实际显示的画面，请分别在目标手机的系统浏览器和应用内浏览器检查。
 
-几何模板的关键字段：
+## 故障排查
 
-```json
-{
-  "template_id": "999000000001-001",
-  "build_mode": "geometry",
-  "media_delivery": "hls",
-  "available_output_modes": ["original", "transparent"],
-  "transparent_behavior": "alpha_composite",
-  "mouth_profile": "C",
-  "mouth_parameters": {
-    "teeth_scale": 1,
-    "mask_offset": 0,
-    "openness_scale": 1,
-    "width_scale": 1,
-    "left_openness_scale": 1,
-    "left_width_scale": 1
-  }
-}
-```
-
-以 `build_mode` 和 `media_delivery` 决定前端是否需要 `templateMedia`，不要根据视频
-时长猜测模式。目录不返回长期视频地址；运行时几何数据只通过短期 Manifest 签发。
-
-## 4. 创建 Runtime Session
-
-商户后端调用：
-
-```javascript
-const response = await fetch('https://www.kasamila.com/api/v1/runtime/sessions', {
-  method: 'POST',
-  headers: {
-    Authorization: `Bearer ${process.env.KASAMILA_API_KEY}`,
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify({
-    avatar_id: '999000000001',
-    template_code: '001',
-    origin: 'https://app.example.com',
-    input_modes: ['file', 'audio_url', 'pcm_stream', 'tts_stream'],
-    output_mode: 'original',
-    max_duration_seconds: 600
-  })
-});
-const payload = await response.json();
-if (!response.ok) throw new Error(payload.error?.message || `Kasamila ${response.status}`);
-```
-
-响应包含：
-
-```json
-{
-  "data": {
-    "session_id": "rts_…",
-    "client_token": "ks_rt_…",
-    "sdk_version": "2.1.0",
-    "expires_at": "2026-09-20T12:00:00Z",
-    "build_mode": "geometry",
-    "media_delivery": "hls",
-    "output_mode": "original",
-    "output_behavior": "original",
-    "mouth_profile": "C"
-  }
-}
-```
-
-商户自己的 Token 交换接口必须先验证终端用户登录和模板使用权限，再把
-`client_token` 返回浏览器。不要把永久 Key、完整 Kasamila 响应或签名资产 URL
-写入日志。
-
-## 5. 规范媒体与 HLS 描述符
-
-### 5.1 原背景
-
-从 Portal/受授权管理交付取得几何模板的规范 `preview_video` 和 `media_contract`，
-然后运行：
-
-```bash
-python scripts/package_template_hls.py canonical.mp4 ./hls-original \
-  --public-url https://media.example.com/avatar/999000000001/001/original \
-  --timeline-id <media_contract.timeline_id> \
-  --frame-count <media_contract.frame_count> \
-  --fps <media_contract.fps> \
-  --width <media_contract.width> \
-  --height <media_contract.height> \
-  --layout original \
-  --source-sha256 <media_contract.canonical_video_sha256>
-```
-
-### 5.2 透明背景
-
-透明输出必须使用规范 `preview_video_matte`，不能把普通 HLS 当作 Alpha 视频：
-
-```bash
-python scripts/package_template_hls.py canonical-matte.mp4 ./hls-transparent \
-  --public-url https://media.example.com/avatar/999000000001/001/transparent \
-  --timeline-id <media_contract.timeline_id> \
-  --frame-count <media_contract.frame_count> \
-  --fps <media_contract.fps> \
-  --width <media_contract.width> \
-  --height <media_contract.height> \
-  --layout packed_matte \
-  --matte-layout-json '{"color_region":[0,0,0.6666666666666666,1],"matte_region":[0.6666666666666666,0,0.3333333333333333,0.5]}' \
-  --source-sha256 <media_contract.packed_matte_sha256>
-```
-
-脚本验证 SHA-256、CFR 帧率、帧数、时长、尺寸和透明布局，生成 2 秒独立 fMP4
-HLS，并写出 `kasamila-media.json`。上传整个输出目录且不要再次转码。
-
-描述符字段：
-
-| 字段 | 说明 |
+| 现象 | 检查方法 |
 | --- | --- |
-| `delivery` | geometry 固定为 `hls` |
-| `url` | 接入方 HTTPS HLS VOD 播放列表 |
-| `timelineId` | 必须等于 Manifest `media_contract.timeline_id` |
-| `frameCount` / `fps` | 必须匹配规范 CFR 时间线 |
-| `width` / `height` | 逻辑人物画面尺寸；Packed Matte 的物理解码宽度由布局推导 |
-| `layout` | 原背景为 `original`，透明为 `packed_matte` |
-| `segmentDuration` | v2 几何轨道固定与 `geometry_track.chunk_seconds` 相同，当前为 2 |
-| `canonicalVideoSha256` | 打包输入 MP4 的摘要，原背景与 Packed Matte 使用各自契约摘要 |
-| `matteLayout` | 仅 Packed Matte 必填，必须与契约完全一致 |
-
-同一透明模板若同时开放原背景与透明输出，应分别保存两个描述符，并按 Runtime
-Session 的实际 `output_mode` 返回对应描述符。
-
-## 6. 浏览器 SDK
-
-```html
-<div id="avatar" style="width:540px;height:960px"></div>
-<script type="module">
-  import { loadKasamila } from "https://www.kasamila.com/sdk/bootstrap/1/loader.mjs";
-  const response = await fetch("/api/runtime-token", {
-    method: "POST", credentials: "same-origin"
-  });
-  const bootstrap = await response.json();
-  if (!response.ok) throw new Error("Runtime bootstrap failed");
-  const Kasamila = await loadKasamila(bootstrap.sdk, "https://www.kasamila.com");
-  const player = await Kasamila.create({
-    element: document.querySelector("#avatar"),
-    sessionToken: bootstrap.sessionToken,
-    templateMedia: bootstrap.templateMedia
-  });
-  window.addEventListener("pagehide", () => player.destroy(), { once: true });
-</script>
-```
-
-Safari 使用原生 HLS；其他支持的浏览器使用不可变 SDK 包内的 hls.js。SDK 将 HLS 前向缓冲限制为 12 秒、最大 30 秒，后向
-缓冲限制为 15 秒，并按需读取 Kasamila 的 2 秒几何数据分块。当前 SDK 在开始播放
-前会保持视频暂停，完成首块几何数据、纹理和口型运行时初始化后再从第 0 帧启动；
-几何轨道保留六个分块、最多提前读取三个分块，并在结尾提前读取第 0 块以覆盖 loop。
-
-几何分块的 gzip 解压和 JSON 解析在 Blob Worker 中完成，避免每两秒阻塞浏览器渲染
-主线程。视频的解码帧 PTS 是唯一模板时钟，`playbackRate` 固定为 `1.0`；SDK 不会
-通过临时加速追赶几何数据。数据尚未到达时仍会暂停媒体时钟以保证帧级对齐，但在
-正常网络和允许 Worker 的 CSP 下，应由预取覆盖而不是形成周期性停顿。
-
-SDK 会拒绝以下情况，而不是静默错位播放：
-
-- geometry 模板没有 `templateMedia`；
-- `timelineId`、帧数、fps 或逻辑尺寸不一致；
-- HLS 分片时长与几何分块时长不一致；
-- 原背景/透明布局与 Session 输出模式不一致；
-- 规范媒体 SHA-256 身份不匹配。
-
-### 6.1 声音输入
-
-```javascript
-await player.setAudioFile(fileOrHttpsUrl);
-await player.setAudioUrl(corsEnabledTemporaryUrl);
-await player.setPcmStream(readable, { sampleRate: 16000 });
-await player.setPcmStream(ttsReadable, { mode: 'tts_stream', sampleRate: 16000 });
-await player.setMicrophone();
-await player.setMediaStreamTrack(remoteRtcAudioTrack);
-await player.connectAudioNode(node, audioContext, { mode: 'tts_stream' });
-player.stop();
-await player.destroy();
-```
-
-Session 必须包含对应 `input_modes`。生产 TTS 优先使用可解码音频文件，或 16 kHz
-单声道 Int16/Float32 PCM。`speechSynthesis` Demo 无法取得 PCM，仅能近似驱动，不应
-作为口型质量验收。
-
-### 6.2 口型档位
-
-- C：生产默认，第三方上线默认使用。
-- G/H：显式对比候选。
-- I：仅 geometry 模板可选，仍是显式候选，不会因模板是 geometry 自动启用。
-
-```javascript
-await player.setProfile('C');
-const current = player.getMouthConfiguration();
-```
-
-档位切换只作用于当前实例，不写回模板。模板级保存由管理 Portal 或受授权模板
-PATCH 完成。
-
-### 6.3 IDLE 和时间轴
-
-Runtime 初始化时模板从第 0 帧开始播放。IDLE 会完整播放模板并在结尾循环；声音
-开始时从当时的 IDLE 位置继续，不会自动 seek 到第 0 帧。声音结束后视频仍从当前
-位置继续。调用 `stop()` 只停止声音和口型输入，不停止或重置模板视频。
-
-## 7. CDN、CORS 与 CSP
-
-HLS 媒体域至少需要：
-
-```http
-Access-Control-Allow-Origin: https://app.example.com
-Access-Control-Allow-Methods: GET, HEAD, OPTIONS
-Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges, ETag
-```
-
-MIME 建议：
-
-- `.m3u8`: `application/vnd.apple.mpegurl`
-- `.m4s` / `init.mp4`: `video/mp4`
-- `kasamila-media.json`: `application/json`
-
-推荐 CSP 起点：
-
-```text
-script-src 'self' https://www.kasamila.com;
-connect-src 'self' https://www.kasamila.com https://media.example.com;
-media-src 'self' https://www.kasamila.com https://media.example.com blob:;
-worker-src 'self' blob:;
-img-src 'self' https://www.kasamila.com data: blob:;
-```
-
-SDK `2.1.0` 在第三方 Origin 上会通过 CORS 读取 Audio2Viseme Worker、牙齿纹理和渲染资产，再创建当前
-页面 Origin 的口型与几何解码 Blob Worker，因此 `worker-src blob:` 是必需项。不要把 hls.js URL
-暴露成用户可输入字段；固定部署到自己的可信静态域。
-
-第三方只应加载 `/sdk/releases/2.1.0/kasamila.js` 并调用 `Kasamila.create()`。不要直接加载
-`custom_live_geometry_ghi_v7.js`，也不要只复制 SDK 入口文件：V7 renderer、牙齿
-纹理、Audio2Viseme Worker 和其他静态依赖必须保持同一版本和完整路径。SDK 会从
-Kasamila 脚本 Origin 加载这些资源，媒体仍从接入方 HLS Origin 加载。
-
-## 8. 透明输出
-
-以 `player.getOutput()` 的实际值为准：
-
-```javascript
-const output = player.getOutput();
-// { requestedMode, mode, behavior, strategy, availableModes, transparentCanvas }
-```
-
-只有 `mode === 'transparent'` 且 `transparentCanvas === true` 才表示最终 Canvas 带
-透明通道。普通背景模板请求透明可能返回 `original_passthrough`，应用不能只根据
-请求参数假定已经透明。
-
-## 9. 常见错误
-
-| 错误/现象 | 原因与处理 |
-| --- | --- |
-| `origin_not_allowed` | API Key 白名单没有 Session 请求中的精确 Origin |
-| `runtime_origin_mismatch` | 浏览器 `location.origin` 与 Token 绑定 Origin 不同 |
-| `runtime_session_expired` | 重新由商户后端签发短期 Token |
-| `runtime_media_contract_invalid` | 模板 V7/几何/媒体契约不完整，不能在前端绕过 |
-| `Template media timeline does not match…` | 描述符属于其他模板版本或被手工修改 |
-| `Geometry templates require HLS…` | geometry 不能使用 progressive 描述符 |
-| `HLS segment duration…` | 重新按契约的 2 秒分片打包 |
-| HLS 403/签名过期 | 接入方 CDN 签名生命周期短于 Runtime Session；重新签发描述符 URL |
-| HLS CORS 错误 | 检查播放列表、初始化段和所有媒体段的响应头 |
-| Worker 被 CSP 拦截 | 增加 `worker-src blob:`，并允许连接 Kasamila 静态域 |
-| 视频周期卡顿或忽快忽慢 | 确认实际加载当前 SDK 2.1.0、Blob Worker 未被 CSP 拦截、几何 bundle 的 Range 请求返回 `206`，且 HLS 媒体段可以持续预缓冲；不要由业务代码修改 `video.currentTime` 或 `playbackRate` |
-| 有口型但没有牙齿 | 确认 SDK 为 2.1.0、牙齿纹理返回 200、`teeth_scale > 0`，且没有第三方旧嘴层覆盖 SDK Canvas |
-| I 不可选 | 模板不是 geometry，或调用方把候选档位当成默认档位 |
-| 本地音频无口型 | Session 未授权 `file`，浏览器音频未由手势解锁，或文件不可解码 |
-
-## 10. 上线检查表
-
-- 永久 API Key 只在 Secret Manager/商户后端，浏览器只拿 `ks_rt_`。
-- Token 交换接口具备用户登录、模板授权、限流和错误脱敏。
-- `build_mode=geometry` 时始终返回与输出模式匹配的 `templateMedia`。
-- HLS 是 2 秒独立 fMP4 VOD，已测试首播、跨段、seek、loop、断网重试和签名过期。
-- 长时播放保持 `1.0` 倍速，几何 Range 预取没有形成固定 2 秒周期的暂停/恢复。
-- 原背景和 Packed Matte 分别核验摘要、帧数、fps、时长和逻辑尺寸。
-- CDN CORS、MIME、缓存键和签名参数正确。
-- CSP 允许 Kasamila 脚本/连接、媒体 CDN 和 Blob Worker。
-- 不直接加载内部 renderer；牙齿、上下唇遮挡和内唇材质由完整 V7 SDK 链统一渲染。
-- 默认使用 C；G/H/I 仅在明确的 A/B 测试中启用。
-- 文件、PCM/TTS、MIC、RTC 只申请实际需要的 `input_modes`。
-- Windows/macOS/iOS/Android 真机验证音频解锁、后台恢复、内存和长时循环。
-- 页面卸载和 SPA 组件销毁调用 `destroy()`。
-
-## 数字人展示图片
-
-头像、全身图和模板展示图支持 JPEG、PNG 和静态 WebP，每张最大 20 MiB。上传 WebP 时使用 `.webp` 后缀和 `image/webp`，服务端会核验图片内容。训练素材和牙齿参考照片仍按各自的格式要求提交。
+| 目录没有新版本 | 确认已在工作区接受该版本、密钥归属正确、分页已读完。 |
+| 创建会话时版本冲突 | 核对模板的 `runtime_pipeline`，再核对 `client.sdk_version` 和资源目录。密文只能使用匹配的目录。 |
+| 第一帧出现但没有声音 | 查看准备状态，等待语音就绪。确认已在用户手势中启动音频，并且会话允许本次输入类型。 |
+| 第二次换人失败 | 等待前一播放器的销毁完成。新会话必须使用自己的令牌和清单。 |
+| 播放不流畅 | 用同一音频记录实际刷新、音频中断、跳帧与重新缓冲。分别测首次加载和命中缓存后的加载。 |
+| 推理已结束 | 主动结束会话。记录状态码与请求标识，排查日志中不要包含令牌。 |

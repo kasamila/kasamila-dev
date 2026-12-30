@@ -1,285 +1,84 @@
 [English](api_v1_geometry_runtime_guide.en.md) | [简体中文](api_v1_geometry_runtime_guide.md)
 
-> SDK 2.1: encrypted GLSL/ONNX with temporary Runtime licensing; no caller-side key setup. See [AILIVE upgrade and protection notes](sdk_2_1_protected_runtime.en.md). Pinned 2.0.0 remains supported.
+# Full-head rendering and resource hosting
 
-# Geometry models: API / Web SDK integration
+New Kasamila templates use V8.5. The examples pin Web SDK 3.1.7. Preview in Workspace before integrating with your own application. See the [V8.5 full-head guide](https://www.kasamila.com/portal/docs/native-v8?lang=en).
 
-For a full-head template, see [V8.5 with SDK 3.1.7](native-v8.en.md). The player keeps the selected pose and eye settings while idle. V8 continues to use SDK 3.0.17.
+## Browser example
 
-> SDK 2.1.0 released: read the [new Runtime release contract](sdk_2_runtime_release_contract.en.md) before integration. SDK 1 and mutable entry URLs are retired. This guide's fixed version checks apply only to explicitly pinned examples, not to a server-global latest version. Forward the Session response's sdk object from your backend and load it with the bootstrap. HLS is bundled. Production supports this release; use the one-time migration checklist.
+Run [examples/geometry-runtime-web](https://github.com/kasamila/kasamila-dev/tree/main/examples/geometry-runtime-web). Verify that `GET /api/v1/runtime/releases` reports `supported` and `v85-whole-head-v1` before creating the session. The server declares capabilities through `v8SessionOptions`. With a content security policy, allow the SDK iframe and configure script, connection, media and Worker origins for your deployment. If the Worker uses a Blob URL, include `worker-src blob:` in the owning document's policy. Idle playback uses the selected pose and eye controls. Start speech after `onV8SpeechReady`.
 
+## Select a template and host the encrypted files
 
-For Kasamila API v1 and Web SDK **2.1.0**. Geometry training is the supported template-processing mode. It computes face tracking, per-frame MediaPipe 468-point geometry, V7 oral assets, materials and calibration; it does not train person-specific neural-network weights.
+On your backend, call `GET /api/v1/runtime/catalog` with `Authorization: Bearer <API key>`. Follow `data.next_cursor` and find a published `runtime_pipeline = v8.5` entry in `data.items[].templates[]`. Keep the 12-digit avatar ID and three-digit template code as strings with leading zeros. Supply `KASAMILA_API_KEY` through the server environment and run the command from the public example repository root.
 
-The V7 chain reconstructs lips, oral surfaces, occlusion and procedural teeth. SDK 2.1.0 retains the existing dynamic closed-lip contact layer using stable template materials, intended to reduce source-teeth/highlight artifacts in idle and closed-mouth frames. It does not guarantee removal of every artifact; assess each template's actual visual result.
-
-See the [Runtime/Agent guide](api_v1_runtime_integration_guide.en.md), [upgrade checklist](sdk_1_11_0_third_party_migration.en.md), and [runnable browser example](../examples/geometry-runtime-web/README.en.md).
-
-## 1. Architecture and ownership
-
-```text
-Owner uploads source video
-    -> Kasamila geometry training: V7 + 468-point tracking + rig + tracks
-        -> Kasamila: geometry chunks, rig, materials, calibration and Manifest
-        -> Canonical media delivery: original MP4 or packed-matte MP4
-    -> Integrator: package canonical media as 2-second HLS and host on its CDN
-Backend: permanent API Key -> short-lived Runtime Token
-Browser: integrator HLS + Kasamila geometry + audio -> WebGL avatar
+```sh
+python scripts/stage_v8.py "$KASAMILA_AVATAR_ID-$KASAMILA_TEMPLATE_CODE" --pipeline v8.5 --cache ./private-cache --output ./media-head
 ```
 
-Kasamila provides model data and authorized Runtime assets. The integrator owns production media storage, CDN delivery, bandwidth, signing and HLS hosting. Short and long templates use **the same HLS interface**; duration does not select a separate progressive-download protocol.
+The script downloads the asset from `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` and checks `X-Content-SHA256`, `X-V8-Manifest-SHA256` and encrypted objects. Reuse the same cache after an interruption and choose an unused output path. Keep the cache outside the web root. Serve only the verified directory from a controlled static host with CORS for your application origin. Set `KASAMILA_RESOURCE_BASE_URL` to its HTTPS URL ending in a slash. Both speech models are included.
 
-## 2. Production contract and template creation
+## Prepare the browser page
 
-| Item | Contract |
+Set `APP_ORIGIN` to the application origin, including scheme, host and any non-default port. Allowlist that exact origin on the API key. The resource URL must point to a directory ending in a slash. If it is cross-origin, configure CORS on the file host to allow reads from the application. Keep the cache, permanent key and authorization headers off the asset host.
+
+Mount a `<kasamila-avatar>` with a real width and height. Reserve space at the template’s aspect ratio. Request `original` output unless `available_output_modes` includes `transparent` and you need transparency. Check hair edges and the background against both light and dark surfaces.
+
+Check for WebGL 2. Use WASM for speech inference, or WebGPU on supported devices. On mobile, destroy the previous player before requesting and initializing another avatar.
+
+## Models and styles
+
+A single full-head download includes Flash, Pro and styles C, M and J. The example starts with Flash. Set `KASAMILA_V8_MODEL=pro` before starting the backend or call `await avatar.setV8Model('pro')` between utterances. Read `avatar.v8Model` to confirm the current selection. Switching keeps the existing session clock.
+
+## Idle motion in SDK 3.1.7
+
+After the full-head player is ready, watch it before the first word, while it waits for streamed speech, after the file finishes and after `await avatar.stop()`. The same session keeps its pose and eye settings. Do not send silent PCM or poll `play`. The session clock continues until expiry or `await avatar.destroy()`. Hiding the tab pauses idle drawing.
+
+| Setting | What to expect while idle |
 | --- | --- |
-| Build mode | `build_mode=geometry`; may be omitted |
-| Creation credits | `geometry_templates`; one credit for each successful ready template |
-| Person-specific neural model | Not trained |
-| Preprocessing | V7 oral processing, 468 points, dynamic ROI, quality gates |
-| Browser renderer | Complete V7 geometry/material/occlusion/teeth chain |
-| Default mouth profile | C |
-| Explicit candidates | G/H/I; I remains opt-in |
-| Media and data | HLS + aligned geometry chunks for every duration |
+| Video without a pose override | The recording supplies head and body motion on its original timeline. |
+| Portrait without a pose override | The head stays in the photographed position. Choose a public pose to move it. |
+| Public or imported pose | The receiver follows the track. `await avatar.setV85Pose(null)` restores its own pose. |
+| `a2f` + `auto` | A2F drives gaze and the eye area for the selected emotion. The blink controller supplements closure. |
+| `a2f` + `native` | A2F alone controls the eyes. A full blink is not guaranteed. |
+| `template` on video | The receiver retains recorded gaze and blinks, even with another avatar's pose. A portrait uses A2F. |
 
-MouthUNet fine-tuning and the V7+v29 hybrid mode are retired. Their historical records cannot be used for new builds, retries or Runtime sessions.
+Before opening a session, verify that SDK `3.1.7` lists both `v85-idle-motion-v1` and `v85-idle-expression-v1`. Existing sessions keep their pinned version. To roll back to 3.1.2, keep the encrypted directory and remove the expression requirement. For 3.1.1, also remove the idle motion requirement.
 
-Template management/build submission uses an authenticated Portal login with CSRF protection, **not a Runtime API Key**. Integrators that only consume ready templates can skip build submission.
+### Expressions during pauses
 
-```http
-POST /api/v1/avatars/{avatar_id}/templates/{template_code}/train
-Content-Type: application/json
-X-CSRF-Token: <Portal CSRF token>
-Idempotency-Key: geometry-example-001-v1
+Website previews and demos start with a gentle smile. The SDK and API still default to `Neutral`. To match the site, pass `emotion: 'Joy', strength: 0.55` at creation or call `await avatar.setEmotion('Joy', 0.55)`. In the example server, set `KASAMILA_EMOTION=Joy` and `KASAMILA_STRENGTH=0.55`. Use `await avatar.setEmotion('Neutral', 0)` to clear the expression. The website label `friendly` is a preset, not a value for the SDK enum.
 
-{
-  "upload_id": "00000000-0000-4000-8000-000000000000",
-  "background_mode_confirmation": "original",
-  "build_mode": "geometry",
-  "epochs": 1,
-  "priority": 0,
-  "max_retries": 2
-}
+While idle, the cheeks and mouth corners follow the selected expression without generating speech. Template eye mode preserves the recorded gaze and blinks. During speech, changes start at the next A2F frame that has yet to be predicted. Frames already in the playback buffer keep their original expression. Lighting changes on visible tooth surfaces preserve lip contact shadows.
+
+Use these controls on a ready full-head avatar between utterances. Choose one eye mode. Use the neutral setting to reset expression. The ten non-neutral emotions accept values from 0 to 1.
+
+```js
+await avatar.setEmotion('Neutral', 0)
+await avatar.setV85Eyes('a2f', 'auto')
+const tracks = await avatar.listV85Poses()
+if (tracks.length) await avatar.setV85PublicPose(tracks[0].id)
 ```
 
-Use the actual upload ID. `epochs` is retained for compatibility and treated as 1 in geometry mode.
-Inspect template-creation entitlement with authenticated `GET /api/v1/training/entitlement`.
+For model-only timing, call `setV85Eyes('a2f', 'native')`. For recorded video eye motion, call `setV85Eyes('template')`. Use `GET /api/v1/runtime/poses` for the catalog. Check the raw bytes of `GET /api/v1/runtime/poses/041-001` against the listed SHA-256, then pass the JSON text to `setV85Pose`. The track supplies relative head and neck motion. The receiving avatar keeps its own expression, background and eye settings. Call `setV85Pose(null)` to restore the default.
 
-## 3. Select a template and authorize Runtime
+Flash targets 60 fps and Pro targets 30 fps. Check playback at the template’s original dimensions on the target device.
 
-On your backend, query `GET /api/v1/runtime/catalog?visibility=all&orientation=all` using the permanent Key.
+### Check playback on mobile
 
-```json
-{
-  "template_id": "999000000001-001",
-  "build_mode": "geometry",
-  "media_delivery": "hls",
-  "available_output_modes": ["original", "transparent"],
-  "transparent_behavior": "alpha_composite",
-  "mouth_profile": "C",
-  "mouth_parameters": {
-    "teeth_scale": 1, "mask_offset": 0,
-    "openness_scale": 1, "width_scale": 1,
-    "left_openness_scale": 1, "left_width_scale": 1
-  }
-}
-```
+WASM and WebGPU run speech inference. Both use WebGL 2 to draw the full head. SDK 3.1.7 renders a complete frame before updating the visible canvas on phones. It keeps the original dimensions and transfers a bitmap when available, with a separate display canvas as the fallback.
 
-The example ID is fictional. Use the catalog's authorized IDs. Catalog responses are not long-lived video URLs; geometry URLs are issued through the short-lived Runtime Manifest.
+Keep the page visible. Let the avatar idle for a few seconds, then play a continuous speech sample. In the playback result, compare `health.idleRefreshFPS` with `health.refreshFPS`. These estimates count distinct browser refresh callbacks after frame submission during idle and speech. They can be null when there are too few samples. Also check `displayPath`, `longestRefreshGapMs`, `skippedFrames` and `rebufferCount` under `health`.
 
-Your authenticated backend then creates `POST /api/v1/runtime/sessions`:
+`wallFPS` measures frame submissions. Several frames can arrive before a single refresh. Browser counters cannot measure the physical display directly. Check the system browser and the in-app browser on the target phone separately.
 
-```json
-{
-  "avatar_id": "999000000001",
-  "template_code": "001",
-  "origin": "https://app.example.com",
-  "input_modes": ["file", "audio_url", "pcm_stream", "tts_stream"],
-  "output_mode": "original",
-  "max_duration_seconds": 600
-}
-```
+## Troubleshooting
 
-Use permanent-Key Bearer authorization. Return only the short-lived client Token and a trusted descriptor matching the response's **actual** `output_mode`.
-Key response fields include `session_id`, `client_token`, `expires_at`, `sdk_version`, `build_mode`, `media_delivery`, `output_mode`, `output_behavior`, `mouth_profile` and `mouth_parameters`.
-
-Protect your token-exchange endpoint with end-user authentication, template authorization and rate limits. Do not log Keys, Tokens, complete Manifests or signed URLs. Ordinary Runtime sessions are billed from creation, including idle; see [billing and termination](api_v1_runtime_integration_guide.en.md).
-
-## 4. Canonical media and HLS packaging
-
-Obtain the authorized canonical `preview_video` and `media_contract` through Portal/delivery. For transparent output obtain `preview_video_matte`. Do not substitute an unprocessed source video.
-
-Requires Python 3 and FFmpeg/ffprobe. Run from the public repository root. The variables below must be filled from the delivered contract, not estimated manually.
-
-### Original background
-
-```bash
-python scripts/package_template_hls.py canonical.mp4 ./hls-original \
-  --public-url https://media.example.com/avatars/999000000001/001/original \
-  --timeline-id "$TIMELINE_ID" \
-  --frame-count "$FRAME_COUNT" --fps "$FPS" \
-  --width "$WIDTH" --height "$HEIGHT" \
-  --layout original --source-sha256 "$CANONICAL_VIDEO_SHA256"
-```
-
-### Transparent background
-
-Use the canonical packed-matte input, not ordinary color HLS:
-
-```bash
-python scripts/package_template_hls.py canonical-matte.mp4 ./hls-transparent \
-  --public-url https://media.example.com/avatars/999000000001/001/transparent \
-  --timeline-id "$TIMELINE_ID" \
-  --frame-count "$FRAME_COUNT" --fps "$FPS" \
-  --width "$WIDTH" --height "$HEIGHT" \
-  --layout packed_matte \
-  --matte-layout-json "$MATTE_LAYOUT_JSON" \
-  --source-sha256 "$PACKED_MATTE_SHA256"
-```
-
-Use the exact `matte_layout` from the contract. One supported layout example is:
-
-```json
-{"color_region":[0,0,0.6666666666666666,1],"matte_region":[0.6666666666666666,0,0.3333333333333333,0.5]}
-```
-
-The tool checks source SHA-256, frame rate, frame count where reported, duration, dimensions and layout. It produces independent two-second fMP4 HLS segments and `kasamila-media.json` in a new/empty output directory. Upload the complete directory: `index.m3u8`, `init.mp4`, all `.m4s` segments and the descriptor. Do not transcode them again.
-
-### Descriptor fields
-
-| Field | Requirement |
+| Symptom | What to check |
 | --- | --- |
-| `delivery` | `hls` for geometry |
-| `url` | Your HTTPS HLS VOD playlist |
-| `timelineId` | Exact Manifest `media_contract.timeline_id` |
-| `frameCount` / `fps` | Canonical constant-frame-rate timeline |
-| `width` / `height` | Logical avatar dimensions; packed physical dimensions derive from layout |
-| `layout` | `original` or `packed_matte` |
-| `segmentDuration` | Same as `geometry_track.chunk_seconds`; currently 2 |
-| `canonicalVideoSha256` | Digest of the packaging input; original and matte use different contract digests |
-| `matteLayout` | Required for packed matte and must exactly match its contract |
-
-Store original and transparent descriptors separately. Select based on the actual Session output mode, not merely the requested mode.
-
-## 5. Browser initialization and buffering
-
-```html
-<div id="avatar" style="width:540px;height:960px"></div>
-<script type="module">
-  import { loadKasamila } from "https://www.kasamila.com/sdk/bootstrap/1/loader.mjs";
-  const response = await fetch("/api/runtime-token", {
-    method: "POST", credentials: "same-origin"
-  });
-  const bootstrap = await response.json();
-  if (!response.ok) throw new Error("Runtime bootstrap failed");
-  const Kasamila = await loadKasamila(bootstrap.sdk, "https://www.kasamila.com");
-  const player = await Kasamila.create({
-    element: document.querySelector("#avatar"),
-    sessionToken: bootstrap.sessionToken,
-    templateMedia: bootstrap.templateMedia
-  });
-  window.addEventListener("pagehide", () => player.destroy(), { once: true });
-</script>
-```
-
-Safari can use native HLS. Other supported browsers use the matching hls.js bundled inside the immutable SDK package.
-
-The SDK waits for the first geometry chunk, textures and mouth runtime before starting at frame 0. HLS forward buffering targets 12 seconds with a 30-second maximum; backward buffering is limited to 15 seconds. Geometry retains six chunks, prefetches up to three, and prefetches chunk 0 near loop completion.
-
-Geometry gzip/JSON decoding runs in a Blob Worker rather than the rendering main thread. Decoded video-frame PTS is the template clock and playback rate stays `1.0`. If geometry is unavailable, the media clock can pause to preserve alignment; normal prefetching should prevent periodic stalls. Do not change the SDK's internal `video.currentTime` or `playbackRate` to "catch up."
-
-The SDK rejects missing descriptors, mismatched timeline/frame count/fps/dimensions, inconsistent segment duration, incorrect output layout or mismatched canonical-media digest. Do not bypass validation.
-
-### Audio and profiles
-
-```javascript
-await player.setAudioFile(file);
-await player.setAudioUrl(corsEnabledTemporaryUrl);
-await player.setPcmStream(readable, { sampleRate: 16000 });
-await player.setPcmStream(ttsReadable, { mode: 'tts_stream', sampleRate: 16000 });
-await player.setMicrophone();
-await player.setMediaStreamTrack(remoteRtcAudioTrack);
-await player.connectAudioNode(node, audioContext, { mode: 'tts_stream' });
-await player.setProfile('C');
-const mouth = player.getMouthConfiguration();
-player.stop();
-await player.destroy();
-```
-
-Authorize the corresponding `input_modes` and unlock audio via a user gesture. Use real decodable audio or mono Int16/Float32 PCM with its actual sample rate. Browser speechSynthesis is an approximation, not production quality evidence.
-
-C is the production default; G/H are explicit comparisons and I is an explicit geometry-only candidate. Player changes do not save template defaults; use authorized Portal/template PATCH management to persist them.
-
-### Idle and timeline
-
-Initialization starts the template at frame 0. Idle plays the entire template and loops. Speech continues from the current idle position, not frame 0. After speech, the template continues. `stop()` stops audio/mouth input, not video playback or billing. `destroy()` ends the lifecycle.
-
-## 6. CDN, CORS and CSP
-
-Apply CORS to playlists, initialization segments and every media segment, not only the top-level m3u8:
-
-```http
-Access-Control-Allow-Origin: https://app.example.com
-Access-Control-Allow-Methods: GET, HEAD, OPTIONS
-Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges, ETag
-```
-
-MIME types: `.m3u8` → `application/vnd.apple.mpegurl`; `.m4s` / `init.mp4` → `video/mp4`; descriptor → `application/json`.
-
-Starting CSP (adapt domains to your application):
-
-```text
-script-src 'self' https://www.kasamila.com;
-connect-src 'self' https://www.kasamila.com https://media.example.com;
-media-src 'self' https://www.kasamila.com https://media.example.com blob:;
-worker-src 'self' blob:;
-img-src 'self' https://www.kasamila.com data: blob:;
-```
-
-The SDK reads mouth/geometry Worker code, textures and rendering assets from its Kasamila Origin and creates same-page Blob Workers. Both `connect-src` access and `worker-src blob:` are required.
-
-Load the official `/sdk/releases/2.1.0/kasamila.js` and call `Kasamila.create()`. Do not directly instantiate internal renderer files or mirror only the entry JS. Any approved offline mirror must preserve the complete matching resource tree and paths.
-
-## 7. Check actual transparency
-
-```javascript
-const output = player.getOutput();
-// requestedMode, mode, behavior, strategy, availableModes, transparentCanvas
-```
-
-Only `mode === 'transparent'` with `transparentCanvas === true` confirms a transparent Canvas. Ordinary-background templates may return `original_passthrough`. Transparency is not inferred from a green-looking source, a filename or the requested mode alone.
-
-## 8. Errors and deployment acceptance
-
-| Error / symptom | Action |
-| --- | --- |
-| `origin_not_allowed` | Add the exact Session Origin to the Key allowlist |
-| `runtime_origin_mismatch` | Match the browser Origin to the Token |
-| `runtime_session_expired` | Authorize a new Session through your backend |
-| `runtime_media_contract_invalid` | Repair/publish template assets; do not bypass client checks |
-| `Template media timeline does not match…` | Replace a stale or manually modified descriptor |
-| `Geometry templates require HLS…` | Progressive delivery is not supported for geometry |
-| `HLS segment duration…` | Repackage using the contract's two-second chunks |
-| HLS 403 / expired signature | Refresh media signing; validity must cover the Session |
-| HLS CORS failure | Check every playlist/init/segment response |
-| Worker blocked | Fix Blob Worker and Kasamila connect CSP |
-| Periodic stalls / speed variation | SDK version, Range `206`, prefetch, no manual clock corrections |
-| No teeth | Texture HTTP 200, `teeth_scale > 0`, no old mouth overlay |
-| I unavailable | Geometry-only candidate, not an automatic default |
-| Local audio does not drive lips | Authorized `file` mode, audio gesture, decodable format |
-
-Before production, verify:
-
-- Permanent Keys stay on the backend; token exchange authenticates users and template access.
-- Both original and packed-matte descriptors match digest, timeline, fps, frame count and logical size.
-- HLS is independent two-second fMP4 VOD; seek, loop, segment crossings, network loss and expiry work.
-- Playback remains `1.0` without fixed two-second pauses or boundary fast-forward.
-- CDN cache keys retain required signing parameters; CORS/MIME and expiry are correct.
-- Full V7 assets render teeth and inner-lip occlusion; no direct legacy renderer fallback.
-- C remains default unless a profile is explicitly selected; permissions are minimal.
-- Actual Windows/macOS/iOS/Android devices pass audio unlock, background restore and long-run memory tests.
-- SPA teardown/page exit ends Runtime with `destroy()`.
-
-## Avatar artwork
-
-For portraits, full-body images, and template artwork, upload JPEG, PNG, or single-frame WebP (up to 20 MiB). Use `.webp` and `image/webp` together for WebP. The upload checks the actual file. Training media and dental reference photos have separate requirements.
+| A new version is missing | Confirm approval in Workspace, key ownership and catalog pagination. |
+| Version mismatch at session creation | Match the template’s `runtime_pipeline`, `client.sdk_version` and the verified resource directory. |
+| The first frame appears without speech | Wait for speech readiness. Start audio from a user gesture and check the session’s input modes. |
+| Switching avatars fails | Await the previous player’s destruction. Use a fresh manifest and token for the next session. |
+| Playback stutters | Use one clip and log refresh rate, audio interruptions, skipped frames and rebuffering. Separate cold and cached starts. |
+| Playback has ended | End the session explicitly. Keep status codes and request IDs in diagnostics and exclude credentials. |

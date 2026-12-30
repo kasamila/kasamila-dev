@@ -29,7 +29,8 @@ const release = {status:'supported', protocol:'kasamila-runtime-v1', geometry_co
   capabilities:['geometry-v8','protected-runtime-v1','license-grant-v1']};
 
 for (const {mode, version, pin = '', preload = '', isolated, title} of [
-  {mode:'v8', version:'3.0.17', isolated:true, title:'V8 prepares speech in an isolated document with V7 stable'},
+  {mode:'v8.5', version:'3.1.7', isolated:true, title:'Unpinned installs require the full-head contract before creating a session'},
+  {mode:'v8', version:'3.0.17', pin:'3.0.17', isolated:true, title:'V8 prepares speech in an isolated document with V7 stable'},
   {mode:'v8', version:'3.0.17', preload:'poster', isolated:false, title:'V8 allows a poster-only start and explicit opt-out from isolation'},
   {mode:'v8', version:'3.0.10', pin:'3.0.10', isolated:true, title:'3.0.10 checks speech and playback capabilities'},
   {mode:'v8', version:'3.0.9', pin:'3.0.9', isolated:true, title:'3.0.9 keeps the previous download contract'},
@@ -43,7 +44,7 @@ for (const {mode, version, pin = '', preload = '', isolated, title} of [
   {mode:'v8', version:'3.0.1', pin:'3.0.1', isolated:true, title:'A previous V8 pin omits the new option'},
   {mode:'v7', version:'2.1.0', isolated:false, title:'V7 retains the descriptor and its own SDK without any V8 options'},
 ]) test(title, {timeout:30000}, async t => {
-  const patch = mode === 'v8' ? Number(version.split('.')[2]) : -1;
+  const patch = mode === 'v8.5' ? 17 : mode === 'v8' ? Number(version.split('.')[2]) : -1;
   const preloadSupported = patch >= 2;
   const supported = {...release, capabilities:[...release.capabilities]};
   if (preloadSupported) supported.capabilities.push('v8-preload-v1');
@@ -51,6 +52,8 @@ for (const {mode, version, pin = '', preload = '', isolated, title} of [
   if (patch >= 4) supported.capabilities.push('v8-continuous-source-v1');
   if (patch >= 5) supported.capabilities.push('v8-playback-health-v1');
   if (patch >= 12) supported.capabilities.push('v8-a2f-model-v1');
+  if (mode === 'v8.5') supported.capabilities.push('v85-whole-head-v1', 'v85-eye-control-v1', 'v85-public-poses-v1',
+    'v85-idle-motion-v1', 'v85-idle-expression-v1');
   let published = true;
   const requests = [];
   const clock = patch >= 3 ? {
@@ -87,7 +90,7 @@ for (const {mode, version, pin = '', preload = '', isolated, title} of [
   }
   const child = spawn(process.execPath, [example], {stdio:['ignore','pipe','pipe'], env:{
     ...process.env, PORT:String(port), APP_ORIGIN:origin, KASAMILA_API_BASE:apiBase,
-    KASAMILA_RUNTIME_PIPELINE:mode==='v8'?'':'v7', KASAMILA_TEMPLATE_CODE:'001', KASAMILA_AVATAR_ID:'999000000001',
+    KASAMILA_RUNTIME_PIPELINE:mode==='v8.5' || pin ? '' : mode, KASAMILA_TEMPLATE_CODE:'001', KASAMILA_AVATAR_ID:'999000000001',
     KASAMILA_STYLE:'', KASAMILA_EMOTION:'', KASAMILA_SDK_VERSION:pin, KASAMILA_V8_PRELOAD:preload,
     KASAMILA_ISOLATE_WASM:preload==='poster'?'0':'', KASAMILA_API_KEY:'local-only-fixture',
     KASAMILA_RESOURCE_BASE_URL:origin+'/protected/', KASAMILA_MEDIA_DESCRIPTOR:descriptor, KASAMILA_OUTPUT_MODE:'transparent'
@@ -129,6 +132,7 @@ for (const {mode, version, pin = '', preload = '', isolated, title} of [
   assert.equal(body.origin,origin);
   assert.equal(body.output_mode,'transparent');
   assert.equal(body.client.sdk_version,version);
+  assert.equal(body.client.required_capabilities.includes('v85-whole-head-v1'),mode==='v8.5');
   assert.equal(body.client.required_capabilities.includes('v8-continuous-source-v1'),patch >= 4);
   assert.equal(body.client.required_capabilities.includes('v8-playback-health-v1'),patch >= 5);
   assert.equal(body.client.required_capabilities.includes('v8-speech-clock-v1'),patch >= 3);

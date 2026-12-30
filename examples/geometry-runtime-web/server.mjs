@@ -15,11 +15,13 @@ const templateCode = process.env.KASAMILA_TEMPLATE_CODE || '001';
 const outputMode = process.env.KASAMILA_OUTPUT_MODE || 'original';
 const descriptorPath = process.env.KASAMILA_MEDIA_DESCRIPTOR || '';
 const updatePolicy = process.env.KASAMILA_UPDATE_POLICY || 'pinned';
-const runtimePipeline = process.env.KASAMILA_RUNTIME_PIPELINE || 'v8';
+const versionPin = process.env.KASAMILA_SDK_VERSION;
+const runtimePipeline = process.env.KASAMILA_RUNTIME_PIPELINE ||
+  (versionPin?.startsWith('3.0.') ? 'v8' : versionPin?.startsWith('2.') ? 'v7' : 'v8.5');
 if (!['v7','v8','v8.5'].includes(runtimePipeline)) throw new Error('Unsupported Runtime pipeline');
 const head = runtimePipeline === 'v8.5';
 const nativeRuntime = runtimePipeline !== 'v7';
-const sdkVersion = process.env.KASAMILA_SDK_VERSION || (head ? '3.1.7' : nativeRuntime ? '3.0.17' : '2.1.0');
+const sdkVersion = versionPin || (head ? '3.1.7' : nativeRuntime ? '3.0.17' : '2.1.0');
 if (head !== ['3.1.0','3.1.1','3.1.2','3.1.3','3.1.4','3.1.5','3.1.6','3.1.7'].includes(sdkVersion)) throw Error('Use SDK 3.1.0, 3.1.1, 3.1.2, 3.1.3, 3.1.4, 3.1.5, 3.1.6 or 3.1.7 with the full-head bundle');
 const resourceBaseUrl = process.env.KASAMILA_RESOURCE_BASE_URL || '';
 // Keep older pinned releases usable without declaring a capability they do not have.

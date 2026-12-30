@@ -42,7 +42,7 @@ async def v8_session_options(client, base, *, preload=None):
     required = ["geometry-v8", "protected-runtime-v1", "license-grant-v1"]
     if preload is not None:
         required.append("v8-preload-v1")
-    version = os.getenv("KASAMILA_SDK_VERSION") or "3.0.17"
+    version = os.getenv("KASAMILA_SDK_VERSION") or "3.1.7"
     match = re.fullmatch(r"3\.0\.(0|[1-9][0-9]*)", version)
     patch = int(match[1]) if match else -1
     eyes = version in ("3.1.1", "3.1.2", "3.1.3", "3.1.4", "3.1.5", "3.1.6", "3.1.7")

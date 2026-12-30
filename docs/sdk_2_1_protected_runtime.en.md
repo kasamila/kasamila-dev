@@ -1,81 +1,27 @@
-English | [简体中文](sdk_2_1_protected_runtime.md)
+[English](sdk_2_1_protected_runtime.en.md) | [简体中文](sdk_2_1_protected_runtime.md)
 
-# SDK 2.1 protected package
+# Protected assets and version selection
 
-> This guide covers earlier integrations. For a V8 template use the [SDK 3.0.17 setup](native-v8.en.md) and the encrypted resource directory.
+New Kasamila templates use V8.5. The examples pin Web SDK 3.1.7. Preview in Workspace before integrating with your own application. See the [V8.5 full-head guide](https://www.kasamila.com/portal/docs/native-v8?lang=en).
 
-Version: SDK 2.1.0, sealed with an independent production secret.
-Check /api/v1/system/version and /api/v1/runtime/releases for actual deployment/health.
-Scope: encrypted assets and temporary authorization; stop on failure. No watermark or fallback player.
+## Use a published template
 
-## AILIVE upgrade
+Your backend issues the session token. Authorize the signed-in user for the selected avatar and request the actual `input_modes` and `output_mode`. You can provide the example’s full 3.1.7 client contract. Omitting `client` lets the server select a compatible version for a published full-head template. Load the SDK specified in the response. Keep tokens scoped to the intended user, origin and template.
 
-1. Set client.sdk_version=2.1.0, update_policy=pinned and required_capabilities including
-   geometry-v7, hls, protected-runtime-v1 and license-grant-v1 on your backend.
-2. Forward sdk and client_token unchanged; use loadKasamila(sdk, apiBase).
-   Do not copy models/rendering source or hardcode the old SDK URL. Load a new version in a fresh document/iframe.
-3. Keep templateMedia and your original HLS/transparent media; no geometry retraining is needed.
-4. The SDK licenses automatically. AILIVE must not hold the package encryption secret.
-   Preserve API connect-src, WASM compilation and existing worker-src blob: CSP permissions.
-5. Treat loading failures as errors, release sessions and never silently fall back to an old/plaintext engine.
-   Test C/G/H/I, seek/loop, IDLE, transparency and Agent audio receipts.
+Existing private work can keep its pinned SDK and matching media. During a rebuild, retain any directory still in use. After approval in Workspace, close old sessions and switch the template version and encrypted directory together for new sessions.
 
-The example defaults to 2.1.0 with the same public API calls. API paths stay /api/v1.
-Pinned 2.0.0 sessions remain supported; this release does not invalidate existing fixed-version integrations.
+## Select a template and host the encrypted files
 
-## What is protected
+On your backend, call `GET /api/v1/runtime/catalog` with `Authorization: Bearer <API key>`. Follow `data.next_cursor` and find a published `runtime_pipeline = v8.5` entry in `data.items[].templates[]`. Keep the 12-digit avatar ID and three-digit template code as strings with leading zeros. Supply `KASAMILA_API_KEY` through the server environment and run the command from the public example repository root.
 
-The builder extracts V7 GLSL and encrypts shaders and individual ONNX models with AES-256-GCM.
-A small WASM module validates the package envelope; WebCrypto performs decryption.
-V7 mesh scheduling and audio control mapping remain JavaScript; ONNX Runtime Web still executes models.
-This does not mean the full renderer has been ported to WASM and is not DRM.
-Only the selected model is downloaded. C/G/H share a model; the I Worker receives decrypted model bytes.
+```sh
+python scripts/stage_v8.py "$KASAMILA_AVATAR_ID-$KASAMILA_TEMPLATE_CODE" --pipeline v8.5 --cache ./private-cache --output ./media-head
+```
 
-The existing Runtime Token authorizes POST /api/v1/runtime/license-grants.
-The server checks the active lease, Origin, template access, pinned package, key fingerprint and rate limit.
-P-256 ECDH, HKDF-SHA256 and AES-GCM wrap the content key for an ephemeral client public key.
-A grant lasts at most 120 seconds, never beyond the lease; it is used to obtain the key at initialization.
-It does not reload models every 120 seconds. Existing Runtime lifetime rules remain authoritative.
-Keys and plaintext models are not persisted by the SDK.
+The script downloads the asset from `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` and checks `X-Content-SHA256`, `X-V8-Manifest-SHA256` and encrypted objects. Reuse the same cache after an interruption and choose an unused output path. Keep the cache outside the web root. Serve only the verified directory from a controlled static host with CORS for your application origin. Set `KASAMILA_RESOURCE_BASE_URL` to its HTTPS URL ending in a slash. Both speech models are included.
 
-Initialization or profile-switch decryption failure stops media and rendering and ends the lease.
-There is no plaintext model fallback. Authenticated HTTPS, pinned package hashes, integrity hashes and AEAD
-bindings provide this implementation's integrity/authentication checks; no separate signing service was added.
-An authorized user can still inspect browser memory and shaders. This is a commercial access barrier.
+## First frame, speech and the session clock
 
-## Release prerequisites
+Check `v8_clock.state` and `prepare_until` while preparing. The session holds a concurrency seat. The first frame may appear while speech is still loading. Use `v8_preload: 'poster'` to defer speech. Before connecting a voice provider, wait for `await player.prepareSpeech()` and check `v8_clock.state = ready` or `onV8ClockStarted`. Use the server’s `started_at` and `expires_at` for timing. Pauses, idle motion and model changes leave the clock running.
 
-Provision an independent random 32-byte Base64 secret through approved secret management:
-
-- GitHub Actions secret: KASAMILA_SDK_PACKAGE_KEY.
-- API service environment: KASAMILA_SDK_PACKAGE_KEY, identical to the package build secret.
-
-Do not reuse authentication secrets, commit keys, print them or use the test fixture key.
-CI supports secret injection and builds 2.1.0 by default; default new API sessions use 2.1.0.
-Missing or mismatched keys reject session creation before a billable lease is allocated.
-Never rotate an already published package in place. This minimal implementation uses one root secret;
-multi-key rotation is not implemented.
-
-With the production secret configured, build and seal:
-
-    python scripts/build_sdk_release.py --version 2.1.0 --create-lock
-
-2.1.0 is registered as supported/default/stable with capabilities matching its sealed lock.
-Validate future candidates before promoting channels; synchronize request defaults, Portal and public examples.
-Do not reuse the test-generated lock. Deployment needs API/Web only, not Worker or geometry retraining.
-Existing 2.0.0 packages remain immutable. Retiring publicly available plaintext versions requires
-an explicit customer migration policy; this implementation does not silently revoke their support.
-
-Third-party clients request client.sdk_version=2.1.0 and update_policy=pinned,
-with protected-runtime-v1 and license-grant-v1 capabilities.
-Use the SDK descriptor returned by the session with the existing Bootstrap.
-Media hosting and public SDK calls otherwise remain unchanged; the SDK handles licensing automatically.
-
-## Acceptance
-
-Backend/package tests cover wrapping interoperability, session/package/Origin binding,
-expiry, invalid public keys, missing/mismatched configuration, encrypted contents and determinism.
-Chrome tests cover WASM, extracted shader compilation, real C-model and I-Worker initialization,
-wrong keys, expired grants, tampering, destroyed contexts and initialization-failure lease cleanup.
-Full avatar visual comparisons, production authorization E2E and mobile long-duration testing
-remain release acceptance steps after sealing with the production secret.
+Template builds and application runtime are metered separately. Call `await player.destroy()` on exit. If initialization fails after a token was issued and no player exists, send `POST /api/v1/runtime/sessions/end` with the session token to release the seat. Create a new session after a preparation timeout.

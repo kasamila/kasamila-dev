@@ -4,11 +4,11 @@
 
 [Get the example](https://github.com/kasamila/kasamila-dev/tree/main/examples/geometry-runtime-web) · [Shared session options](https://github.com/kasamila/kasamila-dev/blob/main/examples/shared/v8-contract.mjs)
 
-Use the supplied `config/v8.env.example` settings for V8.5 and SDK 3.1.7. With no pipeline setting the server keeps V8 and SDK 3.0.17 for compatibility. Run it from the public repository root and keep `examples/shared` alongside it. Your server exchanges an API key for a short-lived session. The browser loads the selected SDK and encrypted files from your host. The local demo listens on loopback. Add user authentication, template authorization and rate limits before exposing a session endpoint.
+Use the supplied `config/v8.env.example` settings for V8.5 and SDK 3.1.7. Full-head is the default. Run it from the public repository root and keep `examples/shared` alongside it. Your server exchanges an API key for a short-lived session. The browser loads the selected SDK and encrypted files from your host. The local demo listens on loopback. Add user authentication, template authorization and rate limits before exposing a session endpoint.
 
-## V8.5 full head (opt-in per template)
+## Start a V8.5 full-head avatar
 
-The default remains V8 with 3.0.17. Check that `GET /api/v1/runtime/releases` lists 3.1.7 as `supported` with `v85-whole-head-v1`. Choose a visually approved template with an available V8.5 bundle. For creation in Workspace, check `whole_head.formats` from `GET /api/v1/training/v8/contract`. Use an MP4 at the original resolution. A single opaque portrait requires the original background.
+Check that `GET /api/v1/runtime/releases` lists 3.1.7 as `supported` with `v85-whole-head-v1`. Choose a visually approved template with an available V8.5 bundle. For creation in Workspace, check `whole_head.formats` from `GET /api/v1/training/v8/contract`. Use an MP4 at the original resolution. A single opaque portrait requires the original background.
 
 Set `KASAMILA_API_KEY`, `KASAMILA_AVATAR_ID` and `KASAMILA_TEMPLATE_CODE` on the server. From the repository root, stage to a new directory.
 
@@ -118,59 +118,21 @@ Alternatively, read `data.items` from `GET /api/v1/runtime/poses`, download the 
 
 For dense captures, playback smooths a copy in time and preserves the original JSON and timestamps. Sparse authored keys are interpolated directly. The player fits the whole track within 3° root rotation, 6° head rotation and 4 mm translation. `pose.clipped` counts frames limited after fitting. A zero count can include a track scaled down in advance. Call `await avatar.setV85Pose(null)` between utterances to restore the original video pose or the fixed pose of a portrait.
 
-To roll back, switch to `v8`, `3.0.17` and the previous V8 resource directory together, then create a fresh session. The two-bundle download instructions below apply only to V8.
+## Models and styles
 
-## Flash and Pro
+A single full-head download includes Flash, Pro and styles C, M and J. The example starts with Flash. Set `KASAMILA_V8_MODEL=pro` before starting the backend or call `await avatar.setV8Model('pro')` between utterances. Read `avatar.v8Model` to confirm the current selection. Switching keeps the existing session clock.
 
-SDK 3.0.17 defaults to Flash. Use `KASAMILA_V8_MODEL=pro` on the example server to request Pro. For earlier SDK pins, unset `KASAMILA_V8_MODEL`. In your own client, pass `v8_model` in the session request or `v8Model` to `Kasamila.create`. The client option takes precedence. Both accept `"flash"` and `"pro"`. With a ready avatar you can switch between utterances using `await avatar.setV8Model("pro")` or `await avatar.setV8Model("flash")`. The session clock keeps running. Check `avatar.v8Model` for the active selection.
+## Create and review a template in Workspace
 
-Self-hosted deployments need two encrypted ZIPs. Download the template from `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}` and the shared model bundle from the same URL with `?bundle=speech`. Use your workspace key on the server for both. Verify each ZIP against `X-Content-SHA256` and each JSON manifest against `X-V8-Manifest-SHA256`. Place both manifests beside the same `objects/` directory at `KASAMILA_RESOURCE_BASE_URL`. Keep existing immutable files. Share the speech bundle across templates in the same deployment. The browser downloads only the selected model. The portal handles both bundles automatically.
+1. In Workspace, open Custom avatars. Choose a draft or an existing template to rebuild. For a new avatar, enter its profile first. Only submit material you have permission to use.
+2. Upload an MP4 of one speaker or one clear, front-facing portrait with both eyes visible and the full head in frame. Portraits must be single-frame, opaque JPEG, PNG or WebP images with the original background. Avoid collages. Choose transparency only for video with a solid green or blue screen.
+3. Confirm the background and submit once. The service reserves one build credit and runs stages 1–9 automatically. You can leave the page and reopen the same job. Check its status before uploading again after an interruption.
+4. At stage 10, preview the output at its original dimensions and check speech, blinks, the background and idle motion. Accepting consumes the reserved build credit and activates that version. Rejecting releases the credit. The last approved version stays available during a rebuild.
 
-## Prepare the V8 resources
+Avatar creation credits, template builds and paid runtime duration are accounted for separately. Workspace provides the preview session. Create application sessions on your backend.
 
-1. Choose a published V8 template, either public or private to your workspace. Confirm that `GET /api/v1/runtime/releases` lists a supported 3.0.17 release with `geometry-v8` in your environment. The example checks this before opening a session.
-2. From your backend, send a request to `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}` with your API key as a Bearer token. Verify the ZIP against `X-Content-SHA256`. Serve the JSON manifest and `objects/` intact from your HTTPS directory. Allow cross-origin reads from the SDK origin. End the base URL with a slash.
-3. Authorize the application origin. Set `KASAMILA_API_KEY` through your server's secret store. Keep it out of browser code, Git and logs. Use Node.js 20 or later and replace the following sample values with your own.
+## First frame, speech and the session clock
 
-```bash
-export KASAMILA_API_BASE='https://api.example.com'
-export KASAMILA_AVATAR_ID='999000000001'
-export KASAMILA_TEMPLATE_CODE='001'
-export KASAMILA_RUNTIME_PIPELINE='v8'
-export KASAMILA_SDK_VERSION='3.0.17'
-export KASAMILA_RESOURCE_BASE_URL='https://assets.example.com/avatars/001/'
-export KASAMILA_OUTPUT_MODE='original'
-export APP_ORIGIN='http://127.0.0.1:8788'
-node examples/geometry-runtime-web/server.mjs
-```
+Check `v8_clock.state` and `prepare_until` while preparing. The session holds a concurrency seat. The first frame may appear while speech is still loading. Use `v8_preload: 'poster'` to defer speech. Before connecting a voice provider, wait for `await player.prepareSpeech()` and check `v8_clock.state = ready` or `onV8ClockStarted`. Use the server’s `started_at` and `expires_at` for timing. Pauses, idle motion and model changes leave the clock running.
 
-## Check playback
-
-Open `http://127.0.0.1:8788/?lang=en`, select an audio file and play it. The initial style is C (Claire) with Neutral. Switch to M (Mark) or J (James) and try any of the 11 emotions, including Anger. With a template that includes a matte, set `KASAMILA_OUTPUT_MODE=transparent` and restart the example.
-
-The browser can reuse verified ciphertext across visits and share identical model files between templates. Each session still requires authorization. Clearing browser data or disabling persistent storage can cause another download. Release the session on exit and stop playback before changing audio.
-
-## First frame and playback
-
-The server requests `v8_preload` for SDK 3.0.17 sessions. The default `speech` mode shows the first source frame and prepares speech for the selected avatar in the background. Set `KASAMILA_V8_PRELOAD=poster` to wait until playback before loading the models. The page reports downloaded and cached shared model data in MiB. Separate counters show verified geometry, video and matte blocks for the selected style. Look for `v8-continuous-source-v1`. When storage permits, the SDK stages the selected style before speech, then keeps the source playing between utterances.
-
-The standalone V8 page enables cross-origin isolation for threaded WASM. Check `window.crossOriginIsolated` over HTTPS or on localhost. When embedding the page or using login popups, check compatibility with cross-origin resources and popup flows. Set `KASAMILA_ISOLATE_WASM=0` if needed. Single-threaded WASM can take longer to start playback. Restart the sample after changing its configuration.
-
-## Run a V7 template
-
-For SDK 2.1.0, prepare HLS media and a descriptor using the [geometry media guide](../../docs/api_v1_geometry_runtime_guide.en.md). Stop the demo and configure the key, template, output mode and origin for the V7 environment, then run the following commands.
-
-```bash
-export KASAMILA_RUNTIME_PIPELINE='v7'
-export KASAMILA_SDK_VERSION='2.1.0'
-export KASAMILA_MEDIA_DESCRIPTOR='/path/to/kasamila-media.json'
-node examples/geometry-runtime-web/server.mjs
-```
-
-V7 offers C, G, H and I profiles. Run the V8 configuration again to switch back. Both paths use the official loader to select the SDK matched to the session.
-
-With SDK 3.0.17, preparing the selected speech model and associated video, geometry and masks has a default allowance of 900 seconds without consuming runtime. Use the server’s `v8_clock.prepare_until` as the deadline. The seat stays occupied and the SDK renews 120-second grants. Wait for `player.prepareSpeech()` before opening a voice connection. Use the returned `expires_at` for the active deadline. Automatic speech preparation starts the clock as soon as it succeeds. For user-controlled startup choose `poster`. Always close the player with `destroy()`.
-
-### Resume a timed-out download
-
-On `kasamila-session-expired`, stop the player and call `destroy()`. Ask your backend for a fresh session when the user retries. The Geometry Runtime example offers **Resume download**. The SDK reauthorizes access, verifies ciphertext saved in IndexedDB and requests the missing chunks. Keep the same browser profile, top-level site and SDK origin. Partially received chunks, changed data and evicted or corrupt entries can download again. Private browsing or limited storage can prevent persistence. Keep session tokens, keys and decrypted models out of storage.
+Template builds and application runtime are metered separately. Call `await player.destroy()` on exit. If initialization fails after a token was issued and no player exists, send `POST /api/v1/runtime/sessions/end` with the session token to release the seat. Create a new session after a preparation timeout.

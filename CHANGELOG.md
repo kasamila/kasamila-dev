@@ -1,5 +1,13 @@
 # Public developer resources
 
+## V8.5 template workflow and client examples
+
+New integrations use the full-head workflow and Web SDK 3.1.7. The browser example verifies the release and its capabilities before it requests a session. The resource staging tool selects the full-head distribution by default. Existing private integrations can keep their pinned version and matching resources.
+
+Workspace now reserves one creation credit on submission. A supported video or photo proceeds to preview automatically. Approval consumes the credit and activates the template. On rejection, the hold is released and the previous approved version remains available.
+
+The TypeScript declarations are under `examples/shared/types`. The standalone chat example now includes just its own navigation translations and links to the current hosted demos.
+
 ## OBS loading and recovery in SDK 3.1.7
 
 Refresh the YouTube or Twitch browser source in OBS to use the new player. Keep the same source URL. Open pages keep their version on renewal. For a custom V8.5 integration, set `client.sdk_version` to `3.1.7` on new sessions and set `v8Preload: 'progressive'` in the player options.

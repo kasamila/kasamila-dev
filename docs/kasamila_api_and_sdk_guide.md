@@ -1,236 +1,119 @@
 [English](kasamila_api_and_sdk_guide.en.md) | [简体中文](kasamila_api_and_sdk_guide.md)
 
-> SDK 2.1：GLSL/ONNX 加密与 Runtime 临时授权，第三方无需配置解密密钥。参见 [AILIVE 升级与保护说明](sdk_2_1_protected_runtime.md)。固定 2.0.0 仍受支持。
+# Kasamila API 与浏览器 SDK 手册
 
-# Kasamila API / Web SDK 2.1.0 开发者手册
+Kasamila 的新模板使用 V8.5。示例固定 Web SDK 3.1.7。可先在工作区试看，再按本文在应用中接入。完整示例和能力要求见 [V8.5 全头接入指南](https://www.kasamila.com/portal/docs/native-v8?lang=zh)。
 
-全头模板请参阅 [V8.5 与 SDK 3.1.7 接入指南](native-v8.md)。待机时保留所选姿态和眼控。V8 模板继续使用 SDK 3.0.17。
+## 在工作区创建并验收
 
-> SDK 2.1.0 已上线：请先阅读[新 Runtime 版本契约](sdk_2_runtime_release_contract.md)。不兼容 SDK 1 或旧可变入口。本文固定版本检查仅适用于显式 pinned 的样例，不能与服务端全局最新版本比较。后端须透传 Session 返回的 sdk，网页使用 bootstrap 加载。HLS 已内置。现在可以按清单迁移。
+1. 登录工作区，打开「定制数字人」，选择草稿或要重做的模板。新建角色时先填写角色资料。只向有权使用的角色提交素材。
+2. 上传一段单人 MP4，或一张人物清晰、双眼可见、头部完整的正面照片。照片支持 JPEG、PNG 和 WebP，须为单帧、不透明、原背景。请勿使用拼图。视频只有在使用纯绿幕或蓝幕时才选择透明背景。
+3. 确认背景并提交。系统预留一次制作额度，自动完成第 1 至 9 阶段。关掉页面后可以回到同一任务查看进度。网络中断时先查已有任务，避免重复上传。
+4. 在第 10 阶段试看，检查原始宽高、口型、眨眼、背景以及待机动作。接受后才会消耗预留的制作额度并启用这个版本。拒绝时会释放预留额度。重做期间，已经启用的模板仍可使用。
 
+角色创建额度、模板制作额度和正式调用时长分别计算。工作区试看由网站创建，接入业务时要在自己的后端创建正式会话。
 
-本文是第三方接入 Kasamila 的当前入口。生产系统自 `1.11.0` 起只接受和运行
-`build_mode=geometry` 的几何模型模板；人物专属 MouthUNet、微调任务和
-V7+v29 混合渲染已经退役。旧微调接口、旧渲染器和旧示例只具有历史审计意义，
-不能用于新接入。
+## 选择模板和托管密文
 
-面向已有接入方的逐项迁移说明见
-[`sdk_1_11_0_third_party_migration.md`](sdk_1_11_0_third_party_migration.md)。
-完整字段、HLS、透明媒体和浏览器实现见
-[`api_v1_geometry_runtime_guide.md`](api_v1_geometry_runtime_guide.md)，可运行代码见
-[`examples/geometry-runtime-web`](../examples/geometry-runtime-web/README.md)。
+后端使用 `Authorization: Bearer <API key>` 请求 `GET /api/v1/runtime/catalog`，根据 `data.next_cursor` 翻页。在 `data.items[].templates[]` 里选择已发布的 `runtime_pipeline = v8.5`。保留 12 位数字人 ID 和 3 位模板编号的前导零。将密钥注入后端的 `KASAMILA_API_KEY`，在公开示例仓库根目录运行下列命令。
 
-## 1. 当前生产契约
-
-| 项目 | SDK 2.1.0 契约 |
-| --- | --- |
-| 模板模式 | 仅 `geometry` |
-| SDK 地址 | `https://www.kasamila.com/sdk/releases/2.1.0/kasamila.js` |
-| 媒体交付 | 所有长短模板统一使用接入方托管的 HLS |
-| 几何数据 | Kasamila Runtime Manifest 签发，V7 + 468 点 + 分块几何轨道 |
-| 默认口型 | C |
-| 候选口型 | G/H/I 仅用于显式测试；I 不会自动启用 |
-| 牙齿与口腔 | SDK 的 V7 WebGL renderer 统一生成；不是 HLS 视频的一部分 |
-| 透明媒体 | Packed Matte HLS；不能把普通 HLS 当作 Alpha 视频 |
-| 浏览器凭据 | 仅短期 `ks_rt_` Runtime Token |
-| 服务端凭据 | 永久 `ks_live_` / `ks_test_` API Key |
-
-计费边界：登录用户在 Kasamila Portal 站内进行内置预览不扣推理额度。通过 API/SDK
-创建 Runtime Session 后立即开始按服务端实际经过时间计费；创建时预留租约额度，
-提前结束会返还未使用的秒数，直到租约到期仍未结束则消耗完整租约。新注册账号赠送的
-1 小时仅供 API/SDK 使用，注册后 30 天有效。官方 SDK 会在销毁时发送 `end`，第三方自行管理 Token
-时也应及时调用 `POST /api/v1/runtime/sessions/end`。站内免费预览 Token 同时绑定有效
-Portal 登录 Cookie，不可复制到第三方页面使用；第三方必须用自己的 API Key 签发普通 Runtime Token。
-
-SDK `2.1.0` 增加 client 协商和 sdk 描述符；口型与媒体字段的语义保持不变。V7 对开口原片完成源牙清理后，会沿实时 468 点内唇
-曲线重建闭合接触层，并随声音开度连续淡出。接触层颜色来自几何模型中已经过鲁棒
-取样和时序滤波的上下唇材质，减少逐帧原视频取样的影响，旨在抑制 IDLE、静音和闭合音中
-牙齿、高光或编码噪声形成的乳白像素、双排亮片和肉色补片；个别模板仍需按实际效果验收，不保证消除所有伪影。
-声音真正驱动张口后，程序化上下牙仍按开度和闭合权重平滑显示。该规则适用于所有
-geometry 模板，不包含模板编号特判。现有 `templateMedia` 和口腔校准
-参数无需迁移，模板无需重新进行几何训练。
-
-媒体和数据必须使用同一个 `timelineId`、帧数、fps、逻辑尺寸和 2 秒分块契约。
-SDK 会拒绝不一致的描述符，不能在第三方页面跳过检查。
-
-## 2. 最小接入流程
-
-1. 第三方后端用永久 API Key 查询 ready 的 geometry 模板。
-2. 后端创建绑定模板、网页 Origin、输入方式和输出方式的 Runtime Session。
-3. 后端只把短期 `client_token` 及自己保存的 `templateMedia` 描述符返回网页。
-4. 网页加载官方 SDK `2.1.0`，将 Token 与 HLS 描述符传给
-   `Kasamila.create()`。
-5. SDK 获取签名几何数据，加载 V7 renderer、口腔材质和牙齿纹理，在浏览器中
-   接收音频并实时渲染。
-6. 页面退出或组件卸载时调用 `destroy()`。
-
-```text
-第三方后端                      浏览器
-ks_live_/ks_test_               ks_rt_
-      │                            │
-      ├─ POST /runtime/sessions ───┤
-      │                            ├─ Kasamila.create()
-      │                            ├─ 第三方 HLS 视频
-      │                            ├─ Kasamila 签名几何分块
-      │                            └─ WebGL V7 口腔/牙齿渲染
+```sh
+python scripts/stage_v8.py "$KASAMILA_AVATAR_ID-$KASAMILA_TEMPLATE_CODE" --pipeline v8.5 --cache ./private-cache --output ./media-head
 ```
 
-## 3. 后端创建 Runtime Session
+脚本通过 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` 下载资源，校验 `X-Content-SHA256`、`X-V8-Manifest-SHA256` 和密文对象。中断后沿用相同缓存，输出路径须为未使用的新目录。缓存必须留在站点目录之外。仅将已验证的目录交给受控的静态站点，按业务来源配置 CORS。将 `KASAMILA_RESOURCE_BASE_URL` 设为以斜杠结尾的 HTTPS 地址。无需单独请求语音包。
 
-永久 Key 只能保存在第三方服务器或 Secret Manager 中：
+## 准备浏览器页面
 
-```javascript
-const response = await fetch(
-  'https://www.kasamila.com/api/v1/runtime/sessions',
-  {
+将 `APP_ORIGIN` 配置为业务页面的来源，包含协议、主机和非默认端口，在 API 密钥允许列表中登记完全相同的来源。资源地址须指向以斜杠结尾的目录。跨域时，资源服务器要允许该来源读取文件。不要把缓存目录、长期密钥或授权请求头发给资源托管方。
+
+页面放置有实际宽度和高度的 `<kasamila-avatar>`。按模板的宽高比布局，预留空间。输出模式默认使用 `original`，只有当 `available_output_modes` 包含 `transparent` 时才请求透明输出。使用透明模板时，在浅色和深色背景上检查头发边缘与静止背景。
+
+请先检查浏览器具备 WebGL 2 支持。语音后端可使用 WASM。设备及浏览器支持时还可选择 WebGPU。移动端切换角色时先销毁当前播放器，再申请并初始化新的会话。
+
+## 后端创建会话
+
+以下模块放在样例仓库根目录。业务端须先验证登录者权限并限制调用频率，从服务端配置取得已批准的 API 地址、密钥、模板、目录和应用来源。来源由协议、域名和端口组成。只把函数返回值发给申请会话的浏览器，响应设置 `Cache-Control: no-store`。
+
+```js
+import {resourceDirectory, v8SessionOptions} from './examples/shared/v8-contract.mjs';
+
+export async function openSession({apiBase, apiKey, avatarId, templateCode, appOrigin, directory}) {
+  const resourceBaseUrl = resourceDirectory(directory);
+  const options = await v8SessionOptions(apiBase, {style: 'C', emotion: 'Neutral', v8Model: 'flash', v8Preload: 'speech'}, fetch, '3.1.7');
+  const reply = await fetch(new URL('/api/v1/runtime/sessions', apiBase), {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${process.env.KASAMILA_API_KEY}`,
-      'Content-Type': 'application/json'
-    },
+    headers: {Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json'},
+    signal: AbortSignal.timeout(20000),
     body: JSON.stringify({
-      avatar_id: '999000000001',
-      template_code: '001',
-      origin: 'https://app.example.com',
-      input_modes: ['file', 'audio_url', 'pcm_stream', 'tts_stream'],
-      output_mode: 'original',
-      max_duration_seconds: 600
-    })
-  }
-);
-const payload = await response.json();
-if (!response.ok) {
-  throw new Error(payload.error?.message || `Kasamila ${response.status}`);
+      avatar_id: avatarId, template_code: templateCode, origin: appOrigin,
+      input_modes: ['file'], output_mode: 'original',
+      max_duration_seconds: 600, ...options,
+    }),
+  });
+  if (!reply.ok) throw new Error('Session refused (' + reply.status + ')');
+  const {data} = await reply.json();
+  return {apiBase, sdk: data.sdk, sessionToken: data.client_token, resourceBaseUrl};
 }
-
-// 先验证自己的终端用户与模板权限，再返回给网页。
-return {
-  sdk: payload.data.sdk, sessionToken: payload.data.client_token,
-  expiresAt: payload.data.expires_at,
-  mediaDelivery: payload.data.media_delivery,
-  templateMedia: loadTrustedMediaDescriptor(
-    payload.data.output_mode,
-    '999000000001-001'
-  )
-};
 ```
 
-`loadTrustedMediaDescriptor()` 必须从第三方受信配置或数据库读取，不能接受浏览器
-任意提交的 URL。永久 Key、Runtime Token 和签名资产 URL 不得写入日志。
+选择 `transparent` 前检查 `available_output_modes`，并核对实际输出。实时音频需声明对应输入模式，如 `pcm_stream` 或 `rtc`。默认风格为 C（Claire），M 对应 Mark，J 对应 James。默认情绪为 Neutral。使用 `Anger` 表示愤怒。完整的 11 种情绪见共享校验代码。
 
-## 4. 浏览器初始化
+## 浏览器播放
 
-```html
-<div id="avatar" style="width:540px;height:960px"></div>
-<script type="module">
-  import { loadKasamila } from "https://www.kasamila.com/sdk/bootstrap/1/loader.mjs";
-  const response = await fetch("/api/runtime-token", {
-    method: "POST", credentials: "same-origin"
-  });
-  const bootstrap = await response.json();
-  if (!response.ok) throw new Error("Runtime bootstrap failed");
-  const Kasamila = await loadKasamila(bootstrap.sdk, "https://www.kasamila.com");
-  const player = await Kasamila.create({
-    element: document.querySelector("#avatar"),
-    sessionToken: bootstrap.sessionToken,
-    templateMedia: bootstrap.templateMedia
-  });
-  window.addEventListener("pagehide", () => player.destroy(), { once: true });
-</script>
+在用户选择文件并点击播放后，传入接口返回值、已挂载且有尺寸的 `<kasamila-avatar>` 元素和 `File` 对象。结束预览或切换模板前调用返回的 `close()`。初始化失败时需要释放短期会话。不要在日志中记录令牌。
+
+```js
+export async function playFile(bootstrap, element, file) {
+  const {apiBase, sdk: release, sessionToken, resourceBaseUrl} = bootstrap;
+  let player;
+  const close = async () => {
+    try {
+      await player?.destroy();
+    } finally {
+      if (!player) {
+        const ended = await fetch(new URL('/api/v1/runtime/sessions/end', apiBase), {
+          method: 'POST', keepalive: true,
+          headers: {Authorization: 'Bearer ' + sessionToken},
+        });
+        if (!ended.ok) throw new Error('Session release not confirmed');
+      }
+    }
+  };
+  try {
+    const {loadKasamila} = await import(new URL('/sdk/bootstrap/1/loader.mjs', apiBase).href);
+    const sdk = await loadKasamila(release, apiBase);
+    player = await sdk.create({element, sessionToken, resourceBaseUrl, v8Preload: 'speech'});
+    await player.setStyle('C');
+    await player.setEmotion('Neutral');
+    await player.setAudioFile(file);
+    return {player, close};
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
 ```
 
-Safari 可使用原生 HLS；Chrome、Edge、Firefox 和多数 Android 浏览器需要接入方
-使用 SDK 包内的 hls.js，无需外部脚本地址。
-SDK 会在几何、纹理和口型运行时就绪后才从第 0 帧启动视频；HLS 与 2 秒几何分块
-分别预缓冲，几何解压解析在 Blob Worker 中完成。模板始终以 `1.0` 倍速运行，接入方
-不要直接修改 SDK 内部 video 的 `currentTime` 或 `playbackRate`。
+浏览器会复用可用的加密缓存。新版本、站点数据清理、隐私浏览或容量不足都可能触发重新下载。每个会话都须单独授权。遇到加载失败请分别检查目录权限、清单摘要、CORS 和会话来源。不得关闭授权检查来排查问题。
 
-## 5. 音频输入
+## 切换模型与风格
 
-Runtime Session 必须授权对应的 `input_modes`：
+自托管时只下载一个全头资源包，里面包含 Flash、Pro 和 C、M、J 三种风格。示例默认使用 Flash。通过 `KASAMILA_V8_MODEL=pro` 启动 Pro，或在两次发言之间调用 `await avatar.setV8Model('pro')`。读取 `avatar.v8Model` 确认当前档位。切换不会重置会话计时。
 
-```javascript
-await player.setAudioFile(file);                       // file
-await player.setAudioUrl(corsEnabledTemporaryUrl);    // audio_url
-await player.setPcmStream(readable, { sampleRate: 16000 });
-await player.setPcmStream(ttsReadable, {
-  mode: 'tts_stream', sampleRate: 16000
-});
-await player.setMicrophone();                          // microphone
-await player.setMediaStreamTrack(remoteRtcTrack);      // rtc
-```
+## 首帧、语音和会话时间
 
-生产 TTS 优先提供可解码音频文件，或 16 kHz 单声道 Int16/Float32 PCM。浏览器
-`speechSynthesis` 无法稳定导出 PCM，只适合演示，不应作为口型质量验收依据。
+准备期间检查 `v8_clock.state` 和 `prepare_until`。会话占用并发席位，首帧出现时语音资源可能还在准备。只需要先展示角色时可传 `v8_preload: 'poster'`。启动外部语音连接前先等待 `await player.prepareSpeech()`，并从 `v8_clock.state = ready` 或 `onV8ClockStarted` 确认激活。按服务端返回的 `started_at` 和 `expires_at` 计算剩余时间，暂停、待机、切换档位都不会暂停计时。
 
-## 6. 口型和牙齿规则
+模板生产与正式推理分别计费。退出时调用 `await player.destroy()`。取得令牌后若未创建播放器，用会话令牌请求 `POST /api/v1/runtime/sessions/end` 释放席位。准备超时请新建会话，勿复用旧令牌。
 
-- 不传 `profile` 时，SDK 使用模板 Manifest 的默认档位；生产默认是 C。
-- `setProfile('I')` 只应在明确的候选测试中调用。
-- 不要把旧系统的 MouthUNet/v29 参数、嘴部 mask 或牙齿图层叠加到 SDK Canvas。
-- 不要把 `teeth_scale` 初始化为 `0`。除非有明确产品需求，使用 Manifest 下发值。
-- 牙齿不是 HLS 视频的一部分，也不由第三方单独上传。SDK 会从 Kasamila 静态域
-  加载 V7 renderer 和 `teeth_cavity_texture.png`，并从签名几何资产加载内唇材质。
-- 不要直接实例化 `KasamilaGeometryWebGLPlayer`，也不要只复制
-  `custom_live_geometry_ghi_v7.js`。公开稳定入口只有 `Kasamila.create()`。
+## 故障排查
 
-如果人物有口型但没有牙齿，优先检查浏览器 Network/Console：
-
-1. SDK 必须显示 `Kasamila.version === '2.1.0'`；清理旧 Service Worker/CDN 缓存。
-2. `/web/common/teeth_cavity_texture.png` 必须返回 `200`，不能被 CSP、CORS、广告
-   拦截器或第三方代理改写。
-3. `player.getMouthConfiguration().parameters.teeth_scale` 不得为 `0`。
-4. 页面不得在 SDK Canvas 上覆盖自己的嘴部/牙齿层。
-5. 若缺少 V7 内唇材质，SDK 会报
-   `Geometry v7 oral material is incomplete`，不得捕获后回退旧 renderer。
-
-## 7. HLS、透明媒体、CORS 和 CSP
-
-所有 geometry 模板，不论 10 秒还是 5 分钟，都传完整 `templateMedia` 描述符。
-描述符不能只传 `.m3u8` URL；必须包含 `timelineId`、`frameCount`、`fps`、尺寸、
-`layout`、`segmentDuration` 和规范视频 SHA-256。透明输出必须使用与 Session 输出
-模式匹配的 `packed_matte` 描述符。
-
-第三方媒体域至少返回：
-
-```http
-Access-Control-Allow-Origin: https://app.example.com
-Access-Control-Allow-Methods: GET, HEAD, OPTIONS
-Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges, ETag
-```
-
-建议 CSP 起点：
-
-```text
-script-src 'self' https://www.kasamila.com;
-connect-src 'self' https://www.kasamila.com https://media.example.com;
-media-src 'self' https://media.example.com blob:;
-worker-src 'self' blob:;
-img-src 'self' https://www.kasamila.com data: blob:;
-```
-
-特别注意 `img-src https://www.kasamila.com` 与 `worker-src blob:`：前者允许牙齿和
-材质纹理，后者允许 Audio2Viseme 与几何分块解码 Worker。HLS 的播放列表、初始化段和所有 `.m4s`
-分片都必须有正确 CORS，不能只给 `.m3u8` 加响应头。
-
-## 8. 版本升级与验收
-
-上线前至少验证：
-
-- 原背景、Packed Matte 透明背景各一个模板；
-- 10–15 秒短模板和 5 分钟以上长模板的首播、跨段、seek、loop；
-- 文件音频、第三方 TTS 音频或 PCM 流至少各一种；
-- 静音、张口、闭口、唇齿音和大幅左右口型均能看到上下牙及正确遮挡；
-- C 是默认档位，未被业务代码隐式改成 I；
-- 断网恢复、HLS 签名过期、Runtime Token 过期都有明确错误状态；
-- 长时间播放无固定 2 秒周期卡顿、循环边界停顿或临时快进，实际倍速始终为 `1.0`；
-- SPA 路由切换和页面退出调用 `destroy()`，没有重复 Canvas、音频节点或计量心跳；
-- Windows/macOS/iOS/Android 真机长时间运行内存稳定。
-
-第三方升级时可直接采用
-[`sdk_1_11_0_third_party_migration.md`](sdk_1_11_0_third_party_migration.md)
-作为交付和验收清单。
-
-## 数字人展示图片
-
-头像、全身图和模板展示图支持 JPEG、PNG 和静态 WebP，每张最大 20 MiB。上传 WebP 时使用 `.webp` 后缀和 `image/webp`，服务端会核验图片内容。训练素材和牙齿参考照片仍按各自的格式要求提交。
+| 现象 | 检查方法 |
+| --- | --- |
+| 目录没有新版本 | 确认已在工作区接受该版本、密钥归属正确、分页已读完。 |
+| 创建会话时版本冲突 | 核对模板的 `runtime_pipeline`，再核对 `client.sdk_version` 和资源目录。密文只能使用匹配的目录。 |
+| 第一帧出现但没有声音 | 查看准备状态，等待语音就绪。确认已在用户手势中启动音频，并且会话允许本次输入类型。 |
+| 第二次换人失败 | 等待前一播放器的销毁完成。新会话必须使用自己的令牌和清单。 |
+| 播放不流畅 | 用同一音频记录实际刷新、音频中断、跳帧与重新缓冲。分别测首次加载和命中缓存后的加载。 |
+| 推理已结束 | 主动结束会话。记录状态码与请求标识，排查日志中不要包含令牌。 |

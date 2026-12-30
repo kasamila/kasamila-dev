@@ -2,7 +2,7 @@
 
 # Kasamila 集成样例
 
-全头模板请参阅 [V8.5 与 SDK 3.1.7 接入指南](native-v8.md)。待机时保留所选姿态和眼控。V8 模板继续使用 SDK 3.0.17。
+全头模板请参阅 [V8.5 与 SDK 3.1.7 接入指南](native-v8.md)。待机时保留所选姿态和眼控。
 
 这是公开的样例导航。登录前后使用同一份文档、博客和版本公告；Workspace 管理个人模板、Key、额度与使用记录。
 
@@ -25,7 +25,7 @@
 
 ## 内容更新约定
 
-新增 [Grok / ElevenLabs / Vapi / Deepgram / Hume EVI / Dify](../examples/realtime-integrations/voice-platforms/README.md)，复用现有 Vapi Assistant ID 与 Dify 知识库。[OBS / Streamlabs 共用主持组件](../examples/realtime-integrations/obs-streamlabs/README.md) 包含透明输出、音频输入、队列、打断、布局和结束；[两篇多语言博客](../content/blog/README.md) 提供十五种实际正文及 Markdown/JSON 阅读入口。V8 示例目标为 SDK 3.0.17。
+新增 [Grok / ElevenLabs / Vapi / Deepgram / Hume EVI / Dify](../examples/realtime-integrations/voice-platforms/README.md)，复用现有 Vapi Assistant ID 与 Dify 知识库。[OBS / Streamlabs 共用主持组件](../examples/realtime-integrations/obs-streamlabs/README.md) 包含透明输出、音频输入、队列、打断、布局和结束；[两篇多语言博客](../content/blog/README.md) 提供十五种实际正文及 Markdown/JSON 阅读入口。新示例默认使用 SDK 3.1.7。
 
 样例仓库保存可运行代码；本站文档解释接入流程；博客讲解应用实践；版本公告说明兼容性、验证版本和升级步骤。四者互相链接，不复制维护多套指南。
 

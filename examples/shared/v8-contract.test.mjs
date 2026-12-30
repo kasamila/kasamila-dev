@@ -14,18 +14,18 @@ test('V7 releases never become a silent V8 fallback', () => {
   } } }), /no session/);
 });
 
-test('V8 defaults to the published pin while V7 stays stable', () => {
+test('explicit private pins keep their original capabilities', () => {
   const release = { status: 'supported', protocol: 'kasamila-runtime-v1', geometry_contract: 'kasamila-native-v8',
     capabilities: ['geometry-v8', 'protected-runtime-v1', 'license-grant-v1'] };
   const registry = {stable: '2.1.0', default: '2.1.0', releases: {'3.0.17':release, '3.0.16':release, '3.0.15':release, '3.0.14':release, '3.0.13':release, '3.0.12':release, '3.0.11':release, '3.0.10':release, '3.0.9':release, '3.0.8':release, '3.0.7':release, '3.0.6':release, '3.0.5':release, '3.0.4':release, '3.0.3':release, '3.0.2':release, '3.0.1':release, '3.0.0':release}};
-  assert.throws(() => selectV8Client(registry), /no session/);
+  assert.throws(() => selectV8Client(registry, '3.0.17'), /no session/);
   assert.equal(selectV8Client(registry, '3.0.2').sdk_version, '3.0.2');
   release.capabilities.push('v8-speech-clock-v1');
   assert.equal(selectV8Client(registry, '3.0.3').sdk_version, '3.0.3');
-  assert.throws(() => selectV8Client(registry), /no session/);
+  assert.throws(() => selectV8Client(registry, '3.0.17'), /no session/);
   release.capabilities.push('v8-continuous-source-v1');
   assert.equal(selectV8Client(registry, '3.0.4').sdk_version, '3.0.4');
-  assert.throws(() => selectV8Client(registry), /no session/);
+  assert.throws(() => selectV8Client(registry, '3.0.17'), /no session/);
   for (const pin of ['3.0.8', '3.0.9', '3.0.10']) assert.throws(() => selectV8Client(registry, pin), /no session/);
   release.capabilities.push('v8-playback-health-v1');
   for (const pin of ['3.0.8', '3.0.9', '3.0.10']) {
@@ -33,26 +33,26 @@ test('V8 defaults to the published pin while V7 stays stable', () => {
     assert.equal(client.sdk_version, pin);
     assert.deepEqual(client.required_capabilities, selectV8Client(registry, '3.0.11').required_capabilities);
   }
-  assert.throws(() => selectV8Client(registry), /no session/);
+  assert.throws(() => selectV8Client(registry, '3.0.17'), /no session/);
   release.capabilities.push('v8-a2f-model-v1');
-  assert.equal(selectV8Client(registry).sdk_version, '3.0.17');
+  assert.equal(selectV8Client(registry, '3.0.17').sdk_version, '3.0.17');
   assert.equal(selectV8Client(registry, '3.0.16').sdk_version, '3.0.16');
   assert.equal(selectV8Client(registry, '3.0.15').sdk_version, '3.0.15');
   assert.equal(selectV8Client(registry, '3.0.14').sdk_version, '3.0.14');
   assert.equal(selectV8Client(registry, '3.0.13').sdk_version, '3.0.13');
   assert.equal(selectV8Client(registry, '3.0.12').sdk_version, '3.0.12');
-  assert.ok(selectV8Client(registry).required_capabilities.includes('v8-a2f-model-v1'));
+  assert.ok(selectV8Client(registry, '3.0.17').required_capabilities.includes('v8-a2f-model-v1'));
   assert.equal(selectV8Client(registry, '3.0.7').sdk_version, '3.0.7');
   assert.equal(selectV8Client(registry, '3.0.6').sdk_version, '3.0.6');
   assert.equal(selectV8Client(registry, '3.0.5').sdk_version, '3.0.5');
-  assert.ok(selectV8Client(registry).required_capabilities.includes('v8-playback-health-v1'));
-  assert.ok(selectV8Client(registry).required_capabilities.includes('v8-continuous-source-v1'));
-  assert.ok(selectV8Client(registry).required_capabilities.includes('v8-speech-clock-v1'));
+  assert.ok(selectV8Client(registry, '3.0.17').required_capabilities.includes('v8-playback-health-v1'));
+  assert.ok(selectV8Client(registry, '3.0.17').required_capabilities.includes('v8-continuous-source-v1'));
+  assert.ok(selectV8Client(registry, '3.0.17').required_capabilities.includes('v8-speech-clock-v1'));
   assert.equal(selectV8Client(registry, '3.0.1').sdk_version, '3.0.1');
   assert.equal(selectV8Client(registry, '3.0.0').sdk_version, '3.0.0');
   assert.throws(() => selectV8Client(registry,'2.1.0'), /no session/);
   release.geometry_contract = 'legacy';
-  assert.throws(() => selectV8Client(registry), /no session/);
+  assert.throws(() => selectV8Client(registry, '3.0.17'), /no session/);
 });
 
 test('the browser receives only an HTTPS directory or a local test origin', () => {
@@ -72,7 +72,7 @@ test('an explicit preload mode requires compatible server and SDK capabilities',
   release.capabilities.push('v8-a2f-model-v1');
   const registry = {releases: {'3.0.17': release, '3.0.16': release, '3.0.15': release, '3.0.14': release, '3.0.13': release, '3.0.12': release, '3.0.11': release}};
   const fetcher = async () => ({ok: true, json: async () => ({data: registry})});
-  const create = options => v8SessionOptions('https://api.example', options, fetcher);
+  const create = options => v8SessionOptions('https://api.example', options, fetcher, '3.0.17');
   assert.equal('v8_preload' in await create({}), false);
   assert.equal((await create({})).v8_model, 'flash');
   assert.equal((await create({v8Model: 'pro'})).v8_model, 'pro');
@@ -143,6 +143,8 @@ test('3.1.1 pins both head controls without changing earlier contracts', async (
   assert.deepEqual(recovery.client.required_capabilities,mobile.client.required_capabilities);
   assert.deepEqual(recovery.v8_controls,mobile.v8_controls);
   const transfer=await create({},'3.1.7');
+  assert.deepEqual(selectV8Client(registry),selectV8Client(registry,'3.1.7'));
+  assert.deepEqual(await create({},''),transfer);
   assert.equal(transfer.client.sdk_version,'3.1.7');
   assert.deepEqual(transfer.client.required_capabilities,recovery.client.required_capabilities);
   assert.deepEqual(transfer.v8_controls,recovery.v8_controls);

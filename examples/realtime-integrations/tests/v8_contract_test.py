@@ -66,6 +66,9 @@ class NativeDemoTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(transfer["client"]["sdk_version"], "3.1.7")
                 self.assertEqual(transfer["client"]["required_capabilities"], recovery["client"]["required_capabilities"])
                 self.assertEqual(transfer["v8_controls"], recovery["v8_controls"])
+            with patch.dict(os.environ):
+                os.environ.pop("KASAMILA_SDK_VERSION")
+                self.assertEqual(await v8_session_options(client, "https://api.example"), transfer)
             os.environ.update(KASAMILA_EMOTION="Joy", KASAMILA_STRENGTH="0.55")
             friendly = await v8_session_options(client, "https://api.example")
             self.assertEqual(friendly["v8_controls"], {"style": "C", "emotion": "Joy", "strength": 0.55})
@@ -75,7 +78,7 @@ class NativeDemoTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(current["v85_pose"], "041-001")
         self.assertEqual(current["v85_eyes"]["mode"], "template")
 
-    @patch.dict(os.environ, {}, clear=True)
+    @patch.dict(os.environ, {"KASAMILA_SDK_VERSION": "3.0.17"}, clear=True)
     async def test_pinned_sdk_and_controls(self):
         release = {"status": "supported", "protocol": "kasamila-runtime-v1", "geometry_contract": "kasamila-native-v8",
                    "capabilities": ["geometry-v8", "protected-runtime-v1", "license-grant-v1"]}

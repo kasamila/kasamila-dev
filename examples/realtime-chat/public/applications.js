@@ -1,9 +1,9 @@
-import {DemoVideo} from './demo-video.js?v=20261215-v8';
+import {DemoVideo} from './demo-video.js?v=20261230';
 import {recoverableChatStart,chatFailurePhase,closeChatSocket} from './demo-chat-recovery.js?v=1';
-import {DemoStartup,disposeDemoAvatar,releaseDemoRuntime,voiceTicket} from './demo-startup.js?v=20261215-3';
-import { companionText } from './companion-copy.js?v=20261017';
-import { language, localizedPortalUrl } from './i18n.js?v=20261017';
-import { demoText } from './demo-copy.js?v=20261017';
+import {DemoStartup,disposeDemoAvatar,releaseDemoRuntime,voiceTicket} from './demo-startup.js?v=20261230';
+import { companionText } from './companion-copy.js?v=20261230';
+import { language, localizedPortalUrl } from './i18n.js?v=20261230';
+import { demoText } from './demo-copy.js?v=20261230';
 import { drivePcm } from './examples/audio-bridge/bridge.mjs';
 const $=selector=>document.querySelector(selector);
 const chatPage=location.pathname.endsWith('/chat');

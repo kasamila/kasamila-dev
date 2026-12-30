@@ -1,20 +1,44 @@
-[English](sdk_1_11_0_third_party_migration.en.md) | 简体中文
+[English](sdk_1_11_0_third_party_migration.en.md) | [简体中文](sdk_1_11_0_third_party_migration.md)
 
-> SDK 2.1：GLSL/ONNX 加密与 Runtime 临时授权，第三方无需配置解密密钥。参见 [AILIVE 升级与保护说明](sdk_2_1_protected_runtime.md)。固定 2.0.0 仍受支持。
+# 第三方应用迁移
 
-# 第三方一次迁移：SDK 2.1.0
+Kasamila 的新模板使用 V8.5。示例固定 Web SDK 3.1.7。可先在工作区试看，再按本文在应用中接入。完整示例和能力要求见 [V8.5 全头接入指南](https://www.kasamila.com/portal/docs/native-v8?lang=zh)。
 
-全头模板请参阅 [V8.5 与 SDK 3.1.7 接入指南](native-v8.md)。待机时保留所选姿态和眼控。V8 模板继续使用 SDK 3.0.17。
+## 更新播放器
 
-本次不兼容 SDK 1 或旧 /web/sdk 入口。请执行[完整 Runtime 版本契约与迁移清单](sdk_2_runtime_release_contract.md)。
+用服务端返回的 SDK 描述调用 `loadKasamila(sdk)`。通过 `Kasamila.create(options)` 创建播放器，等待语音就绪。为 Worker 和资源托管地址配置正确的跨域策略。更换版本时使用独立页面或 iframe，先销毁旧实例。若创建失败，主动结束已取得的会话。
 
-后端声明 client 版本、协议、能力和更新策略，并透传选定 sdk 描述符。
-网页加载不可变 bootstrap，再调用 loadKasamila(sdk) 和 Kasamila.create()。
-完整包包括 V7、Audio2Viseme、Worklet、ONNX/WASM、HLS 和牙齿纹理。
-以后 pinned 客户不会因为服务器发布新版本就被强制升级。
-已有合格几何模型无需重训，Worker 不随本次更新。
+## 在线使用已有模板
 
-切换前验证音频、牙齿、口型、透明、HLS、到期、结算和 Agent 回执。
-SDK 2.1.0 已上线；完成应用验收后切换第三方生产接入。
+令牌由业务后端签发。确认登录用户有权使用所选数字人，按实际使用场景声明 `input_modes` 和 `output_mode`。应用可显式使用示例里的 3.1.7 完整能力合同。省略整个 `client` 时，服务端按已发布的全头模板选择兼容版本。加载响应里返回的 SDK，勿把相同令牌交给另一用户、域名或模板。
 
-示例：[浏览器 Demo](../examples/geometry-runtime-web/README.md)。
+存量私有作品可继续用之前固定的 SDK 和匹配资源。重做时保留仍在使用的目录，等新版本在工作区通过验收，之后在新会话中一起切换模板版本和密文目录。切换前结束旧会话。
+
+## 迁移清单
+
+1. 在密钥所属的工作区核对模板，记录正在使用的资源地址和版本号。
+2. 用新的输出目录下载已批准的全头资源，核对清单校验值和授权来源。
+3. 在测试页面加载新会话，检查首帧、首个音节、连续播放、主动打断、结束与重新打开。
+4. 确认业务页面使用相同的 SDK、模型和资源目录。部署后再次核查会话和效果。
+5. 如果私有作品尚无全头版本，保留原来的接入配置。请勿仅修改 SDK 版本号或重命名旧资产。
+
+## 选择模板和托管密文
+
+后端使用 `Authorization: Bearer <API key>` 请求 `GET /api/v1/runtime/catalog`，根据 `data.next_cursor` 翻页。在 `data.items[].templates[]` 里选择已发布的 `runtime_pipeline = v8.5`。保留 12 位数字人 ID 和 3 位模板编号的前导零。将密钥注入后端的 `KASAMILA_API_KEY`，在公开示例仓库根目录运行下列命令。
+
+```sh
+python scripts/stage_v8.py "$KASAMILA_AVATAR_ID-$KASAMILA_TEMPLATE_CODE" --pipeline v8.5 --cache ./private-cache --output ./media-head
+```
+
+脚本通过 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` 下载资源，校验 `X-Content-SHA256`、`X-V8-Manifest-SHA256` 和密文对象。中断后沿用相同缓存，输出路径须为未使用的新目录。缓存必须留在站点目录之外。仅将已验证的目录交给受控的静态站点，按业务来源配置 CORS。将 `KASAMILA_RESOURCE_BASE_URL` 设为以斜杠结尾的 HTTPS 地址。无需单独请求语音包。
+
+## 故障排查
+
+| 现象 | 检查方法 |
+| --- | --- |
+| 目录没有新版本 | 确认已在工作区接受该版本、密钥归属正确、分页已读完。 |
+| 创建会话时版本冲突 | 核对模板的 `runtime_pipeline`，再核对 `client.sdk_version` 和资源目录。密文只能使用匹配的目录。 |
+| 第一帧出现但没有声音 | 查看准备状态，等待语音就绪。确认已在用户手势中启动音频，并且会话允许本次输入类型。 |
+| 第二次换人失败 | 等待前一播放器的销毁完成。新会话必须使用自己的令牌和清单。 |
+| 播放不流畅 | 用同一音频记录实际刷新、音频中断、跳帧与重新缓冲。分别测首次加载和命中缓存后的加载。 |
+| 推理已结束 | 主动结束会话。记录状态码与请求标识，排查日志中不要包含令牌。 |

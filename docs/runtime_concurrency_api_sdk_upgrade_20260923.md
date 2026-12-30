@@ -1,8 +1,14 @@
 [English](runtime_concurrency_api_sdk_upgrade_20260923.en.md) | [简体中文](runtime_concurrency_api_sdk_upgrade_20260923.md)
 
-# Runtime 并发配额：API/SDK 更新与第三方升级指南
+# 并发席位与会话生命周期
 
-适用范围：Kasamila API package `0.11.0` 的 Runtime Session、MCP/Agent Session、Portal 测试会话。Web SDK 仍为 `1.11.6`，本次**不改变** HLS `templateMedia`、音频接口、口型参数或浏览器初始化方式；这是服务端席位分配与计费扩展。
+Kasamila 的新模板使用 V8.5。示例固定 Web SDK 3.1.7。可先在工作区试看，再按本文在应用中接入。完整示例和能力要求见 [V8.5 全头接入指南](https://www.kasamila.com/portal/docs/native-v8?lang=zh)。
+
+## 首帧、语音和会话时间
+
+准备期间检查 `v8_clock.state` 和 `prepare_until`。会话占用并发席位，首帧出现时语音资源可能还在准备。只需要先展示角色时可传 `v8_preload: 'poster'`。启动外部语音连接前先等待 `await player.prepareSpeech()`，并从 `v8_clock.state = ready` 或 `onV8ClockStarted` 确认激活。按服务端返回的 `started_at` 和 `expires_at` 计算剩余时间，暂停、待机、切换档位都不会暂停计时。
+
+模板生产与正式推理分别计费。退出时调用 `await player.destroy()`。取得令牌后若未创建播放器，用会话令牌请求 `POST /api/v1/runtime/sessions/end` 释放席位。准备超时请新建会话，勿复用旧令牌。
 
 ## 规则
 
@@ -58,13 +64,3 @@ X-CSRF-Token: <当前 Portal CSRF>
 管理员先在 Stripe 建立单次付款 Price，再于 Kasamila `/admin` 的“订阅与计费”填写 `concurrency_price_id`、`concurrency_units`、`concurrency_amount` 并启用。价格和每包席位数必须与 Stripe 一致；未配置时 Portal 只展示“管理员尚未配置”，不开放 Checkout。客户通过既有 `POST /api/v1/billing/checkout-sessions`，传 `{"price_code":"concurrency-pack"}` 购买。仅可信 Stripe Webhook 的已付款事件会幂等增加 `runtime_concurrency` 账本，浏览器跳转成功页不授予额度。
 
 新购额度到账后在 Portal 的 API Keys 页面把未分配席位给指定 Key；购买本身不会自动扩大任何一个 Key。通过 `GET /api/v1/api-keys` 可核对总额及分配。管理员人工调账使用现有受审计的 `/api/v1/admin/entitlements/adjustments`，`resource` 为 `runtime_concurrency`、`delta_units` 为席位数。
-
-## 第三方升级步骤
-
-1. 继续使用 Web SDK `1.11.6`，无需重新下载媒体或重建几何模板；Agent 和 Runtime Session 请求体不变。
-2. 在服务端监控上述两个并发 429 和 `Retry-After`；不要把并发不足误判为 Token、媒体或声音驱动故障。
-3. 如需要超过单 Key 20 并发，先购买/领取 Workspace 席位，再由 Workspace 管理员将额度分配给相应 Key；不要创建多个 Key 试图绕过 Workspace 总额。
-4. 如系统会频繁创建/销毁会话，请调用现有 Session 结束接口或 SDK `destroy()`，并注意 60 次/分钟创建请求的独立限制。
-5. 在测试环境验证“创建 20 个 → 第 21 个返回 Key 并发 429 → 结束/到期一个 → 新建成功”，并核验多个 Key 的活跃数总和不超过 Workspace 总额。
-
-兼容性：旧 Key 会在数据库迁移时获得默认 20 席位；若某 Workspace 原有超过 5 个活动 Key，迁移按创建时间依次分配，后续 Key 只能获得剩余席位（可能为 0），以避免上线瞬间超分配。第三方只消费 Runtime Session/Manifest/SDK 的接入代码不需修改；Key 管理后台如读取新增字段，应按上述语义展示。
