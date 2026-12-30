@@ -4,11 +4,11 @@
 
 [获取样例源码](https://github.com/kasamila/kasamila-dev/tree/main/examples/geometry-runtime-web) · [共享会话配置](https://github.com/kasamila/kasamila-dev/blob/main/examples/shared/v8-contract.mjs)
 
-按 `config/v8.env.example` 配置 V8.5 和 SDK 3.1.7。未指定管线时，服务端沿用 V8 和 SDK 3.0.17。请从公开仓库根目录运行，保留 `examples/shared`。后端使用 API Key 创建短期会话，浏览器按会话加载 SDK，读取开发者托管的加密资源。示例服务只监听本机，公开部署前要加上用户身份校验、模板授权和频率限制。
+按 `config/v8.env.example` 配置 V8.5 和 SDK 3.1.7。默认采用全头流程。请从公开仓库根目录运行，保留 `examples/shared`。后端使用 API Key 创建短期会话，浏览器按会话加载 SDK，读取开发者托管的加密资源。示例服务只监听本机，公开部署前要加上用户身份校验、模板授权和频率限制。
 
-## V8.5 全头全脸（按模板启用）
+## 启动 V8.5 全头数字人
 
-默认 V8 仍用 3.0.17。先确认 `GET /api/v1/runtime/releases` 中 3.1.7 为 `supported`，并包含 `v85-whole-head-v1`。只选择已通过视觉验收且能下载 V8.5 资源的模板。在网站制作时，以 `GET /api/v1/training/v8/contract` 返回的 `whole_head.formats` 为准。使用原分辨率 MP4。单张不透明照片须保留原背景。
+先确认 `GET /api/v1/runtime/releases` 中 3.1.7 为 `supported`，并包含 `v85-whole-head-v1`。只选择已通过视觉验收且能下载 V8.5 资源的模板。在网站制作时，以 `GET /api/v1/training/v8/contract` 返回的 `whole_head.formats` 为准。使用原分辨率 MP4。单张不透明照片须保留原背景。
 
 在服务端配置 `KASAMILA_API_KEY`、`KASAMILA_AVATAR_ID` 和 `KASAMILA_TEMPLATE_CODE`。从仓库根目录执行以下命令，使用新的输出目录。
 
@@ -120,59 +120,21 @@ if (avatar.manifest.runtime.hosted.whole_head.frames > 1) {
 
 对于密集采集的动作，播放器会按时间间隔平滑播放副本，保留原始 JSON 和时间戳。稀疏关键帧直接插值。播放器按整条轨迹的幅度预先适配运动范围，根部最多 3°，头部最多 6°，平移最多 4 毫米。`pose.clipped` 只统计适配后仍触发逐帧限幅的帧数，零也可能表示已经整体缩小。两段语音之间调用 `await avatar.setV85Pose(null)` 即可恢复模板姿态或单图的静止姿态。
 
-回退时将管线、SDK、资源目录一起切回 `v8`、`3.0.17` 和原 V8 双包目录，并重新创建会话。下面的双包下载说明仅适用于 V8。
+## 切换模型与风格
 
-## Flash 和 Pro
+自托管时只下载一个全头资源包，里面包含 Flash、Pro 和 C、M、J 三种风格。示例默认使用 Flash。通过 `KASAMILA_V8_MODEL=pro` 启动 Pro，或在两次发言之间调用 `await avatar.setV8Model('pro')`。读取 `avatar.v8Model` 确认当前档位。切换不会重置会话计时。
 
-SDK 3.0.17 默认使用 Flash。示例服务端可设置 `KASAMILA_V8_MODEL=pro`，回退旧版 SDK 时请移除这个设置。创建会话时用 `v8_model`，调用 `Kasamila.create` 时可用 `v8Model` 覆盖会话初始值，两者均接受 `"flash"` 和 `"pro"`。在两段语音之间调用 `await avatar.setV8Model("pro")` 或 `await avatar.setV8Model("flash")` 可原地切换，计时继续。可用 `avatar.v8Model` 读取当前选择。
+## 在工作区创建并验收
 
-自行托管需下载两个加密 ZIP。服务端使用工作区 API Key 请求 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}` 获取模板包，在同一地址加 `?bundle=speech` 获取共享模型包。分别对照 `X-Content-SHA256` 校验 ZIP，对照 `X-V8-Manifest-SHA256` 校验清单。两个清单和合并后的 `objects/` 目录都放在 `KASAMILA_RESOURCE_BASE_URL` 根目录，保留已有的不可变文件。同一部署的多个模板可以共用模型包，浏览器仅下载所选模型。官网自动处理这两个资源包。
+1. 登录工作区，打开「定制数字人」，选择草稿或要重做的模板。新建角色时先填写角色资料。只向有权使用的角色提交素材。
+2. 上传一段单人 MP4，或一张人物清晰、双眼可见、头部完整的正面照片。照片支持 JPEG、PNG 和 WebP，须为单帧、不透明、原背景。请勿使用拼图。视频只有在使用纯绿幕或蓝幕时才选择透明背景。
+3. 确认背景并提交。系统预留一次制作额度，自动完成第 1 至 9 阶段。关掉页面后可以回到同一任务查看进度。网络中断时先查已有任务，避免重复上传。
+4. 在第 10 阶段试看，检查原始宽高、口型、眨眼、背景以及待机动作。接受后才会消耗预留的制作额度并启用这个版本。拒绝时会释放预留额度。重做期间，已经启用的模板仍可使用。
 
-## 准备 V8 资源
+角色创建额度、模板制作额度和正式调用时长分别计算。工作区试看由网站创建，接入业务时要在自己的后端创建正式会话。
 
-1. 选择已完成 V8 发布的公共模板或当前工作区的私有模板。确认目标环境的 `GET /api/v1/runtime/releases` 列出支持 `geometry-v8` 的 3.0.17。若该版本不可用，样例会在创建会话前返回错误。
-2. 在后端用 API Key 作为 Bearer 凭据请求 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}`。以响应头 `X-Content-SHA256` 检查下载的 ZIP。将其中的 JSON 清单和 `objects/` 原样部署到自己的 HTTPS 静态目录，允许 SDK 来源跨域读取。基础地址以斜线结尾。
-3. 在平台授权应用来源。用服务器的密钥管理工具设置 `KASAMILA_API_KEY`，避免写入网页、提交记录或日志。用实际环境和模板替换下列示例。这里使用 Node.js 20 及以上和 PowerShell。
+## 首帧、语音和会话时间
 
-```powershell
-$env:KASAMILA_API_BASE='https://api.example.com'
-$env:KASAMILA_AVATAR_ID='999000000001'
-$env:KASAMILA_TEMPLATE_CODE='001'
-$env:KASAMILA_RUNTIME_PIPELINE='v8'
-$env:KASAMILA_SDK_VERSION='3.0.17'
-$env:KASAMILA_RESOURCE_BASE_URL='https://assets.example.com/avatars/001/'
-$env:KASAMILA_OUTPUT_MODE='original'
-$env:APP_ORIGIN='http://127.0.0.1:8788'
-node examples/geometry-runtime-web/server.mjs
-```
+准备期间检查 `v8_clock.state` 和 `prepare_until`。会话占用并发席位，首帧出现时语音资源可能还在准备。只需要先展示角色时可传 `v8_preload: 'poster'`。启动外部语音连接前先等待 `await player.prepareSpeech()`，并从 `v8_clock.state = ready` 或 `onV8ClockStarted` 确认激活。按服务端返回的 `started_at` 和 `expires_at` 计算剩余时间，暂停、待机、切换档位都不会暂停计时。
 
-## 验证播放
-
-打开 `http://127.0.0.1:8788/?lang=zh`，选择音频后播放。初始为 C（Claire）和 Neutral。可切换 M（Mark）、J（James），并从 11 种情绪中选择 Anger 等选项。使用有透明背景资源的模板时，将 `KASAMILA_OUTPUT_MODE` 改为 `transparent`，重启样例。
-
-同一浏览器可复用已校验的加密文件。切换角色时，内容摘要一致的模型可共用缓存。每次会话仍需授权。浏览器清理数据或禁止持久化会导致重新下载。离开页面时释放会话，切换音频前停止播放。
-
-## 首次加载和播放
-
-样例后端在 3.0.17 会话中通过 `v8_preload` 选择加载策略。默认 `speech` 会先显示原片首帧，再准备选定角色的语音推理。将 `KASAMILA_V8_PRELOAD` 改为 `poster`，可以在用户点击播放时才加载模型。页面分别显示共享模型的下载量和缓存命中量，单位为 MiB。几何贴图、视频和遮罩分别显示已核验块数和总块数。请检查 `v8-continuous-source-v1`。存储允许时，SDK 会在开口前缓存当前风格需要的资源，两次发言之间原片继续播放。
-
-V8 独立页面默认启用跨源隔离，支持多线程 WASM。请在 HTTPS 或本机地址上检查 `window.crossOriginIsolated`。嵌入其他网站或接入需要弹窗的授权服务时，请先确认跨域资源和弹窗兼容性。必要时设置 `KASAMILA_ISOLATE_WASM=0`，单线程模式可能增加播放前的等待。修改配置后重启样例。
-
-## 兼容 V7
-
-已有 SDK 2.1.0 集成可按照[几何媒体指南](../../docs/api_v1_geometry_runtime_guide.md)准备 HLS 和媒体描述符。在启用 V7 的环境中，沿用上面的后端凭据、模板、输出模式和应用来源，停止样例后显式切换。
-
-```powershell
-$env:KASAMILA_RUNTIME_PIPELINE='v7'
-$env:KASAMILA_SDK_VERSION='2.1.0'
-$env:KASAMILA_MEDIA_DESCRIPTOR='D:\media\kasamila-media.json'
-node examples/geometry-runtime-web/server.mjs
-```
-
-V7 使用 C、G、H、I 配置。回到 V8 时重新运行上面的 V8 配置。两种流程都由官方加载器取得与会话匹配的 SDK。
-
-SDK 3.0.17 在准备所选语音模型及配套的视频、几何和遮罩时默认允许 900 秒准备时间（以服务器返回的 `v8_clock.prepare_until` 为准），期间占用并发名额，SDK 自动续期 120 秒的资源授权，准备时间不计费用。连接语音服务前请等待 `player.prepareSpeech()`，用返回的 `expires_at` 作为会话的实际截止时间。自动预热成功后开始计时。要让用户选择启动时机，请使用 `poster`。退出时调用 `destroy()`。
-
-### 超时后继续下载
-
-收到 `kasamila-session-expired` 后停止播放并调用 `destroy()`。用户重试时，由后端签发新会话。几何模型示例提供**重新授权并继续下载**按钮。SDK 会重新授权，校验 IndexedDB 中已缓存的加密分块，只请求缺失部分。请使用同一浏览器配置、同一顶层站点和同一 SDK 来源。未下载完整的分块、已变更的数据、被清理或校验失败的缓存需要重新下载。隐私模式或磁盘空间不足时，缓存可能无法保留。不要保存会话令牌、密钥或解密后的模型。
+模板生产与正式推理分别计费。退出时调用 `await player.destroy()`。取得令牌后若未创建播放器，用会话令牌请求 `POST /api/v1/runtime/sessions/end` 释放席位。准备超时请新建会话，勿复用旧令牌。

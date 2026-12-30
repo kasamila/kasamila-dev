@@ -49,6 +49,15 @@ class StageTest(unittest.TestCase):
         key.start()
         self.addCleanup(key.stop)
 
+    @patch.dict(os.environ, {"KASAMILA_API_KEY": "test-only"})
+    def test_cli_stages_full_head_by_default_without_requesting_a_second_bundle(self):
+        args = ["100000000001-001", "--output", "unused", "--cache", "cache"]
+        with patch.object(app, "stage") as stage:
+            app.main(args)
+            self.assertTrue(stage.call_args.kwargs["head"])
+            app.main(args + ["--pipeline", "v8"])
+            self.assertFalse(stage.call_args.kwargs["head"])
+
     def test_origin_auth_only_and_resume(self):
         data = example(b"speech")
         sha, manifest = digest(data), digest(b"speech")

@@ -1,6 +1,6 @@
 # Kasamila developer resources
 
-[V8.5 full-head setup and rollback](examples/geometry-runtime-web/README.en.md) · SDK 3.1.7 · [Idle motion, eye modes and pose controls](docs/native-v8.en.md)
+[V8.5 full-head setup and review](examples/geometry-runtime-web/README.en.md) · SDK 3.1.7 · [Idle motion, eye modes and pose controls](docs/native-v8.en.md)
 
 [English](README.md) | [简体中文](README.zh.md)
 
@@ -23,41 +23,30 @@ Read `data.items[].avatar_id` and each item's `templates[].template_code`. Follo
 
 ## Documentation and releases
 
-- [Native V8 integration and encrypted resource hosting](docs/native-v8.en.md)
+- [Native V8.5 integration and encrypted resource hosting](docs/native-v8.en.md)
 - [API / SDK and MCP/Agent quick start](docs/api_v1_runtime_integration_guide.en.md)
-- [Geometry models and HLS media](docs/api_v1_geometry_runtime_guide.en.md)
+- [Full-head rendering and hosting](docs/api_v1_geometry_runtime_guide.en.md)
 - [Developer handbook](docs/kasamila_api_and_sdk_guide.en.md)
 - [Third-party SDK upgrade guide](docs/sdk_1_11_0_third_party_migration.en.md)
 - [Workspace / Key concurrency](docs/runtime_concurrency_api_sdk_upgrade_20260923.en.md)
 - [Integration examples and roadmap](docs/integration-examples.en.md)
 - [Release notes](CHANGELOG.md)
 
-Every guide has an English/Chinese language switch. Guide filenames preserve earlier compatibility; the [native geometry](examples/geometry-runtime-web/README.md) and [voice](examples/realtime-integrations/README.en.md) examples target SDK **3.0.17** on V8-enabled deployments with published roles. SDK 2.1.0 guides cover existing integrations.
-SDK 2.1.0 adds encrypted resources and automatic temporary licensing; pinned 2.0.0 remains supported.
-Verify availability through the production release registry and complete application acceptance before cutover.
-Examples load the official SDK from Kasamila, not a copied rendering core.
-Example Avatar ID `999000000001` is fictional; replace it with a template accessible to your Key.
+New Kasamila templates use V8.5. The examples pin Web SDK 3.1.7. Preview in Workspace before integrating with your own application. See the [V8.5 full-head guide](https://www.kasamila.com/portal/docs/native-v8?lang=en).
 
-## Runnable examples
+## Run the browser example
+
+Run from the repository root. Keep the API key in the server environment. Follow [resource hosting](docs/native-v8.en.md) to stage one encrypted family. Set `KASAMILA_AVATAR_ID`, `KASAMILA_TEMPLATE_CODE`, `KASAMILA_RESOURCE_BASE_URL` and `APP_ORIGIN`. Allowlist the same page origin for the key.
+
+```sh
+node examples/geometry-runtime-web/server.mjs
+```
+
+The browser example defaults to V8.5, SDK 3.1.7 and Flash. Keep explicit older pins only for private integrations with matching resources. Before public deployment, add authentication, per-template authorization and rate limits.
 
 - [Geometry browser demo](examples/geometry-runtime-web/README.en.md)
 - [PCM / RTC audio bridge](examples/audio-bridge/README.en.md)
 - [Thirteen voice integrations and an embeddable livestream host](examples/realtime-integrations/README.en.md)
-
-Requires Node.js 20+. Python 3 and FFmpeg/ffprobe are needed only to package your canonical media.
-
-```bash
-cd examples/geometry-runtime-web
-npm ci
-# Configure backend-only KASAMILA_API_KEY, KASAMILA_AVATAR_ID,
-# APP_ORIGIN and KASAMILA_MEDIA_DESCRIPTOR as documented.
-npm start
-```
-
-The server binds to localhost and is not a production authentication gateway.
-Protect token issuance with your own login, template authorization and rate limits.
-Ordinary Runtime Sessions are billed while running, even when silent/hidden. End them with `destroy()` or authorized Session termination; stopping audio is not enough.
-Portal's login-bound previews are free and cannot be reused by third-party applications.
 
 ## Local checks without billed Sessions
 
@@ -86,14 +75,6 @@ API/SDK updates must update the guide, changelog, compatibility notes and affect
 Portal's Developer Center points here for documentation and releases; [blog tutorials](https://www.kasamila.com/portal/blog) remain on the site. Existing site-guide URLs remain compatible.
 Documentation is available in English and Chinese; this does not claim full translations into all Portal UI languages.
 License: [Apache-2.0](LICENSE); external dependencies retain their own licenses.
-
-## SDK 2 migration
-
-[Immutable Runtime release contract and upgrade checklist](docs/sdk_2_runtime_release_contract.en.md)
-Pinned is the default. New stable releases do not hot-swap active sessions or force pinned integrations to upgrade.
-
-- [SDK 2.1 encrypted Runtime / AILIVE upgrade](docs/sdk_2_1_protected_runtime.en.md)
-
 
 ## Application demos
 

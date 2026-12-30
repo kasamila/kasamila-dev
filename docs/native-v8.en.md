@@ -6,7 +6,7 @@ Start with the [audio file example](../examples/geometry-runtime-web/README.en.m
 
 ## Prepare the full-head bundle
 
-Choose a template with `runtime_pipeline` set to `v8.5`. Check that `GET /api/v1/runtime/releases` lists SDK `3.1.7` with `v85-whole-head-v1`, `v85-eye-control-v1`, `v85-public-poses-v1`, `v85-idle-motion-v1` and `v85-idle-expression-v1`. Keep the API key on your server. For self-hosting, download `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` and serve the verified encrypted directory over HTTPS. Both speech models are included. Keep the original V8 directory separate.
+Choose a template with `runtime_pipeline` set to `v8.5`. Check that `GET /api/v1/runtime/releases` lists SDK `3.1.7` with `v85-whole-head-v1`, `v85-eye-control-v1`, `v85-public-poses-v1`, `v85-idle-motion-v1` and `v85-idle-expression-v1`. Keep the API key on your server. For self-hosting, download `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` and serve the verified encrypted directory over HTTPS. Both speech models are included.
 
 In the web example, set `KASAMILA_RUNTIME_PIPELINE=v8.5`, `KASAMILA_SDK_VERSION=3.1.7` and `KASAMILA_RESOURCE_BASE_URL` for that directory. The optional session fields are `v85_eyes` and `v85_pose`. Omit the pose to keep video movement or a fixed portrait. The default eye mode uses Audio2Face with added blinks. Use native timing to see only model output. It can contain no full blinks. Video templates also support their own gaze and blink timing.
 
@@ -19,7 +19,7 @@ import {v8SessionOptions} from './examples/shared/v8-contract.mjs'
 const options = await v8SessionOptions(apiBase, {
   style: 'C', emotion: 'Neutral', strength: 0,
   v8Model: 'flash', v8Preload: 'speech',
-  eyeMode: 'a2f', blinkMode: 'auto', v85Pose: '041-001'
+  eyeMode: 'a2f', blinkMode: 'auto'
 }, fetch, '3.1.7')
 ```
 
@@ -87,7 +87,7 @@ if (tracks.length) await avatar.setV85PublicPose(tracks[0].id)
 
 For model-only timing, call `setV85Eyes('a2f', 'native')`. For recorded video eye motion, call `setV85Eyes('template')`. Use `GET /api/v1/runtime/poses` for the catalog. Check the raw bytes of `GET /api/v1/runtime/poses/041-001` against the listed SHA-256, then pass the JSON text to `setV85Pose`. The track supplies relative head and neck motion. The receiving avatar keeps its own expression, background and eye settings. Call `setV85Pose(null)` to restore the default.
 
-Flash targets 60 fps and Pro targets 30 fps. Check playback at the template's original dimensions on the target device. For V8 fallback, use the V8 directory and SDK 3.0.17, remove the V8.5 options and create a new session. Existing sessions keep their original SDK.
+Flash targets 60 fps and Pro targets 30 fps. Check playback at the template’s original dimensions on the target device.
 
 ### Check playback on mobile
 
@@ -97,30 +97,28 @@ Keep the page visible. Let the avatar idle for a few seconds, then play a contin
 
 `wallFPS` measures frame submissions. Several frames can arrive before a single refresh. Browser counters cannot measure the physical display directly. Check the system browser and the in-app browser on the target phone separately.
 
-## V8 compatibility with SDK 3.0.17
+## Create and review a template in Workspace
 
-The remaining examples use the V8 two-bundle layout. Keep them separate from V8.5.
+1. In Workspace, open Custom avatars. Choose a draft or an existing template to rebuild. For a new avatar, enter its profile first. Only submit material you have permission to use.
+2. Upload an MP4 of one speaker or one clear, front-facing portrait with both eyes visible and the full head in frame. Portraits must be single-frame, opaque JPEG, PNG or WebP images with the original background. Avoid collages. Choose transparency only for video with a solid green or blue screen.
+3. Confirm the background and submit once. The service reserves one build credit and runs stages 1–9 automatically. You can leave the page and reopen the same job. Check its status before uploading again after an interruption.
+4. At stage 10, preview the output at its original dimensions and check speech, blinks, the background and idle motion. Accepting consumes the reserved build credit and activates that version. Rejecting releases the credit. The last approved version stays available during a rebuild.
 
-### Flash and Pro
+Avatar creation credits, template builds and paid runtime duration are accounted for separately. Workspace provides the preview session. Create application sessions on your backend.
 
-SDK 3.0.17 defaults to Flash. Use `KASAMILA_V8_MODEL=pro` on the example server to request Pro. For earlier SDK pins, unset `KASAMILA_V8_MODEL`. In your own client, pass `v8_model` in the session request or `v8Model` to `Kasamila.create`. The client option takes precedence. Both accept `"flash"` and `"pro"`. With a ready avatar you can switch between utterances using `await avatar.setV8Model("pro")` or `await avatar.setV8Model("flash")`. The session clock keeps running. Check `avatar.v8Model` for the active selection.
+## Models and styles
 
-Self-hosted deployments need two encrypted ZIPs. Download the template from `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}` and the shared model bundle from the same URL with `?bundle=speech`. Use your workspace key on the server for both. Verify each ZIP against `X-Content-SHA256` and each JSON manifest against `X-V8-Manifest-SHA256`. Place both manifests beside the same `objects/` directory at `KASAMILA_RESOURCE_BASE_URL`. Keep existing immutable files. Share the speech bundle across templates in the same deployment. The browser downloads only the selected model. The portal handles both bundles automatically.
+A single full-head download includes Flash, Pro and styles C, M and J. The example starts with Flash. Set `KASAMILA_V8_MODEL=pro` before starting the backend or call `await avatar.setV8Model('pro')` between utterances. Read `avatar.v8Model` to confirm the current selection. Switching keeps the existing session clock.
 
-With Python 3.11 or later on the server, use the [staging script](../scripts/stage_v8.py) to fetch both archives. Inject `KASAMILA_API_KEY` securely into the server environment and replace the example ID with an authorized entry from the catalog.
+## Select a template and host the encrypted files
+
+On your backend, call `GET /api/v1/runtime/catalog` with `Authorization: Bearer <API key>`. Follow `data.next_cursor` and find a published `runtime_pipeline = v8.5` entry in `data.items[].templates[]`. Keep the 12-digit avatar ID and three-digit template code as strings with leading zeros. Supply `KASAMILA_API_KEY` through the server environment and run the command from the public example repository root.
 
 ```sh
-python scripts/stage_v8.py 100000000083-001 --cache artifacts/private-cache --output artifacts/release-01
+python scripts/stage_v8.py "$KASAMILA_AVATAR_ID-$KASAMILA_TEMPLATE_CODE" --pipeline v8.5 --cache ./private-cache --output ./media-head
 ```
 
-Pass multiple space-separated IDs only within the same access scope. Choose a new output path per release. Deploy only the verified output to the corresponding access-controlled host. Keep the cache private to the server account and outside the web root. Rerun with the same cache after an interruption. The script resumes from the origin if regional delivery fails. Use `--origin-only` to skip the regional endpoint.
-
-## Select a template and host its encrypted files
-
-1. From your server, call `GET /api/v1/runtime/catalog` with `Authorization: Bearer <API key>`. Follow `data.next_cursor` and select a template with `runtime_pipeline` set to `v8` in `data.items[].templates[]`. Keep the 12-digit `avatar_id` and three-digit `template_code` as strings, including leading zeros. Releases coexist. Check publication if the V8 marker is absent.
-2. Run the script above or download both the template and speech bundles as described above. For manual staging, verify the filenames and SHA-256 of both manifests and all encrypted objects in a fresh directory. Preserve their names and directory layout.
-3. Publish the directory on an HTTPS server you control. Validate a new version before switching references. Keep earlier directories available until their sessions finish. Restrict private resources and configure CORS for the application origin if needed. Confirm the browser can read the manifest and binary objects. Set `KASAMILA_RESOURCE_BASE_URL` to a directory such as `https://assets.example.com/avatar/release/`. Include a trailing slash and omit credentials, queries and fragments. HTTP loopback URLs work for local development.
-4. Confirm `GET /api/v1/runtime/releases` lists SDK 3.0.17 as supported. The [shared helper](../examples/shared/v8-contract.mjs) checks the protocol, geometry contract and license capabilities. If the environment has yet to publish this version, wait before creating a V8 session. Use the existing contract for a legacy template.
+The script checks `X-Content-SHA256`, `X-V8-Manifest-SHA256` and encrypted objects. Reuse the same cache after an interruption and choose an unused output path. Keep the cache outside the web root. Serve only the verified directory from a controlled static host with CORS for your application origin. Set `KASAMILA_RESOURCE_BASE_URL` to its HTTPS URL ending in a slash. Both speech models are included.
 
 ## Create a session on the server
 
@@ -131,7 +129,7 @@ import {resourceDirectory, v8SessionOptions} from './examples/shared/v8-contract
 
 export async function openSession({apiBase, apiKey, avatarId, templateCode, appOrigin, directory}) {
   const resourceBaseUrl = resourceDirectory(directory);
-  const options = await v8SessionOptions(apiBase, {style: 'C', emotion: 'Neutral', v8Model: 'flash', v8Preload: 'speech'}, fetch, '3.0.17');
+  const options = await v8SessionOptions(apiBase, {style: 'C', emotion: 'Neutral', v8Model: 'flash', v8Preload: 'speech'}, fetch, '3.1.7');
   const reply = await fetch(new URL('/api/v1/runtime/sessions', apiBase), {
     method: 'POST',
     headers: {Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json'},
@@ -188,42 +186,11 @@ export async function playFile(bootstrap, element, file) {
 
 The browser can reuse encrypted data. A release change, cleared storage, private browsing or quota pressure can cause another download. Each session requires authorization. If loading fails, check directory access, the manifest hash, CORS and the session origin while keeping authorization enabled.
 
-## Show the first frame before loading speech
+## First frame, speech and the session clock
 
-SDK 3.0.17 shows the first source frame by default. With a streaming directory, the browser requests the encrypted header, the video key frame and an optional alpha mask. Older directories use the original index. Speech loads the selected style. Shared models are cached by ciphertext digest. Expect several hundred MiB on the first speech request. Connection speed and browser settings affect startup time.
+Check `v8_clock.state` and `prepare_until` while preparing. The session holds a concurrency seat. The first frame may appear while speech is still loading. Use `v8_preload: 'poster'` to defer speech. Before connecting a voice provider, wait for `await player.prepareSpeech()` and check `v8_clock.state = ready` or `onV8ClockStarted`. Use the server’s `started_at` and `expires_at` for timing. Pauses, idle motion and model changes leave the clock running.
 
-- For a template picker, keep `v8_preload: 'poster'`. Prepare speech for the selected avatar only.
-- Once a user chooses a voice session, the server can send `v8_preload: 'speech'` in `POST /api/v1/runtime/sessions`. Check for the `v8-preload-v1` capability first. Omit this field for older versions.
-- An explicit `v8Preload` in `sdk.create` overrides the session default. Automatic preparation is skipped if the browser reports a data saver setting or a 2G connection. Playback can take over in progress without waiting for a callback.
-- The optional `onV8SpeechReady` callback reports the style, emotion, strength and inference backend after background preparation. Call `destroy()` when leaving the page.
-
-### Continuous playback and local storage
-
-Check for `v8-continuous-source-v1`. SDK 3.0.17 verifies geometry, textures, HLS video segments and any transparency masks for the selected style. The source can loop while waiting for speech and between utterances. The player keeps the source aspect ratio and shows the host background through transparent pixels. Speech uses the same video clock for the source frame, geometry and mask. Keep one player and switch C, M or J between utterances. Once speech preparation finishes, the idle loop and speech use the same fitted mouth, teeth and face. The original video continues to supply the head pose, body and background.
-
-- `onV8Loading(info)` reports `source` for the first picture, `preparing` while loading, `ready` for speech and `failed` on a preparation error. Wait for `await player.prepareSpeech()` before opening the voice connection.
-- `modelDownloadBytes` and `modelCacheBytes` count newly fetched and cached shared model ciphertext. When `info.playback` is present, compare `counts` with `groups` for the verified and total blocks of `geometry` (including textures), `video` and `matte`. A style change may need additional assets.
-- Report the selected style as cached only in the ready state, with observed model bytes, `modelStorage` true and `stored === total`. The `held` count covers temporary blocks. With limited storage, `streaming` indicates that some assets may be fetched during playback. Persistent storage contains verified ciphertext. Playback still needs an active grant.
-- Completed utterances report `wallFPS`, `rebufferCount`, `rebufferMs` and `timing` for frame gaps, source preparation, pose waits and drawing. The SDK groups small PCM packets in transit and resamples them in order. When `offscreenTiles` is true, a worker draws the mouth and the main thread composites it with the source frame and optional matte. `timing.distinctRefreshes` counts distinct animation frame callbacks after submissions. It cannot measure frames actually shown by a physical display. Enable cross-origin isolation for multithreaded WASM on devices without WebGPU. A single-threaded CPU can need substantially more time before speaking from a file.
-
-The browser partitions encrypted storage by site. Clearing data, private browsing, eviction and key changes can require a fresh download. A new page still needs to authorize, decrypt and initialize inference. Sessions pinned to 3.0.1 retain the original behavior.
-
-For the Python examples, call `await v8_session_options(client, base, preload="speech")`. The JavaScript and Python helpers require `v8-preload-v1` when you pass the option. Omit it for older SDKs. Keep one player open to reuse its inference session. Change styles between utterances with `await player.setStyle('M')`. The selected actor and speech history reset on style changes. The SDK can reuse compatible compiled models until the session ends or the worker restarts.
-
-### Start the session clock when speech is ready
-
-Check for `v8-speech-clock-v1` before using SDK 3.0.17. The server checks the origin, template permissions and balance at creation and holds a concurrency seat. While `v8_clock.state` is `preparing`, both `expires_at` and `v8_clock.prepare_until` give the preparation deadline. The server allows 900 seconds by default for preparation. Use the returned deadline. No time is reserved or billed while preparing. Individual resource grants last up to 120 seconds. The SDK renews them as needed, including on cache hits.
-
-The source poster and `kasamila-ready` can appear before speech is ready. The SDK sends one start event after loading the selected style's inference models, geometry, compositor and the video and optional matte data required for the first frame. Version 3.0.3 fetches later video segments on demand. SDK 3.0.17 verifies the start of long clips first. When `info.playback.buffered` is true, later blocks can load in the background during playback. Data saver settings and storage pressure can limit this work. Successful background speech preparation starts the clock. Choose `poster` to let the user control when preparation begins. File and PCM playback do this automatically. Before opening a voice provider connection, you can wait explicitly.
-
-```js
-const clock = await player.prepareSpeech();
-const deadline = Date.parse(clock.expires_at);
-```
-
-You can also listen for `kasamila-clock-started` or set `onV8ClockStarted(clock)`. At activation the server rechecks the balance and returns `state: "ready"`, `started_at`, `expires_at` and the effective `duration_seconds`. Your backend can read `v8_clock` from a fresh authorized manifest. The session defaults to 600 seconds. With sufficient balance a request for 120 seconds receives 120 seconds from readiness. Prepaid reservations are capped by available credit and unused valid credit is refunded on close. Idle time, pauses and later style changes all count against that same session.
-
-Call `await player.destroy()` on exit, failure or cancellation. If player creation failed after token issuance, call `POST /api/v1/runtime/sessions/end` to release the seat. Create a new session after a preparation timeout. Older pins keep their existing timing rules.
+Template builds and application runtime are metered separately. Call `await player.destroy()` on exit. If initialization fails after a token was issued and no player exists, send `POST /api/v1/runtime/sessions/end` with the session token to release the seat. Create a new session after a preparation timeout.
 
 ### Measure model transfers and playback latency
 
@@ -242,7 +209,7 @@ Check `window.crossOriginIsolated` on HTTPS or a loopback origin. Embedded pages
 
 ### Switch backends between utterances
 
-SDK 3.0.17 advertises `v8-playback-health-v1`. Play the same audio in automatic mode first. After the utterance ends, wait for the backend change to finish before starting another input. The session clock keeps running.
+SDK 3.1.7 advertises `v8-playback-health-v1`. Play the same audio in automatic mode first. After the utterance ends, wait for the backend change to finish before starting another input. The session clock keeps running.
 
 ```js
 if (typeof player.setV8Backend === 'function') {

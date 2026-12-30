@@ -1,6 +1,8 @@
 # YouTube / Twitch digital human livestream example
 
-Use a V8-enabled environment and [the full repository](https://github.com/kasamila/kasamila-dev/tree/main/examples/livestream). Keep `examples/shared/v8_contract.py` next to the example directory. Follow [resource setup](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.en.md) before running the server. It checks the published SDK 3.0.17 pin before opening a session. The defaults are `KASAMILA_STYLE=C` and `KASAMILA_EMOTION=Neutral`.
+The hosted YouTube and Twitch demos use OpenAI voice. The standalone server in this directory uses the Qwen adapter described below. Its provider settings apply only to your local instance.
+
+Use a V8.5 environment and [the full repository](https://github.com/kasamila/kasamila-dev/tree/main/examples/livestream). Keep `examples/shared/v8_contract.py` next to the example directory. Follow [resource setup](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.en.md) before running the server. It checks the published SDK 3.1.7 pin before opening a session. The defaults are `KASAMILA_STYLE=C` and `KASAMILA_EMOTION=Neutral`.
 
 [中文](README.md)
 
@@ -22,7 +24,7 @@ Register `OAUTH_CALLBACK` with the platform app. Twitch requests `user:read:chat
 
 Enable the API in the OAuth client's own Google Cloud project and add that scope under Google Auth Platform Data Access. Adding test users does not replace API enablement or granting permissions. The adapter distinguishes disabled API, insufficient scope, missing channel, and OAuth client/code/callback errors. Diagnostic logs include only safe error categories, never credentials, authorization codes or upstream response bodies.
 
-Configure your Beijing/Singapore workspace WSS in `QWEN_ENDPOINT`; the default model is `qwen3.8-omni-flash-realtime`. Set `KASAMILA_RESOURCE_BASE_URL` to the HTTPS directory holding the verified V8 manifest and encrypted objects. Include the trailing slash. Your Runtime Key must allow the chosen template and `DEMO_ORIGIN`, and have sufficient quota and concurrency.
+Configure your Beijing/Singapore workspace WSS in `QWEN_ENDPOINT`; the default model is `qwen3.8-omni-flash-realtime`. Set `KASAMILA_RESOURCE_BASE_URL` to the HTTPS directory holding the verified V8.5 manifest and encrypted objects. Include the trailing slash. Your Runtime Key must allow the chosen template and `DEMO_ORIGIN`, and have sufficient quota and concurrency.
 
 Set a random `SOURCE_TOKEN` of at least 20 characters. Add this OBS Browser Source:
 
@@ -57,4 +59,4 @@ Persist `YOUTUBE_STATE_FILE` (default youtube-state.json) and exclude it from ve
 
 Run only one auto-continuation instance per ingest stream. Use a separate state file when changing the channel or initial video so prior creation records are not lost. If YouTube forces the new broadcast to private, continuation pauses for review instead of silently starting with different visibility.
 
-With SDK 3.0.17, downloading and initializing the selected speech model and first playable frame has a default allowance of 900 seconds without consuming runtime. Use the server’s `v8_clock.prepare_until` as the deadline. The seat stays occupied and the SDK renews 120-second grants. Wait for `player.prepareSpeech()` before opening a voice connection. Use the returned `expires_at` for the active deadline. Automatic speech preparation starts the clock as soon as it succeeds. For user-controlled startup choose `poster`. Always close the player with `destroy()`.
+The server reserves a seat during model preparation. Runtime metering starts when the speech clock activates. Use the server’s `v8_clock.prepare_until` as the deadline. The SDK renews short-lived grants. Wait for `player.prepareSpeech()` before opening a voice connection. Use the returned `expires_at` for the active deadline. Automatic speech preparation starts the clock as soon as it succeeds. For user-controlled startup choose `poster`. Always close the player with `destroy()`.

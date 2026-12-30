@@ -1,4 +1,4 @@
-import {demoText} from './demo-copy.js?v=20261017';
+import {demoText} from './demo-copy.js?v=20261230';
 
 // Portal presentation/admission only. Do not alter the SDK renderer, its frame
 // callbacks, geometry timeline, or the media URL selected by the Runtime.

@@ -1,10 +1,10 @@
-// Resolve a published V8 release before creating a billable Runtime Session.
+// Resolve a published full-head release before creating a billable Runtime Session.
 export const styles = Object.freeze(['C', 'M', 'J']);
 export const emotions = Object.freeze(['Neutral', 'Amazement', 'Anger', 'Cheekiness', 'Disgust', 'Fear', 'Grief', 'Joy', 'Out-of-breath', 'Pain', 'Sadness']);
 
 export function controls({ style = 'C', emotion = 'Neutral', strength = 1 } = {}) {
   if (!styles.includes(style) || !emotions.includes(emotion) || !Number.isFinite(strength) || strength < 0 || strength > 1) {
-    throw new Error('Invalid V8 style, emotion or strength');
+    throw new Error('Invalid avatar style, emotion or strength');
   }
   return { style, emotion, strength };
 }
@@ -28,7 +28,7 @@ export function v8Patch(version) {
 }
 
 export function selectV8Client(registry, versionPin, preload) {
-  const version = versionPin || '3.0.17';
+  const version = versionPin || '3.1.7';
   const release = registry.releases?.[version];
   const required = ['geometry-v8', 'protected-runtime-v1', 'license-grant-v1'];
   const head = ['3.1.0','3.1.1','3.1.2','3.1.3','3.1.4','3.1.5','3.1.6','3.1.7'].includes(version);

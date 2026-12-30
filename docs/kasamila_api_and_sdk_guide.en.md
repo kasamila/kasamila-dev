@@ -1,167 +1,119 @@
 [English](kasamila_api_and_sdk_guide.en.md) | [简体中文](kasamila_api_and_sdk_guide.md)
 
-> SDK 2.1: encrypted GLSL/ONNX with temporary Runtime licensing; no caller-side key setup. See [AILIVE upgrade and protection notes](sdk_2_1_protected_runtime.en.md). Pinned 2.0.0 remains supported.
+# Kasamila API and Web SDK handbook
 
-# Kasamila API / Web SDK 2.1.0 developer handbook
+New Kasamila templates use V8.5. The examples pin Web SDK 3.1.7. Preview in Workspace before integrating with your own application. See the [V8.5 full-head guide](https://www.kasamila.com/portal/docs/native-v8?lang=en).
 
-For a full-head template, see [V8.5 with SDK 3.1.7](native-v8.en.md). The player keeps the selected pose and eye settings while idle. V8 continues to use SDK 3.0.17.
+## Create and review a template in Workspace
 
-> SDK 2.1.0 released: read the [new Runtime release contract](sdk_2_runtime_release_contract.en.md) before integration. SDK 1 and mutable entry URLs are retired. This guide's fixed version checks apply only to explicitly pinned examples, not to a server-global latest version. Forward the Session response's sdk object from your backend and load it with the bootstrap. HLS is bundled. Production supports this release; use the one-time migration checklist.
+1. In Workspace, open Custom avatars. Choose a draft or an existing template to rebuild. For a new avatar, enter its profile first. Only submit material you have permission to use.
+2. Upload an MP4 of one speaker or one clear, front-facing portrait with both eyes visible and the full head in frame. Portraits must be single-frame, opaque JPEG, PNG or WebP images with the original background. Avoid collages. Choose transparency only for video with a solid green or blue screen.
+3. Confirm the background and submit once. The service reserves one build credit and runs stages 1–9 automatically. You can leave the page and reopen the same job. Check its status before uploading again after an interruption.
+4. At stage 10, preview the output at its original dimensions and check speech, blinks, the background and idle motion. Accepting consumes the reserved build credit and activates that version. Rejecting releases the credit. The last approved version stays available during a rebuild.
 
+Avatar creation credits, template builds and paid runtime duration are accounted for separately. Workspace provides the preview session. Create application sessions on your backend.
 
-This is the main entry point for integrators. Geometry is the supported template build/runtime mode. Person-specific MouthUNet fine-tuning and V7+v29 hybrid rendering are retired and must not be used for new integrations.
+## Select a template and host the encrypted files
 
-[Runtime and Agent API](api_v1_runtime_integration_guide.en.md) · [Geometry/HLS reference](api_v1_geometry_runtime_guide.en.md) · [Migration checklist](sdk_1_11_0_third_party_migration.en.md) · [Runnable example](../examples/geometry-runtime-web/README.en.md)
+On your backend, call `GET /api/v1/runtime/catalog` with `Authorization: Bearer <API key>`. Follow `data.next_cursor` and find a published `runtime_pipeline = v8.5` entry in `data.items[].templates[]`. Keep the 12-digit avatar ID and three-digit template code as strings with leading zeros. Supply `KASAMILA_API_KEY` through the server environment and run the command from the public example repository root.
 
-## 1. Current production contract
+```sh
+python scripts/stage_v8.py "$KASAMILA_AVATAR_ID-$KASAMILA_TEMPLATE_CODE" --pipeline v8.5 --cache ./private-cache --output ./media-head
+```
 
-| Item | Contract |
+The script downloads the asset from `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` and checks `X-Content-SHA256`, `X-V8-Manifest-SHA256` and encrypted objects. Reuse the same cache after an interruption and choose an unused output path. Keep the cache outside the web root. Serve only the verified directory from a controlled static host with CORS for your application origin. Set `KASAMILA_RESOURCE_BASE_URL` to its HTTPS URL ending in a slash. Both speech models are included.
+
+## Prepare the browser page
+
+Set `APP_ORIGIN` to the application origin, including scheme, host and any non-default port. Allowlist that exact origin on the API key. The resource URL must point to a directory ending in a slash. If it is cross-origin, configure CORS on the file host to allow reads from the application. Keep the cache, permanent key and authorization headers off the asset host.
+
+Mount a `<kasamila-avatar>` with a real width and height. Reserve space at the template’s aspect ratio. Request `original` output unless `available_output_modes` includes `transparent` and you need transparency. Check hair edges and the background against both light and dark surfaces.
+
+Check for WebGL 2. Use WASM for speech inference, or WebGPU on supported devices. On mobile, destroy the previous player before requesting and initializing another avatar.
+
+## Create a session on the server
+
+Place this module at the repository root. Authenticate and rate-limit your users first. Resolve the approved API host, key, template, directory and app origin from server configuration. The origin includes the scheme, host and port. Send only the return value to the requesting browser with `Cache-Control: no-store`.
+
+```js
+import {resourceDirectory, v8SessionOptions} from './examples/shared/v8-contract.mjs';
+
+export async function openSession({apiBase, apiKey, avatarId, templateCode, appOrigin, directory}) {
+  const resourceBaseUrl = resourceDirectory(directory);
+  const options = await v8SessionOptions(apiBase, {style: 'C', emotion: 'Neutral', v8Model: 'flash', v8Preload: 'speech'}, fetch, '3.1.7');
+  const reply = await fetch(new URL('/api/v1/runtime/sessions', apiBase), {
+    method: 'POST',
+    headers: {Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json'},
+    signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({
+      avatar_id: avatarId, template_code: templateCode, origin: appOrigin,
+      input_modes: ['file'], output_mode: 'original',
+      max_duration_seconds: 600, ...options,
+    }),
+  });
+  if (!reply.ok) throw new Error('Session refused (' + reply.status + ')');
+  const {data} = await reply.json();
+  return {apiBase, sdk: data.sdk, sessionToken: data.client_token, resourceBaseUrl};
+}
+```
+
+Check `available_output_modes` before requesting `transparent` and verify the actual output. For live audio, declare the relevant mode, such as `pcm_stream` or `rtc`. Style C (Claire) is the default. M selects Mark and J selects James. The default emotion is Neutral. Use `Anger` for anger. The shared helper lists all 11 emotions.
+
+## Play audio in the browser
+
+On a user action, pass the backend response, a mounted and sized `<kasamila-avatar>` element and the selected `File`. Call the returned `close()` when the preview ends or before switching templates. Release the short-lived session if setup fails. Keep tokens out of logs.
+
+```js
+export async function playFile(bootstrap, element, file) {
+  const {apiBase, sdk: release, sessionToken, resourceBaseUrl} = bootstrap;
+  let player;
+  const close = async () => {
+    try {
+      await player?.destroy();
+    } finally {
+      if (!player) {
+        const ended = await fetch(new URL('/api/v1/runtime/sessions/end', apiBase), {
+          method: 'POST', keepalive: true,
+          headers: {Authorization: 'Bearer ' + sessionToken},
+        });
+        if (!ended.ok) throw new Error('Session release not confirmed');
+      }
+    }
+  };
+  try {
+    const {loadKasamila} = await import(new URL('/sdk/bootstrap/1/loader.mjs', apiBase).href);
+    const sdk = await loadKasamila(release, apiBase);
+    player = await sdk.create({element, sessionToken, resourceBaseUrl, v8Preload: 'speech'});
+    await player.setStyle('C');
+    await player.setEmotion('Neutral');
+    await player.setAudioFile(file);
+    return {player, close};
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+```
+
+The browser can reuse encrypted data. A release change, cleared storage, private browsing or quota pressure can cause another download. Each session requires authorization. If loading fails, check directory access, the manifest hash, CORS and the session origin while keeping authorization enabled.
+
+## Models and styles
+
+A single full-head download includes Flash, Pro and styles C, M and J. The example starts with Flash. Set `KASAMILA_V8_MODEL=pro` before starting the backend or call `await avatar.setV8Model('pro')` between utterances. Read `avatar.v8Model` to confirm the current selection. Switching keeps the existing session clock.
+
+## First frame, speech and the session clock
+
+Check `v8_clock.state` and `prepare_until` while preparing. The session holds a concurrency seat. The first frame may appear while speech is still loading. Use `v8_preload: 'poster'` to defer speech. Before connecting a voice provider, wait for `await player.prepareSpeech()` and check `v8_clock.state = ready` or `onV8ClockStarted`. Use the server’s `started_at` and `expires_at` for timing. Pauses, idle motion and model changes leave the clock running.
+
+Template builds and application runtime are metered separately. Call `await player.destroy()` on exit. If initialization fails after a token was issued and no player exists, send `POST /api/v1/runtime/sessions/end` with the session token to release the seat. Create a new session after a preparation timeout.
+
+## Troubleshooting
+
+| Symptom | What to check |
 | --- | --- |
-| Template mode | `geometry` only |
-| SDK | `https://www.kasamila.com/sdk/releases/2.1.0/kasamila.js` |
-| Media delivery | Caller-hosted HLS for short and long templates |
-| Model data | Kasamila-authorized Runtime Manifest; V7 + 468-point tracking + chunked geometry |
-| Default profile | C |
-| Explicit comparisons | G/H/I; I is not automatically enabled |
-| Teeth and oral surfaces | Generated by the full SDK V7 chain, not baked into caller HLS |
-| Transparent media | Matching packed-matte HLS, not ordinary color HLS |
-| Browser credential | Short-lived `ks_rt_` Token only |
-| Backend credential | Permanent `ks_live_` / `ks_test_` API Key |
-
-Portal's authenticated built-in previews are free and login-bound; their Tokens cannot be reused by third parties. Ordinary API/SDK Sessions are metered from creation using server elapsed time. A lease reserves seconds up front; early termination returns unused seconds idempotently, while an unended lease consumes its full duration.
-New users receive one API/SDK hour, valid for 30 days after registration. Packs have separate expiry dates and are consumed earliest-expiry first. Silence and hidden canvases still count.
-
-SDK `destroy()` ends the Runtime lifecycle. Backend-managed flows can use the authorized `POST /api/v1/runtime/sessions/end` operation. `stop()` only stops audio.
-
-SDK 2.1.0 adds client negotiation and the sdk release descriptor; mouth/media fields retain their semantics. Its stable-material closed-lip contact layer aims to reduce source-teeth/highlight artifacts; assess actual template quality rather than assuming every artifact is eliminated. Existing media descriptors and calibration do not require migration or geometry retraining for this SDK revision.
-
-## 2. Integration flow
-
-1. Query runnable ready geometry templates on your backend with your API Key.
-2. Create a Session bound to the template, exact browser Origin, input modes and output mode.
-3. Return the short-lived client Token and your trusted HLS descriptor matching the actual output mode.
-4. Load the official SDK and call `Kasamila.create()`.
-5. The SDK obtains signed geometry, oral materials and official rendering assets, accepts audio and renders in the browser.
-6. End the player/Session on component teardown or when idle suspension is intended.
-
-## 3. Backend example
-
-The authentication and descriptor-store helpers below belong to your application:
-
-```javascript
-const request = authorizeEndUserAndTemplate(currentUser, selectedTemplate);
-const response = await fetch('https://www.kasamila.com/api/v1/runtime/sessions', {
-  method: 'POST', signal: AbortSignal.timeout(15000),
-  headers: {
-    Authorization: `Bearer ${process.env.KASAMILA_API_KEY}`,
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify({
-    avatar_id: request.avatarId, template_code: request.templateCode,
-    origin: 'https://app.example.com',
-    input_modes: ['file', 'audio_url', 'pcm_stream', 'tts_stream'],
-    output_mode: 'original', max_duration_seconds: 600
-  })
-});
-const payload = await response.json();
-if (!response.ok) throw new Error(payload.error?.code || 'runtime_failed');
-return {
-  sdk: payload.data.sdk, sessionToken: payload.data.client_token,
-  expiresAt: payload.data.expires_at,
-  mediaDelivery: payload.data.media_delivery,
-  templateMedia: loadTrustedMediaDescriptor(
-    payload.data.output_mode, `${request.avatarId}-${request.templateCode}`)
-};
-```
-
-Keep Keys in backend configuration/Secret Manager. Never let the browser submit arbitrary descriptor URLs. Protect token issuance with your own authentication, template authorization and rate limits. Clean up a created Session if subsequent bootstrap fails.
-
-## 4. Browser initialization
-
-```html
-<div id="avatar" style="width:540px;height:960px"></div>
-<script type="module">
-  import { loadKasamila } from "https://www.kasamila.com/sdk/bootstrap/1/loader.mjs";
-  const response = await fetch("/api/runtime-token", {
-    method: "POST", credentials: "same-origin"
-  });
-  const bootstrap = await response.json();
-  if (!response.ok) throw new Error("Runtime bootstrap failed");
-  const Kasamila = await loadKasamila(bootstrap.sdk, "https://www.kasamila.com");
-  const player = await Kasamila.create({
-    element: document.querySelector("#avatar"),
-    sessionToken: bootstrap.sessionToken,
-    templateMedia: bootstrap.templateMedia
-  });
-  window.addEventListener("pagehide", () => player.destroy(), { once: true });
-</script>
-```
-
-Use native HLS when available; otherwise the SDK uses its bundled hls.js. The SDK starts at frame 0 only once initial geometry, textures and mouth runtime are ready. It prefetches media and two-second geometry chunks; gzip/JSON decoding runs in a Blob Worker.
-
-Decoded frame PTS is the template clock, always at `1.0` playback rate. Never adjust internal video time/rate yourself. Idle loops the template; speech continues from the current idle position.
-
-## 5. Audio inputs
-
-```javascript
-await player.setAudioFile(file);                       // file
-await player.setAudioUrl(corsEnabledTemporaryUrl);    // audio_url
-await player.setPcmStream(readable, { sampleRate: 16000 });
-await player.setPcmStream(ttsReadable, {
-  mode: 'tts_stream', sampleRate: 16000
-});
-await player.setMicrophone();                          // microphone
-await player.setMediaStreamTrack(remoteRtcTrack);      // rtc
-```
-
-Grant only required `input_modes`. Unlock audio via a user gesture. Use decodable TTS files or mono Int16/Float32 PCM with the real sample rate. Browser speechSynthesis cannot export standard PCM and is only an approximate demo.
-
-## 6. Mouth and teeth
-
-Use Manifest defaults. `setProfile('I')` should be an explicit geometry candidate test, not an implicit default. Browser profile/parameter changes do not save template defaults.
-
-Do not overlay old MouthUNet/v29 masks, mouth/teeth layers or CSS clipping onto the SDK Canvas. Do not set `teeth_scale` to zero unless intentionally disabling teeth. The SDK loads its official renderer and teeth texture; no separate teeth endpoint is needed.
-
-If teeth are missing, check:
-
-1. Actual `Kasamila.version === '2.1.0'`; clear stale JS/Service Worker/CDN caching.
-2. `/web/common/teeth_cavity_texture.png` returns HTTP 200 and is not blocked by CSP/CORS/proxies.
-3. `player.getMouthConfiguration().parameters.teeth_scale > 0`.
-4. No old mouth layer obscures the Canvas.
-5. `Geometry v7 oral material is incomplete` means template assets need repair; never fall back to an old renderer.
-
-Use only the stable `Kasamila.create()` interface, not internal WebGL classes.
-
-## 7. HLS, transparency, CORS and CSP
-
-A full `templateMedia` descriptor is required for every geometry template, including ten-second and five-minute-plus videos. It includes timeline, fps, frame count, logical dimensions, layout, two-second segment duration and canonical-media digest.
-Packed-matte output needs a separate matching descriptor and matte layout. Confirm actual output with `player.getOutput()`; requesting transparent does not prove the Canvas is transparent.
-
-Media responses must allow the page Origin on every playlist, initialization segment and media segment:
-
-```http
-Access-Control-Allow-Origin: https://app.example.com
-Access-Control-Allow-Methods: GET, HEAD, OPTIONS
-Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges, ETag
-```
-
-```text
-script-src 'self' https://www.kasamila.com;
-connect-src 'self' https://www.kasamila.com https://media.example.com;
-media-src 'self' https://www.kasamila.com https://media.example.com blob:;
-worker-src 'self' blob:;
-img-src 'self' https://www.kasamila.com data: blob:;
-```
-
-Texture access needs `img-src`; mouth/geometry decoding requires Blob Workers and `connect-src`. Supply media MIME types and signed-URL lifetimes appropriate for the full Session.
-
-## 8. Acceptance and ongoing updates
-
-Test original and packed-matte output, short/long playback, segment crossings, seek/loop, file/TTS/PCM inputs, lip/teeth occlusion, explicit profiles, network recovery and media/Token expiry. Confirm fixed-speed playback and no periodic two-second stalls.
-
-Verify teardown without duplicate Canvas, audio nodes or heartbeats, and long-run memory/audio recovery on actual desktop and mobile devices.
-Use the [upgrade guide](sdk_1_11_0_third_party_migration.en.md) as your release checklist. Public [Kasamila developer resources](https://github.com/kasamila/kasamila-dev) provide updated documents, examples and [release notes](https://github.com/kasamila/kasamila-dev/blob/main/CHANGELOG.md).
-
-## Avatar artwork
-
-For portraits, full-body images, and template artwork, upload JPEG, PNG, or single-frame WebP (up to 20 MiB). Use `.webp` and `image/webp` together for WebP. The upload checks the actual file. Training media and dental reference photos have separate requirements.
+| A new version is missing | Confirm approval in Workspace, key ownership and catalog pagination. |
+| Version mismatch at session creation | Match the template’s `runtime_pipeline`, `client.sdk_version` and the verified resource directory. |
+| The first frame appears without speech | Wait for speech readiness. Start audio from a user gesture and check the session’s input modes. |
+| Switching avatars fails | Await the previous player’s destruction. Use a fresh manifest and token for the next session. |
+| Playback stutters | Use one clip and log refresh rate, audio interruptions, skipped frames and rebuffering. Separate cold and cached starts. |
+| Playback has ended | End the session explicitly. Keep status codes and request IDs in diagnostics and exclude credentials. |

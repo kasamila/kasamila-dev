@@ -25,7 +25,7 @@ curl --fail-with-body \
 
 ## Start here / 从这里开始
 
-- [V8 原生推理和自托管加密资源](docs/native-v8.md)
+- [V8.5 全头推理和自托管加密资源](docs/native-v8.md)
 - [API / SDK quick start](docs/api_v1_runtime_integration_guide.md)
 - [Geometry models & HLS media](docs/api_v1_geometry_runtime_guide.md)
 - [Complete integration guide](docs/kasamila_api_and_sdk_guide.md)
@@ -36,26 +36,17 @@ curl --fail-with-body \
 - [七大实时语音平台接入](examples/realtime-integrations/README.md)
 - [Changelog](CHANGELOG.md)
 
-[V8 几何样例](examples/geometry-runtime-web/README.md) 和 [实时语音样例](examples/realtime-integrations/README.md) 使用 SDK **3.0.17**，需要支持 V8 的环境和已发布的角色包。已有 SDK 2.1.0 集成请沿用对应的兼容指南。
-本仓库发布 SDK 接入说明与升级样例，不复制 SDK 渲染核心或声称提供独立离线 SDK。
-示例中的 `999000000001` 为虚构编号，必须替换为账户可访问的数字人编号。
+Kasamila 的新模板使用 V8.5。示例固定 Web SDK 3.1.7。可先在工作区试看，再按本文在应用中接入。完整示例和能力要求见 [V8.5 全头接入指南](https://www.kasamila.com/portal/docs/native-v8?lang=zh)。
 
-## Run the browser example
+## 运行浏览器样例
 
-Requires Node.js 20+; Python 3 and FFmpeg/ffprobe are needed only for packaging your canonical template media.
+下载公开仓库后，在仓库根目录运行。将 API 密钥放在服务端环境变量中。按[资源托管说明](docs/native-v8.md)准备单个密文目录，设置 `KASAMILA_AVATAR_ID`、`KASAMILA_TEMPLATE_CODE`、`KASAMILA_RESOURCE_BASE_URL` 和 `APP_ORIGIN`。在密钥上允许相同的页面来源。
 
-```bash
-cd examples/geometry-runtime-web
-npm install
-# Set your server-only KASAMILA_API_KEY, KASAMILA_AVATAR_ID,
-# APP_ORIGIN and KASAMILA_MEDIA_DESCRIPTOR; see the example README.
-npm start
+```sh
+node examples/geometry-runtime-web/server.mjs
 ```
 
-The demo binds to localhost and is not a production authorization gateway.
-Permanent Keys must stay on your backend. Protect token issuance with your own authentication, authorization and rate limits.
-SDK/API Runtime sessions are metered while running, including silent/idle time.
-Stopping audio or hiding the canvas does not stop billing: destroy the player/session when finished.
+默认使用 V8.5、SDK 3.1.7 和 Flash。单独列出的 SDK 固定版本只用于仍有对应资源的私有应用。请为公网部署添加用户身份校验、模板授权和频率限制。
 
 ## Test without creating a billed session
 
@@ -81,14 +72,6 @@ Tutorials: [blog](https://www.kasamila.com/portal/blog).
 
 所有开发指南已提供中英文版本；每篇指南有语言切换入口。不宣称技术正文已有 15 种语言完整翻译。
 License: existing [Apache-2.0](LICENSE); external dependencies retain their own licenses.
-
-## SDK 2 一次迁移
-
-[不可变 Runtime 版本契约与升级清单](docs/sdk_2_runtime_release_contract.md)
-默认 pinned。服务器新版本不会热替换活动会话或强迫固定版本客户升级。
-
-- [SDK 2.1 加密 Runtime / AILIVE 升级](docs/sdk_2_1_protected_runtime.md)
-
 
 ## 应用展示
 

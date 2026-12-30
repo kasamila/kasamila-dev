@@ -1,6 +1,8 @@
 # YouTube / Twitch 数字人直播样例
 
-请从[完整样例仓库](https://github.com/kasamila/kasamila-dev/tree/main/examples/livestream)运行，保留同级目录中的 `examples/shared/v8_contract.py`。先按[自托管资源指南](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.md)准备 V8 环境。服务端会在创建会话前核对 SDK 3.0.17 的发布状态。默认设置为 `KASAMILA_STYLE=C` 和 `KASAMILA_EMOTION=Neutral`。
+官网的 YouTube 和 Twitch 直播使用 OpenAI 语音。本目录的独立服务器使用下文的 Qwen 适配器，配置仅作用于你运行的实例。
+
+请从[完整样例仓库](https://github.com/kasamila/kasamila-dev/tree/main/examples/livestream)运行，保留同级目录中的 `examples/shared/v8_contract.py`。先按[自托管资源指南](https://github.com/kasamila/kasamila-dev/blob/main/examples/geometry-runtime-web/README.md)准备 V8.5 环境。服务端会在创建会话前核对 SDK 3.1.7 的发布状态。默认设置为 `KASAMILA_STYLE=C` 和 `KASAMILA_EMOTION=Neutral`。
 
 本样例复用 Kasamila **现有发布的 Runtime API/SDK**，不修改 SDK、几何或 API 服务。YouTube 使用官方 gRPC `liveChatMessages.streamList` 长连接推送，断线后通过 `nextPageToken` 续接；Twitch 使用 EventSub WebSocket 与 Send Chat Message API。有效消息通过文本提交给 Qwen 端到端实时模型。
 
@@ -24,7 +26,7 @@ uvicorn server:app --host 127.0.0.1 --port 8877
 
 YouTube 的 API 启用和 OAuth 客户端必须在同一个 Google Cloud 项目；在 Google Auth Platform 的“数据访问”中添加上述范围。添加测试用户后仍需启用 API 并同意请求权限。样例区分 API 未启用、权限不足、频道缺失以及 OAuth 凭据/授权码/回调错误；诊断日志仅保留安全的错误类型，不输出密钥、授权码或上游响应正文。
 
-`QWEN_ENDPOINT` 使用自己的北京/新加坡工作空间专属 WSS；默认模型为 `qwen3.8-omni-flash-realtime`。将 `KASAMILA_RESOURCE_BASE_URL` 设为自托管 V8 加密目录的 HTTPS 地址，末尾保留 `/`。Runtime Key 必须允许 `DEMO_ORIGIN`、该模板及所需额度/并发席位。
+`QWEN_ENDPOINT` 使用自己的北京/新加坡工作空间专属 WSS；默认模型为 `qwen3.8-omni-flash-realtime`。将 `KASAMILA_RESOURCE_BASE_URL` 设为自托管 V8.5 加密目录的 HTTPS 地址，末尾保留 `/`。Runtime Key 必须允许 `DEMO_ORIGIN`、该模板及所需额度/并发席位。
 
 生成一个至少 20 字符的随机 `SOURCE_TOKEN`。在 OBS 添加浏览器源：
 
@@ -63,4 +65,4 @@ http://127.0.0.1:8877/portal/apps/live/obs#room=demo&token=<SOURCE_TOKEN>
 
 每条推流通道只运行一个自动续播实例。更换频道或初始视频时，请使用单独的 state 文件，避免丢失旧场次创建记录。如果 YouTube 将新场次强制改为私密，系统会暂停并要求核对，不会静默改变可见性开播。
 
-SDK 3.0.17 在下载并初始化所选语音模型和首个可播放画面时默认允许 900 秒准备时间（以服务器返回的 `v8_clock.prepare_until` 为准），期间占用并发名额，SDK 自动续期 120 秒的资源授权，准备时间不计费用。连接语音服务前请等待 `player.prepareSpeech()`，用返回的 `expires_at` 作为会话的实际截止时间。自动预热成功后开始计时。要让用户选择启动时机，请使用 `poster`。退出时调用 `destroy()`。
+模型准备期间占用并发名额。准备截止时间以服务器返回的 `v8_clock.prepare_until` 为准。语音时钟激活后开始计时。SDK 自动续期 120 秒的资源授权，准备时间不计费用。连接语音服务前请等待 `player.prepareSpeech()`，用返回的 `expires_at` 作为会话的实际截止时间。自动预热成功后开始计时。要让用户选择启动时机，请使用 `poster`。退出时调用 `destroy()`。

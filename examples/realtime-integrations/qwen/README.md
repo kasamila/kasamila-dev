@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# Qwen-Omni-Realtime + Kasamila SDK 3.0.17
+# Qwen-Omni-Realtime + Kasamila SDK 3.1.7
 
 方式：PCM。[公共初始化与计费生命周期](../README.md)。
 

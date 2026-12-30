@@ -1,4 +1,4 @@
-"""Stage 3.0.12+ encrypted V8 template and speech bundles for self-hosting.
+"""Stage encrypted V8.5 full-head templates for self-hosting.
 
 Run on the server with KASAMILA_API_KEY. Use a private cache and a fresh
 release directory. Only publish the completed directory after success.
@@ -175,17 +175,21 @@ def stage(templates, target, cache, origin_only=False, *, head=False):
         folder.rename(target)
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("templates", nargs="+", metavar="AVATAR_ID-CODE")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--cache", type=Path, required=True)
-    parser.add_argument("--pipeline", choices=("v8","v8.5"), default="v8")
+    parser.add_argument("--pipeline", choices=("v8.5", "v8"), default="v8.5")
     parser.add_argument("--origin-only", action="store_true", help="Skip the regional download endpoint")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if not os.environ.get("KASAMILA_API_KEY"):
         parser.error("Set KASAMILA_API_KEY in the server environment")
     try:
         stage(args.templates, args.output, args.cache, args.origin_only, head=args.pipeline=="v8.5")
     except (KeyError, zipfile.BadZipFile, OSError, TypeError, ValueError) as exc:
         sys.exit(f"Staging failed: {exc}")
+
+
+if __name__ == "__main__":
+    main()

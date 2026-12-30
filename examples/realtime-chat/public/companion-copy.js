@@ -1,4 +1,4 @@
-import {language} from './i18n.js?v=20261017';
+import {language} from './i18n.js?v=20261230';
 const keys=['title','intro','consent','waiting','active','download','install','limit','start'];
 const rows={
 zh:['Kasamila 语音伴侣','让网页的声音，拥有数字人的表情。选择一个有声音的标签页，与你的数字人一起聆听。','我同意将所选标签页的声音用于 Kasamila 数字人驱动。它可能包含提示音、音乐和私人对话。此演示不保存音频，也不读取网页文字。','在目标网页点击 Kasamila 扩展图标，选择声音来源。','已连接 · 等待网页声音','下载浏览器扩展','解压下载文件 → 打开 chrome://extensions 或 edge://extensions → 开启开发者模式 → 加载已解压的扩展程序，选择 extension 文件夹。','桌面 Chrome / Edge 116+。受保护内容、浏览器内部页面和部分音频来源可能不可用。会话到时后需手动重连。','启用数字人'],
