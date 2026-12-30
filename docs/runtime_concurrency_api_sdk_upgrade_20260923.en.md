@@ -1,26 +1,26 @@
 [English](runtime_concurrency_api_sdk_upgrade_20260923.en.md) | [简体中文](runtime_concurrency_api_sdk_upgrade_20260923.md)
 
-# Concurrency seats and session lifecycle
+# One-to-one conversations and concurrency
 
-New Kasamila templates use V8.5. The examples pin Web SDK 3.1.7. Preview in Workspace before integrating with your own application. See the [V8.5 full-head guide](https://www.kasamila.com/portal/docs/native-v8?lang=en).
+Give each visitor a separate Runtime Session. If two visitors ask the same avatar different questions at once, two sessions deliver separate answers. A shared broadcast can have many viewers watching a single feed. Viewer counts alone do not measure independent conversations.
 
-## First frame, speech and the session clock
+## Start with 100 sessions and request up to 10,000 at no extra charge
 
-Check `v8_clock.state` and `prepare_until` while preparing. The session holds a concurrency seat. The first frame may appear while speech is still loading. Use `v8_preload: 'poster'` to defer speech. Before connecting a voice provider, wait for `await player.prepareSpeech()` and check `v8_clock.state = ready` or `onV8ClockStarted`. Use the server’s `started_at` and `expires_at` for timing. Pauses, idle motion and model changes leave the clock running.
+1. Check the account total and allocations under API Keys in Workspace. A new key defaults to 20 seats. Allocations across active keys cannot exceed the account total.
+2. To request more capacity, contact the team through the [concurrency section on the pricing page](https://www.kasamila.com/pricing/?lang=en#concurrency). It helps to include your workspace, expected peak, new sessions per minute and typical duration. Keep keys and visitor data private.
+3. After approval, check the new total with `GET /api/v1/api-keys` and update the relevant keys. Existing allocations stay unchanged until you edit them. You can request up to 10,000 sessions in total per account at no additional charge.
+4. Each session uses its own runtime. For example, 100 visitors talking separately for one minute use 100 minutes in total. An increase neither uses nor adds runtime. Speech recognition, voice generation and conversational AI have their own limits and costs.
 
-Template builds and application runtime are metered separately. Call `await player.destroy()` on exit. If initialization fails after a token was issued and no player exists, send `POST /api/v1/runtime/sessions/end` with the session token to release the seat. Create a new session after a preparation timeout.
+## Start a separate session per visitor
 
-## Rules
+- Your server calls `POST /api/v1/runtime/sessions` per visitor. Return the short-lived session token only to the intended client. Keep the permanent API key on your server. Use separate conversation histories, voice connections, audio queues and players to prevent cross-talk.
+- The V8.5 examples pin Web SDK 3.1.7. During preparation, check `v8_clock.state` and `prepare_until`. The session already holds a seat. Use `v8_preload: 'poster'` to show the first frame early. Before connecting a voice provider, wait for `await player.prepareSpeech()` and check `v8_clock.state = ready` or `onV8ClockStarted`.
+- Use the server's `started_at` and `expires_at` to track remaining time. Pauses, idle motion and tier changes keep the clock running. Call `await player.destroy()` on exit. If a token was issued but no player exists, send `POST /api/v1/runtime/sessions/end` with that token. Create a new session after a preparation timeout.
+- Workspace allows up to three simultaneous free previews on an internal key. They count toward active workspace sessions and require no allocation from user keys.
 
-- Workspace default: **100 simultaneous valid Sessions**. Optional one-time seat purchases increase the total. Seats and inference-time balance are separate resources.
-- New API Key default: **20 allocated seats**. Specify another nonnegative integer when creating a Key, or update it in Portal. Allocations across active user Keys cannot exceed the Workspace total. An allocation of 0 keeps the Key but prevents new Runtime Sessions.
-- Revoking a Key invalidates its active Sessions immediately and returns its allocated seats to the Workspace pool. Rotation invalidates old Sessions but keeps allocation. Lowering allocation does not cancel existing Sessions; new creation is blocked until active count falls below the new limit.
-- Portal free previews use an internal Key, with at most three simultaneous previews per Workspace. They count toward active Workspace Sessions but do not reserve user-Key allocation.
-- Following a refund, excess allocation is reclaimed from the newest active Keys first. Existing Sessions finish or expire normally. Admin adjustments cannot remove the default 100 base seats.
+## Adjust API keys
 
-## Key-management endpoints
-
-These are authenticated Portal-management operations with CSRF, not permanent-Key Runtime endpoints.
+Workspace management uses a signed-in session and a CSRF token. This example creates a key with 20 seats, then updates it to 35.
 
 ```http
 POST /api/v1/api-keys
@@ -30,8 +30,6 @@ X-CSRF-Token: <Portal CSRF token>
 {"name":"production","environment":"live","origins":["https://app.example.com"],"runtime_concurrency_limit":20}
 ```
 
-Omitting `runtime_concurrency_limit` uses the default 20. Adjust without rotating:
-
 ```http
 PATCH /api/v1/api-keys/key_<id>
 Content-Type: application/json
@@ -40,31 +38,25 @@ X-CSRF-Token: <Portal CSRF token>
 {"runtime_concurrency_limit":35}
 ```
 
-`GET /api/v1/api-keys` returns each item's `runtime_concurrency_limit` and a Workspace summary:
+`GET /api/v1/api-keys` returns each key's `runtime_concurrency_limit` and a summary. An approved account with 55 allocated seats might return the following.
 
 ```json
-{"runtime_concurrency":{"total":125,"allocated":55,"available":70,"overallocated":0}}
+{"runtime_concurrency":{"total":10000,"allocated":55,"available":9945,"overallocated":0}}
 ```
 
-`total` includes base and purchased/granted seats. `allocated` counts non-revoked user Keys. `available` is assignable capacity, not the current number of inactive Sessions. `overallocated` exposes legacy inconsistencies and should normally be 0.
+`available` is the remaining capacity to assign to keys. To determine how many new sessions can start, also account for active sessions. `overallocated` should normally be 0. Setting a limit to 0 prevents new sessions. Reducing an allocation allows existing sessions to finish. Rotating or revoking a key invalidates its active sessions. Revocation permanently returns the allocation to the workspace. Rotation preserves it.
 
-Deleting a Key performs irreversible revocation; it does not delete the ledger or change purchased Workspace capacity.
+## Plan both concurrency and start rate
 
-## Errors and the independent rate limit
+Each key allows 60 creation attempts per 60 seconds, including failed attempts. Its allocation controls simultaneous active sessions. Before a large event, check arrival rates, session length, client devices and upstream service limits. Approval for 10,000 sessions does not guarantee 10,000 simultaneous starts.
 
-| Condition | HTTP | Error code |
+| Condition | HTTP | Action |
 | --- | ---: | --- |
-| Key creation/increase exceeds assignable capacity | 409 | `runtime_concurrency_allocation_exceeded` |
-| Key active Sessions reach allocation | 429 | `runtime_key_concurrency_exceeded` |
-| Workspace active Sessions reach total | 429 | `runtime_workspace_concurrency_exceeded` |
-| 60 creation attempts per Key per 60 seconds | 429 | `runtime_rate_limited`; observe `Retry-After` |
+| Allocation exceeds account capacity | 409 | `runtime_concurrency_allocation_exceeded`. Check allocations or request an increase. |
+| Active sessions reach the key allocation | 429 | `runtime_key_concurrency_exceeded`. Close idle sessions or adjust the allocation. |
+| Active sessions reach the workspace total | 429 | `runtime_workspace_concurrency_exceeded`. Wait for seats or request an increase. |
+| Session creation is too frequent | 429 | `runtime_rate_limited`. Observe `Retry-After` and bound retries. |
 
-Concurrency measures **currently active Sessions**. Rate limiting measures **creation attempts per minute**, including failed attempts. They are not contradictory.
-Session creation still checks time balance, allowed Origin and runnable template status. Reuse or end unneeded Sessions; avoid infinite retry loops.
+The creation request accepts `max_duration_seconds` from 60 to 900 seconds and defaults to 600. The available balance can shorten the session. To continue beyond 15 minutes, plan session handoffs and include those starts in your rate budget.
 
-## Purchases and configuration
-
-Administrators configure a one-time Stripe Price and matching `concurrency_price_id`, `concurrency_units` and `concurrency_amount` in Admin billing. Unconfigured products cannot enter Checkout.
-Customers use `POST /api/v1/billing/checkout-sessions` with `{"price_code":"concurrency-pack"}`. Only verified paid Stripe Webhook events grant seats idempotently; a browser success redirect does not grant entitlement.
-
-A purchase increases Workspace total but **does not automatically enlarge any Key**. Assign new seats in Portal Key management and verify with `GET /api/v1/api-keys`. Audited admin adjustments use `/api/v1/admin/entitlements/adjustments` with `resource=runtime_concurrency` and the seat count in `delta_units`.
+Session creation still requires time balance, an allowed Origin and a ready template. See the [V8.5 full-head guide](https://www.kasamila.com/portal/docs/native-v8?lang=en).
