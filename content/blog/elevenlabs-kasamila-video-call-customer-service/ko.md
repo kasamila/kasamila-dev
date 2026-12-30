@@ -35,7 +35,7 @@ npm start
 
 ## 코드와 프로토콜
 
-- [kasamila-dev / SDK 2.1.0](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-integrations)
+- [kasamila-dev / V8.5 · SDK 3.1.7](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-integrations)
 - [코드와 프로토콜](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-integrations/voice-platforms/README.en.md)
 - [ElevenLabs WebSocket](https://elevenlabs.io/docs/eleven-agents/api-reference/eleven-agents/websocket)
 

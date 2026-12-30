@@ -17,7 +17,7 @@ for (const [locale, t] of Object.entries(languages)) for (let i = 0; i < 2; i++)
     t.steps[i].map((s, n) => `${n + 1}. ${s}`).join('\n\n') +
     '\n\n```bash\ncd examples/realtime-integrations\nnpm ci\ncp .env.example .env\n# Backend-only configuration: see linked guide\nnpm start\n```\n\n' +
     `## ${t.labels[1]}\n\n${t.notes[i]}\n\n## ${t.labels[2]}\n\n` +
-    `- [kasamila-dev / SDK 2.1.0](${repo})\n- [${t.labels[2]}](${guide})\n` +
+    `- [kasamila-dev / V8.5 · SDK 3.1.7](${repo})\n- [${t.labels[2]}](${guide})\n` +
     (i === 0 ? '- [ElevenLabs WebSocket](https://elevenlabs.io/docs/eleven-agents/api-reference/eleven-agents/websocket)\n' :
       '- [OBS Browser](https://github.com/obsproject/obs-browser)\n- [Streamlabs Socket API](https://dev.streamlabs.com/docs/socket-api)\n') +
     `\n## ${t.labels[3]}\n\n- [Markdown](${markdown})\n- [HTML](${url})\n- [JSON](https://www.kasamila.com/api/v1/portal/content/blog/${slug}?locale=${locale})\n\n` +

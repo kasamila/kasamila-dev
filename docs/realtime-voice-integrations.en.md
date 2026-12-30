@@ -1,6 +1,6 @@
 [English](realtime-voice-integrations.en.md) | [简体中文](realtime-voice-integrations.md)
 
-# Realtime voice systems + Kasamila SDK 3.0.17
+# Realtime voice systems + Kasamila SDK 3.1.7
 
 [Shared setup and lifecycle](../examples/realtime-integrations/README.en.md).
 
@@ -12,6 +12,6 @@
 - [Qwen-Omni-Realtime](../examples/realtime-integrations/qwen/README.en.md)
 - [Doubao realtime voice](../examples/realtime-integrations/doubao/README.en.md)
 
-Uses V8 with SDK 3.0.17 and a developer-hosted encrypted directory. It does not copy the rendering core or change geometry models. Route only assistant output into mouth inference; microphones go to the speech system. Destroy the Runtime when ending the application to stop billing.
+The examples pin SDK 3.1.7 for V8.5 full-head templates. Host the encrypted [template bundle](native-v8.en.md) on your HTTPS origin. Wait for speech readiness, then send only the assistant’s audio to the player. Route microphone input to your voice provider. Destroy the player at the end of the session to stop runtime billing.
 
 Examples include event adaptation, PCM rates, interruption, failure cleanup and backend authorization. The Doubao callback bridge delegates binary decoding to the official demo. Offline tests do not certify seven-provider production acceptance.
