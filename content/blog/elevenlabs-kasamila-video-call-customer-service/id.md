@@ -35,7 +35,7 @@ Contoh yang berjalan bukan sertifikasi penyedia atau jaminan ketepatan fonem. Ta
 
 ## Kode dan protokol
 
-- [kasamila-dev / SDK 2.1.0](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-integrations)
+- [kasamila-dev / V8.5 · SDK 3.1.7](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-integrations)
 - [Kode dan protokol](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-integrations/voice-platforms/README.en.md)
 - [ElevenLabs WebSocket](https://elevenlabs.io/docs/eleven-agents/api-reference/eleven-agents/websocket)
 

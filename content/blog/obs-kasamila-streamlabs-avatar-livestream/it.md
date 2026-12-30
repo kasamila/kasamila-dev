@@ -35,7 +35,7 @@ Un host comune non equivale a quattro prodotti completi. Servono controlli dellâ
 
 ## Codice e protocolli
 
-- [kasamila-dev / SDK 2.1.0](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-integrations)
+- [kasamila-dev / V8.5 Â· SDK 3.1.7](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-integrations)
 - [Codice e protocolli](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-integrations/obs-streamlabs/README.en.md)
 - [OBS Browser](https://github.com/obsproject/obs-browser)
 - [Streamlabs Socket API](https://dev.streamlabs.com/docs/socket-api)
