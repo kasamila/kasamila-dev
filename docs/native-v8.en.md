@@ -1,8 +1,32 @@
 [English](native-v8.en.md) | [简体中文](native-v8.md)
 
-# V8.5 full-head avatars with SDK 3.1.7
+# V8.5 full-head avatars with SDK 3.1.7 and 3.1.8
 
 Start with the [audio file example](../examples/geometry-runtime-web/README.en.md). Then choose a source such as [LiveKit](../examples/realtime-integrations/livekit/README.en.md), [Pipecat](../examples/realtime-integrations/pipecat/README.en.md) or [OBS](../examples/realtime-integrations/obs-streamlabs/README.en.md).
+
+## Preview a managed private template with SDK 3.1.8
+
+New MP4 templates in Workspace have a 20-second limit. Prefer a clip of 10 seconds or less, or upload one front-facing photo. Longer uploads return `template_video_too_long`. Existing builds remain available.
+
+For a stage 10 job with an **SDK / API** preview, expand the example on the job card, enter an allowed web origin and copy the request body. Send it to `POST /api/v1/runtime/sessions` from your backend with a key in the same workspace that has `runtime:create` access. Keep the API key on your server.
+
+```json
+{
+  "avatar_id": "<avatar ID>",
+  "template_code": "001",
+  "candidate_job_id": "<trn_ job ID from the card>",
+  "origin": "https://app.example.com",
+  "input_modes": ["file", "pcm_stream"],
+  "output_mode": "transparent",
+  "max_duration_seconds": 60
+}
+```
+
+Replace the placeholders and origin. Use `original` to keep the original background. Omit `client` for automatic SDK selection, or pin 3.1.8 with `v85-managed-media-v1`. Initialize the browser using the returned SDK descriptor and short-lived token. The session supplies the media directory. Skip the bundle download and omit `resourceBaseUrl`.
+
+- A job ID selects that pending build. Omitting it selects the published version. Previewing leaves the reserved build credit untouched. Standard runtime usage and concurrency rules apply to API sessions.
+- Approval in Workspace switches just that template and consumes one build credit. Rejection releases the reservation. A decided or superseded job cannot start another preview.
+- For `private_station_unavailable`, retry the same job later. Removing its ID would select the published version.
 
 ## Prepare the full-head bundle
 

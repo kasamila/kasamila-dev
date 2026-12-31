@@ -6,6 +6,12 @@
 
 Use the supplied `config/v8.env.example` settings for V8.5 and SDK 3.1.7. Full-head is the default. Run it from the public repository root and keep `examples/shared` alongside it. Your server exchanges an API key for a short-lived session. The browser loads the selected SDK and encrypted files from your host. The local demo listens on loopback. Add user authentication, template authorization and rate limits before exposing a session endpoint.
 
+## Preview a managed private build
+
+On the server set `KASAMILA_SDK_VERSION` to `3.1.8` and `KASAMILA_CANDIDATE_JOB_ID` to the pending job ID on the Workspace review card. Match the avatar and template IDs on that card. Omit `KASAMILA_RESOURCE_BASE_URL`. Keep the API key on your backend.
+
+Previewing leaves the reserved build credit untouched. Standard runtime usage and concurrency rules apply. After approving that template, clear the job ID and set `KASAMILA_MANAGED_MEDIA=1` for its live publication. New MP4 uploads are limited to 20 seconds. Prefer 10 seconds or less, or use a single photo.
+
 ## Start a V8.5 full-head avatar
 
 Check that `GET /api/v1/runtime/releases` lists 3.1.7 as `supported` with `v85-whole-head-v1`. Choose a visually approved template with an available V8.5 bundle. For creation in Workspace, check `whole_head.formats` from `GET /api/v1/training/v8/contract`. Use an MP4 at the original resolution. A single opaque portrait requires the original background.

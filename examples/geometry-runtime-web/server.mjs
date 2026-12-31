@@ -21,8 +21,13 @@ const runtimePipeline = process.env.KASAMILA_RUNTIME_PIPELINE ||
 if (!['v7','v8','v8.5'].includes(runtimePipeline)) throw new Error('Unsupported Runtime pipeline');
 const head = runtimePipeline === 'v8.5';
 const nativeRuntime = runtimePipeline !== 'v7';
-const sdkVersion = versionPin || (head ? '3.1.7' : nativeRuntime ? '3.0.17' : '2.1.0');
-if (head !== ['3.1.0','3.1.1','3.1.2','3.1.3','3.1.4','3.1.5','3.1.6','3.1.7'].includes(sdkVersion)) throw Error('Use SDK 3.1.0, 3.1.1, 3.1.2, 3.1.3, 3.1.4, 3.1.5, 3.1.6 or 3.1.7 with the full-head bundle');
+// Server-owned review selection. Do not accept a job ID or media URL from the browser.
+const candidate = process.env.KASAMILA_CANDIDATE_JOB_ID?.trim() || '';
+const managed = !!candidate || process.env.KASAMILA_MANAGED_MEDIA === '1';
+if (candidate && !/^trn_[0-9a-f]{32}$/.test(candidate)) throw Error('Invalid private candidate job ID');
+if (managed && (!head || (versionPin && versionPin !== '3.1.8'))) throw Error('Managed delivery requires V8.5 and SDK 3.1.8');
+const sdkVersion = versionPin || (managed ? '3.1.8' : head ? '3.1.7' : nativeRuntime ? '3.0.17' : '2.1.0');
+if (head !== ['3.1.0','3.1.1','3.1.2','3.1.3','3.1.4','3.1.5','3.1.6','3.1.7','3.1.8'].includes(sdkVersion)) throw Error('Use SDK 3.1.0, 3.1.1, 3.1.2, 3.1.3, 3.1.4, 3.1.5, 3.1.6, 3.1.7 or 3.1.8 with the full-head bundle');
 const resourceBaseUrl = process.env.KASAMILA_RESOURCE_BASE_URL || '';
 // Keep older pinned releases usable without declaring a capability they do not have.
 const v8Preload = process.env.KASAMILA_V8_PRELOAD || (head || v8Patch(sdkVersion) >= 2 ? 'speech' : undefined);
@@ -74,6 +79,7 @@ async function createRuntimeSession() {
     body: JSON.stringify({
       avatar_id: avatarId,
       template_code: templateCode,
+      ...(candidate ? {candidate_job_id: candidate} : {}),
       origin: appOrigin,
       input_modes: ['file', 'audio_url', 'pcm_stream', 'tts_stream'],
       output_mode: outputMode,
@@ -122,7 +128,7 @@ createServer(async (request, response) => {
       if (runtimePipeline === 'v7' && !media) {
         throw new Error('Geometry Runtime requires KASAMILA_MEDIA_DESCRIPTOR');
       }
-      const directory = nativeRuntime ? resourceDirectory(resourceBaseUrl) : null;
+      const directory = nativeRuntime && !managed ? resourceDirectory(resourceBaseUrl) : null;
       const runtime = await createRuntimeSession();
       json(response, 200, {
         sessionToken: runtime.client_token,

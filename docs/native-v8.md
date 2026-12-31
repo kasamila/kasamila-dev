@@ -1,8 +1,32 @@
 [English](native-v8.en.md) | [简体中文](native-v8.md)
 
-# 用 SDK 3.1.7 接入 V8.5 全头数字人
+# V8.5 全头数字人接入 · SDK 3.1.7 与 3.1.8
 
 先用[音频文件示例](../examples/geometry-runtime-web/README.md)验证一个模板。再按音频来源接入 [LiveKit](../examples/realtime-integrations/livekit/README.md)、[Pipecat](../examples/realtime-integrations/pipecat/README.md) 或 [OBS](../examples/realtime-integrations/obs-streamlabs/README.md)。
+
+## 试看受管私有模板 · SDK 3.1.8
+
+在工作区提交新模板时，MP4 最长 20 秒。建议用 10 秒以内的片段或一张正面照片。视频超过上限会返回 `template_video_too_long`。已有作品的成品可以继续使用。
+
+当第 10 阶段的任务卡片提供 **SDK / API · 试看效果** 时，展开后填写 API Key 允许的网页 Origin，复制请求体。只把 API Key 放在自己的后端。使用同一工作区、具有 `runtime:create` 权限的密钥，向 `POST /api/v1/runtime/sessions` 提交请求。
+
+```json
+{
+  "avatar_id": "<数字人编号>",
+  "template_code": "001",
+  "candidate_job_id": "<卡片中的 trn_ 任务编号>",
+  "origin": "https://app.example.com",
+  "input_modes": ["file", "pcm_stream"],
+  "output_mode": "transparent",
+  "max_duration_seconds": 60
+}
+```
+
+替换占位符和 Origin。示例适用于透明背景。保留原背景时填写 `original`。省略 `client` 可自动匹配 SDK，固定版本时选 3.1.8 并确认包含 `v85-managed-media-v1`。浏览器用会话返回的 SDK 和短期令牌初始化。资源地址由服务端指定，无需手动下载资源包或传入 `resourceBaseUrl`。
+
+- 传入任务编号只试看这次构建。省略编号调用当前正式版本。预览不会消耗预留的制作额度，API 会话仍按正常的并发和运行时额度规则计量。
+- 在工作区确认后，该模板才会切换并扣除一份制作额度。拒绝会释放预留。已处理或被取代的任务不能继续用于试看。
+- 若收到 `private_station_unavailable`，请稍后重试同一任务。不要删除任务编号来重试，这会选择正式版本。
 
 ## 准备全头资源包
 
