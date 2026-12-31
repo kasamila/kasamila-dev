@@ -31,12 +31,13 @@ export function selectV8Client(registry, versionPin, preload) {
   const version = versionPin || '3.1.7';
   const release = registry.releases?.[version];
   const required = ['geometry-v8', 'protected-runtime-v1', 'license-grant-v1'];
-  const head = ['3.1.0','3.1.1','3.1.2','3.1.3','3.1.4','3.1.5','3.1.6','3.1.7'].includes(version);
+  const head = ['3.1.0','3.1.1','3.1.2','3.1.3','3.1.4','3.1.5','3.1.6','3.1.7','3.1.8'].includes(version);
   const patch = head ? 17 : v8Patch(version);
   if (head) required.push('v85-whole-head-v1');
   if (head && version !== '3.1.0') required.push('v85-eye-control-v1', 'v85-public-poses-v1');
-  if (['3.1.2','3.1.3','3.1.4','3.1.5','3.1.6','3.1.7'].includes(version)) required.push('v85-idle-motion-v1');
-  if (['3.1.3','3.1.4','3.1.5','3.1.6','3.1.7'].includes(version)) required.push('v85-idle-expression-v1');
+  if (['3.1.2','3.1.3','3.1.4','3.1.5','3.1.6','3.1.7','3.1.8'].includes(version)) required.push('v85-idle-motion-v1');
+  if (['3.1.3','3.1.4','3.1.5','3.1.6','3.1.7','3.1.8'].includes(version)) required.push('v85-idle-expression-v1');
+  if (version === '3.1.8') required.push('v85-managed-media-v1');
   if (patch >= 3) required.push('v8-speech-clock-v1');
   if (patch >= 4) required.push('v8-continuous-source-v1');
   if (patch >= 5) required.push('v8-playback-health-v1');

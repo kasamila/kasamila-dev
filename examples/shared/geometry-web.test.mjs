@@ -28,10 +28,13 @@ const listen = async server => {
 const release = {status:'supported', protocol:'kasamila-runtime-v1', geometry_contract:'kasamila-native-v8',
   capabilities:['geometry-v8','protected-runtime-v1','license-grant-v1']};
 
-for (const {mode, version, pin = '', preload = '', isolated, title} of [
+for (const {mode, version, pin = '', preload = '', isolated, title, managed = false, pending = false} of [
+  {mode:'v8.5', version:'3.1.8', isolated:true, managed:true, pending:true, title:'An explicit server review uses only its session directory'},
+  {mode:'v8.5', version:'3.1.8', isolated:true, managed:true, title:'An approved private role needs no developer media root'},
   {mode:'v8.5', version:'3.1.7', isolated:true, title:'Unpinned installs require the full-head contract before creating a session'},
   {mode:'v8', version:'3.0.17', pin:'3.0.17', isolated:true, title:'V8 prepares speech in an isolated document with V7 stable'},
   {mode:'v8', version:'3.0.17', preload:'poster', isolated:false, title:'V8 allows a poster-only start and explicit opt-out from isolation'},
+  {mode:'v8', version:'3.0.11', pin:'3.0.11', isolated:true, title:'Explicit pins keep the speech clock with a two-digit patch'},
   {mode:'v8', version:'3.0.10', pin:'3.0.10', isolated:true, title:'3.0.10 checks speech and playback capabilities'},
   {mode:'v8', version:'3.0.9', pin:'3.0.9', isolated:true, title:'3.0.9 keeps the previous download contract'},
   {mode:'v8', version:'3.0.8', pin:'3.0.8', isolated:true, title:'3.0.8 keeps its playback recovery contract'},
@@ -54,6 +57,7 @@ for (const {mode, version, pin = '', preload = '', isolated, title} of [
   if (patch >= 12) supported.capabilities.push('v8-a2f-model-v1');
   if (mode === 'v8.5') supported.capabilities.push('v85-whole-head-v1', 'v85-eye-control-v1', 'v85-public-poses-v1',
     'v85-idle-motion-v1', 'v85-idle-expression-v1');
+  if (managed) supported.capabilities.push('v85-managed-media-v1');
   let published = true;
   const requests = [];
   const clock = patch >= 3 ? {
@@ -91,6 +95,7 @@ for (const {mode, version, pin = '', preload = '', isolated, title} of [
   const child = spawn(process.execPath, [example], {stdio:['ignore','pipe','pipe'], env:{
     ...process.env, PORT:String(port), APP_ORIGIN:origin, KASAMILA_API_BASE:apiBase,
     KASAMILA_RUNTIME_PIPELINE:mode==='v8.5' || pin ? '' : mode, KASAMILA_TEMPLATE_CODE:'001', KASAMILA_AVATAR_ID:'999000000001',
+    KASAMILA_CANDIDATE_JOB_ID:pending ? 'trn_'+'b'.repeat(32) : '', KASAMILA_MANAGED_MEDIA:managed && !pending ? '1' : '0',
     KASAMILA_STYLE:'', KASAMILA_EMOTION:'', KASAMILA_SDK_VERSION:pin, KASAMILA_V8_PRELOAD:preload,
     KASAMILA_ISOLATE_WASM:preload==='poster'?'0':'', KASAMILA_API_KEY:'local-only-fixture',
     KASAMILA_RESOURCE_BASE_URL:origin+'/protected/', KASAMILA_MEDIA_DESCRIPTOR:descriptor, KASAMILA_OUTPUT_MODE:'transparent'
@@ -123,13 +128,15 @@ for (const {mode, version, pin = '', preload = '', isolated, title} of [
     assert.ok(!('v8_preload' in requests[0].body));
     return;
   }
-  assert.equal(value.resourceBaseUrl,origin+'/protected/');
+  assert.equal(value.resourceBaseUrl,managed ? null : origin+'/protected/');
   assert.equal(value.templateMedia,null);
   assert.equal(value.emotions.length,11);
   assert.ok(value.emotions.includes('Anger'));
   const {authorization,body}=requests[0];
   assert.equal(authorization,'Bearer local-only-fixture');
   assert.equal(body.origin,origin);
+  assert.equal(body.candidate_job_id,pending ? 'trn_'+'b'.repeat(32) : undefined);
+  assert.equal(body.client.required_capabilities.includes('v85-managed-media-v1'),managed);
   assert.equal(body.output_mode,'transparent');
   assert.equal(body.client.sdk_version,version);
   assert.equal(body.client.required_capabilities.includes('v85-whole-head-v1'),mode==='v8.5');
