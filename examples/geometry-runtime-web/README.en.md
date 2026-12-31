@@ -8,7 +8,7 @@ Use the supplied `config/v8.env.example` settings for V8.5 and SDK 3.1.7. Full-h
 
 ## Preview a managed private build
 
-On the server set `KASAMILA_SDK_VERSION` to `3.1.8` and `KASAMILA_CANDIDATE_JOB_ID` to the pending job ID on the Workspace review card. Match the avatar and template IDs on that card. Omit `KASAMILA_RESOURCE_BASE_URL`. Keep the API key on your backend.
+On the server set `KASAMILA_SDK_VERSION` to `3.1.9` and `KASAMILA_CANDIDATE_JOB_ID` to the pending job ID on the Workspace review card. Match the avatar and template IDs on that card. Omit `KASAMILA_RESOURCE_BASE_URL`. Keep the API key on your backend.
 
 Previewing leaves the reserved build credit untouched. Standard runtime usage and concurrency rules apply. After approving that template, clear the job ID and set `KASAMILA_MANAGED_MEDIA=1` for its live publication. New MP4 uploads are limited to 20 seconds. Prefer 10 seconds or less, or use a single photo.
 

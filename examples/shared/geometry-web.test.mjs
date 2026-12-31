@@ -29,8 +29,9 @@ const release = {status:'supported', protocol:'kasamila-runtime-v1', geometry_co
   capabilities:['geometry-v8','protected-runtime-v1','license-grant-v1']};
 
 for (const {mode, version, pin = '', preload = '', isolated, title, managed = false, pending = false} of [
-  {mode:'v8.5', version:'3.1.8', isolated:true, managed:true, pending:true, title:'An explicit server review uses only its session directory'},
-  {mode:'v8.5', version:'3.1.8', isolated:true, managed:true, title:'An approved private role needs no developer media root'},
+  {mode:'v8.5', version:'3.1.9', isolated:true, managed:true, pending:true, title:'An explicit server review uses only its session directory'},
+  {mode:'v8.5', version:'3.1.9', isolated:true, managed:true, title:'An approved private role needs no developer media root'},
+  {mode:'v8.5', version:'3.1.8', pin:'3.1.8', isolated:true, managed:true, title:'A managed session accepts a previous explicit pin'},
   {mode:'v8.5', version:'3.1.7', isolated:true, title:'Unpinned installs require the full-head contract before creating a session'},
   {mode:'v8', version:'3.0.17', pin:'3.0.17', isolated:true, title:'V8 prepares speech in an isolated document with V7 stable'},
   {mode:'v8', version:'3.0.17', preload:'poster', isolated:false, title:'V8 allows a poster-only start and explicit opt-out from isolation'},
@@ -58,6 +59,7 @@ for (const {mode, version, pin = '', preload = '', isolated, title, managed = fa
   if (mode === 'v8.5') supported.capabilities.push('v85-whole-head-v1', 'v85-eye-control-v1', 'v85-public-poses-v1',
     'v85-idle-motion-v1', 'v85-idle-expression-v1');
   if (managed) supported.capabilities.push('v85-managed-media-v1');
+  if (version === '3.1.9') supported.capabilities.push('v85-windowed-media-v1');
   let published = true;
   const requests = [];
   const clock = patch >= 3 ? {
@@ -137,6 +139,7 @@ for (const {mode, version, pin = '', preload = '', isolated, title, managed = fa
   assert.equal(body.origin,origin);
   assert.equal(body.candidate_job_id,pending ? 'trn_'+'b'.repeat(32) : undefined);
   assert.equal(body.client.required_capabilities.includes('v85-managed-media-v1'),managed);
+  assert.equal(body.client.required_capabilities.includes('v85-windowed-media-v1'),version==='3.1.9');
   assert.equal(body.output_mode,'transparent');
   assert.equal(body.client.sdk_version,version);
   assert.equal(body.client.required_capabilities.includes('v85-whole-head-v1'),mode==='v8.5');

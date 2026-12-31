@@ -1,10 +1,10 @@
 [English](native-v8.en.md) | [简体中文](native-v8.md)
 
-# V8.5 full-head avatars with SDK 3.1.7 and 3.1.8
+# V8.5 full-head avatars with SDK 3.1.7 and 3.1.9
 
 Start with the [audio file example](../examples/geometry-runtime-web/README.en.md). Then choose a source such as [LiveKit](../examples/realtime-integrations/livekit/README.en.md), [Pipecat](../examples/realtime-integrations/pipecat/README.en.md) or [OBS](../examples/realtime-integrations/obs-streamlabs/README.en.md).
 
-## Preview a managed private template with SDK 3.1.8
+## Preview a managed private template with SDK 3.1.9
 
 New MP4 templates in Workspace have a 20-second limit. Prefer a clip of 10 seconds or less, or upload one front-facing photo. Longer uploads return `template_video_too_long`. Existing builds remain available.
 
@@ -22,7 +22,9 @@ For a stage 10 job with an **SDK / API** preview, expand the example on the job 
 }
 ```
 
-Replace the placeholders and origin. Use `original` to keep the original background. Omit `client` for automatic SDK selection, or pin 3.1.8 with `v85-managed-media-v1`. Initialize the browser using the returned SDK descriptor and short-lived token. The session supplies the media directory. Skip the bundle download and omit `resourceBaseUrl`.
+Replace the placeholders and origin. Use `original` to keep the original background. Omit `client` for automatic SDK selection, or pin 3.1.9 with `v85-managed-media-v1`. Initialize the browser using the returned SDK descriptor and short-lived token. The session supplies the media directory. Skip the bundle download and omit `resourceBaseUrl`.
+
+SDK 3.1.9 also advertises `v85-windowed-media-v1`. It fetches nearby camera, geometry and matte data as the character moves. The browser checks the first frame and required models before playback. A short-lived route can change on renewal. Use the SDK for transfers and keep signed URLs out of logs. Existing 3.1.8 pins still work. Start a new 3.1.9 session to use bounded prefetch.
 
 - A job ID selects that pending build. Omitting it selects the published version. Previewing leaves the reserved build credit untouched. Standard runtime usage and concurrency rules apply to API sessions.
 - Approval in Workspace switches just that template and consumes one build credit. Rejection releases the reservation. A decided or superseded job cannot start another preview.

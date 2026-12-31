@@ -1,6 +1,6 @@
 # Kasamila developer resources
 
-[V8.5 全头全脸接入与回退](examples/geometry-runtime-web/README.md) · SDK 3.1.7 / 3.1.8 · [待机动作、眼控与姿态](docs/native-v8.md)
+[V8.5 全头全脸接入与回退](examples/geometry-runtime-web/README.md) · SDK 3.1.7 / 3.1.9 · [待机动作、眼控与姿态](docs/native-v8.md)
 
 新增 [Grok / ElevenLabs / 现有 Vapi 助手 / Deepgram / Hume EVI / Dify](examples/realtime-integrations/voice-platforms/README.md) 和 [OBS 浏览器源 / Streamlabs 共用主持组件](examples/realtime-integrations/obs-streamlabs/README.md)。透明画面、音频输入、队列、打断、场景与结束共用底层；[两篇博客正文](content/blog/README.md) 提供十五种语言和 Markdown 阅读入口。
 

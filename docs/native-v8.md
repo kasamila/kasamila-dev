@@ -1,10 +1,10 @@
 [English](native-v8.en.md) | [简体中文](native-v8.md)
 
-# V8.5 全头数字人接入 · SDK 3.1.7 与 3.1.8
+# V8.5 全头数字人接入 · SDK 3.1.7 与 3.1.9
 
 先用[音频文件示例](../examples/geometry-runtime-web/README.md)验证一个模板。再按音频来源接入 [LiveKit](../examples/realtime-integrations/livekit/README.md)、[Pipecat](../examples/realtime-integrations/pipecat/README.md) 或 [OBS](../examples/realtime-integrations/obs-streamlabs/README.md)。
 
-## 试看受管私有模板 · SDK 3.1.8
+## 试看受管私有模板 · SDK 3.1.9
 
 在工作区提交新模板时，MP4 最长 20 秒。建议用 10 秒以内的片段或一张正面照片。视频超过上限会返回 `template_video_too_long`。已有作品的成品可以继续使用。
 
@@ -22,7 +22,9 @@
 }
 ```
 
-替换占位符和 Origin。示例适用于透明背景。保留原背景时填写 `original`。省略 `client` 可自动匹配 SDK，固定版本时选 3.1.8 并确认包含 `v85-managed-media-v1`。浏览器用会话返回的 SDK 和短期令牌初始化。资源地址由服务端指定，无需手动下载资源包或传入 `resourceBaseUrl`。
+替换占位符和 Origin。示例适用于透明背景。保留原背景时填写 `original`。省略 `client` 可自动匹配 SDK，固定版本时选 3.1.9 并确认包含 `v85-managed-media-v1`。浏览器用会话返回的 SDK 和短期令牌初始化。资源地址由服务端指定，无需手动下载资源包或传入 `resourceBaseUrl`。
+
+SDK 3.1.9 还提供 `v85-windowed-media-v1`。浏览器先校验首帧和必需模型，再随播放进度预取附近的画面、几何和透明蒙版。临时下载地址续期时可能变化，请交给 SDK 管理，避免把带签名的地址写进日志。已固定的 3.1.8 仍可使用。要启用按需预取，请用 3.1.9 新建会话。
 
 - 传入任务编号只试看这次构建。省略编号调用当前正式版本。预览不会消耗预留的制作额度，API 会话仍按正常的并发和运行时额度规则计量。
 - 在工作区确认后，该模板才会切换并扣除一份制作额度。拒绝会释放预留。已处理或被取代的任务不能继续用于试看。
