@@ -25,9 +25,9 @@ const nativeRuntime = runtimePipeline !== 'v7';
 const candidate = process.env.KASAMILA_CANDIDATE_JOB_ID?.trim() || '';
 const managed = !!candidate || process.env.KASAMILA_MANAGED_MEDIA === '1';
 if (candidate && !/^trn_[0-9a-f]{32}$/.test(candidate)) throw Error('Invalid private candidate job ID');
-if (managed && (!head || (versionPin && versionPin !== '3.1.8'))) throw Error('Managed delivery requires V8.5 and SDK 3.1.8');
-const sdkVersion = versionPin || (managed ? '3.1.8' : head ? '3.1.7' : nativeRuntime ? '3.0.17' : '2.1.0');
-if (head !== ['3.1.0','3.1.1','3.1.2','3.1.3','3.1.4','3.1.5','3.1.6','3.1.7','3.1.8'].includes(sdkVersion)) throw Error('Use SDK 3.1.0, 3.1.1, 3.1.2, 3.1.3, 3.1.4, 3.1.5, 3.1.6, 3.1.7 or 3.1.8 with the full-head bundle');
+if (managed && (!head || (versionPin && !['3.1.8','3.1.9'].includes(versionPin)))) throw Error('Managed delivery requires V8.5 and SDK 3.1.8 or 3.1.9');
+const sdkVersion = versionPin || (managed ? '3.1.9' : head ? '3.1.7' : nativeRuntime ? '3.0.17' : '2.1.0');
+if (head !== ['3.1.0','3.1.1','3.1.2','3.1.3','3.1.4','3.1.5','3.1.6','3.1.7','3.1.8','3.1.9'].includes(sdkVersion)) throw Error('Use SDK 3.1.0, 3.1.1, 3.1.2, 3.1.3, 3.1.4, 3.1.5, 3.1.6, 3.1.7, 3.1.8 or 3.1.9 with the full-head bundle');
 const resourceBaseUrl = process.env.KASAMILA_RESOURCE_BASE_URL || '';
 // Keep older pinned releases usable without declaring a capability they do not have.
 const v8Preload = process.env.KASAMILA_V8_PRELOAD || (head || v8Patch(sdkVersion) >= 2 ? 'speech' : undefined);

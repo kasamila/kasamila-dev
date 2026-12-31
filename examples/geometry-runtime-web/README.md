@@ -8,7 +8,7 @@
 
 ## 试看受管私有模板
 
-在后端把 `KASAMILA_SDK_VERSION` 设为 `3.1.8`，把 `KASAMILA_CANDIDATE_JOB_ID` 设为工作区待验收卡片中的任务编号。数字人编号和模板编号须与卡片一致。省略 `KASAMILA_RESOURCE_BASE_URL`。密钥只放在后端。
+在后端把 `KASAMILA_SDK_VERSION` 设为 `3.1.9`，把 `KASAMILA_CANDIDATE_JOB_ID` 设为工作区待验收卡片中的任务编号。数字人编号和模板编号须与卡片一致。省略 `KASAMILA_RESOURCE_BASE_URL`。密钥只放在后端。
 
 试看不会消耗预留的制作额度。API 仍按正常运行时用量和并发规则计量。逐套确认后，清空任务编号并设置 `KASAMILA_MANAGED_MEDIA=1` 以使用该模板当前的正式版本。新上传的 MP4 最长 20 秒，建议 10 秒以内或使用单张照片。
 
