@@ -1,4 +1,14 @@
-# Kasamila developer resources
+# Kasamila · Real-time avatar API and Web SDK
+
+Kasamila is a real-time avatar API and Web SDK that renders speech-driven avatars in each visitor’s browser. Keep your own TTS, ASR and LLM.
+
+- **Concurrency** starts at 100 independent one-to-one sessions per account. Request up to 10,000 at no extra cost for capacity. New keys start at 20 sessions.
+- **Turn latency** was under 200 ms on the [blog’s reference setup](https://www.kasamila.com/blog/geometric-vs-generative-avatars-cost-latency-control/?lang=en), from speech end to animation with the avatar loaded, including network and voice AI.
+- **Lip motion** can follow within 30 ms of the client receiving playable audio when the player is ready and voice AI is fast.
+- **Quality** at native resolution targets 60 fps for FLASH and 30 fps for PRO. In 64 single-session runs on Windows desktop Chrome 159 (i9-7900X), median browser refresh rates were 59.85 and 30.00 fps.
+- **Standard runtime** costs US$1 per session-hour. Your AI services are billed separately.
+
+[Real-time avatar API FAQ](https://www.kasamila.com/portal/docs/faq?lang=en) · [100 independent conversations](https://www.kasamila.com/blog/one-avatar-100-independent-conversations/?lang=en) · [Pricing](https://www.kasamila.com/pricing/?lang=en)
 
 [V8.5 full-head setup and review](examples/geometry-runtime-web/README.en.md) · SDK 3.1.7 / 3.1.9 · [Idle motion, eye modes and pose controls](docs/native-v8.en.md)
 
