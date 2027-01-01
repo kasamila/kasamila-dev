@@ -1,4 +1,14 @@
-# Kasamila developer resources
+# Kasamila · 实时数字人 API 和 Web SDK
+
+Kasamila 是实时数字人 API 和 Web SDK。语音驱动数字人，画面在访客浏览器里渲染，开发者可沿用自己的 TTS、ASR 和 LLM。
+
+- **并发**默认每个账户 100 路独立对话，可免费申请提高至 10,000 路。新建 Key 默认 20 路。
+- **对话响应**在[博客参考测试](https://www.kasamila.com/blog/geometric-vs-generative-avatars-cost-latency-control/?lang=zh)中低于 200 毫秒。数字人已加载，从用户说完到开始动作，包含网络和语音 AI。
+- **口型响应**在语音 AI 足够快且播放器已就绪时，从客户端收到可播放音频到出现对应口型可控制在 30 毫秒以内。
+- **画质**按模板原分辨率渲染，FLASH 目标 60 fps，PRO 目标 30 fps。Windows 桌面 Chrome 159、i9-7900X 单路测试共 64 次，浏览器刷新帧率中位数分别为 59.85 和 30.00 fps。
+- **标准价格**为每路每小时 1 美元，语音和大模型服务另计。
+
+[开发者常见问题](https://www.kasamila.com/portal/docs/faq?lang=zh) · [100 路独立对话测试](https://www.kasamila.com/blog/one-avatar-100-independent-conversations/?lang=zh) · [价格](https://www.kasamila.com/pricing/?lang=zh)
 
 [V8.5 全头全脸接入与回退](examples/geometry-runtime-web/README.md) · SDK 3.1.7 / 3.1.9 · [待机动作、眼控与姿态](docs/native-v8.md)
 
