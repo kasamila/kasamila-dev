@@ -1,6 +1,14 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# LiveKit Agents + Kasamila SDK 3.1.7
+# LiveKit Agents + Kasamila SDK 3.1.7 / 3.1.9
+
+## 可安装的插件和完整示例
+
+[Python 插件](packages/livekit-plugins-kasamila/README.md) · [Node 智能体端](packages/agents-plugin-kasamila/README.md) · [网页绑定](packages/kasamila-livekit/README.md) · [接入指南](docs/avatar.md) · [合作申请草稿](PARTNER_FORM_DRAFT.md)
+
+从 [voice-avatar](../voice-avatar/README.md) 目录运行 `python -m pip install ../livekit/packages/livekit-plugins-kasamila`。按说明配置后分别启动 `python agent.py dev` 和 `python server.py livekit`。示例会自动调度智能体。只匹配有标记的智能体音轨，不重复播放。支持标准资源 3.1.7 和受管资源 3.1.9。当前可从源码安装，官方收录及包仓库发布待确认。
+
+## 已有播放器的轻量接法
 
 方式：RTC。[公共初始化与计费生命周期](../README.md)。
 

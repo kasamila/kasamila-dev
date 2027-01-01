@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 35 400 400" role="img" aria-label="Kasamila">
+  <line x1="180" y1="260" x2="310" y2="390" stroke="currentColor" stroke-width="55" stroke-linecap="round" />
+  <line x1="180" y1="250" x2="310" y2="120" stroke="currentColor" stroke-width="55" stroke-linecap="round" />
+  <line x1="150" y1="110" x2="150" y2="390" stroke="currentColor" stroke-width="60" stroke-linecap="round" />
+  <circle cx="345" cy="85" r="28" fill="currentColor" />
+</svg>

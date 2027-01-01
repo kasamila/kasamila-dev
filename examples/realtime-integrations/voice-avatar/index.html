@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kasamila · Voice agent</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172d32;background:#f5f5ef;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 32px,980px);margin:5vh auto}header,footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between}b{letter-spacing:.13em;font-size:.83rem}h1{font-size:clamp(26px,4vw,39px);margin:.4em 0}
+#stage{position:relative;height:min(60vh,560px);margin:16px 0;background:#12292d;border-radius:20px;overflow:hidden;display:grid;place-items:center;color:#d6e3df}
+#avatar,kasamila-avatar{position:absolute;inset:0;display:block;width:100%;height:100%}
+button,select{font:inherit;border:1px solid #9bafac;border-radius:10px;padding:10px 19px;background:white}
+button:enabled{cursor:pointer}button:disabled{opacity:.5}#start{background:#00675c;color:white;border-color:transparent}
+#status{flex:1 1 280px;margin:0}small{display:block;margin-top:18px;color:#47605c}
+</style>
+</head>
+<body>
+<main>
+<header><b>KASAMILA</b><select id="transport" aria-label="Pipecat transport" hidden><option value="webrtc">SmallWebRTC</option><option value="daily">Daily</option></select></header>
+<h1 id="title">Voice agent</h1>
+<div id="stage"><span id="standby">Your avatar will appear here</span><div id="avatar"></div></div>
+<footer><button id="start" disabled>Start call</button><button id="stop" disabled>End call</button><p role="status" id="status">Checking configuration…</p></footer>
+<small>Starting a call uses your microphone and may incur provider and avatar runtime charges. End the call to release the session.</small>
+</main>
+<script type="module" src="/avatar.js"></script>
+</body></html>

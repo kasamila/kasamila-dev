@@ -1,10 +1,12 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# Thirteen voice integrations and a livestream host · Kasamila SDK 3.1.7
+# Thirteen voice integrations and a livestream host · Kasamila SDK 3.1.7 / 3.1.9
+
+[LiveKit plugin](livekit/docs/avatar.md) · [Pipecat browser and Python packages](pipecat/README.en.md) · [ElevenLabs Agents tutorial](elevenlabs/docs/elevenlabs.md) · [Run a voice agent](voice-avatar/README.md)
 
 New [Grok / ElevenLabs / Vapi / Deepgram / Hume / Dify adapters](voice-platforms/README.en.md), plus a reusable [OBS / Streamlabs host](obs-streamlabs/README.en.md). Video-call UI: `/public/video-call.html`; host controller: `/public/studio.html`. Additional PROVIDER values: `grok|elevenlabs|vapi|deepgram|hume|dify`; backend setup is in `.env.example`.
 
-This suite contains a local microphone-to-provider-to-avatar starter for OpenAI, Gemini, Qwen and TEN, browser RTC adapters for existing LiveKit/Pipecat agents, and a callback bridge for the official Doubao realtime demo. It does **not** host an LLM, speech service or agent framework for you.
+This suite contains a local microphone-to-provider-to-avatar starter for OpenAI, Gemini, Qwen and TEN, installable LiveKit and Pipecat integrations, lightweight RTC adapters, and a callback bridge for the official Doubao realtime demo. It does **not** host an LLM, speech service or agent framework for you.
 
 ## Start the local PCM demo
 
@@ -26,7 +28,7 @@ The user microphone goes only to the speech provider. Only the **assistant's out
 ## Integrations
 
 - [LiveKit Agents](livekit/README.en.md): subscribe to the exact agent's audio track.
-- [Pipecat](pipecat/README.en.md): select `client.tracks().bot.audio`.
+- [Pipecat](pipecat/README.en.md) supports Daily and SmallWebRTC.
 - [TEN Framework](ten/README.en.md): normalize WebSocket audio metadata.
 - [OpenAI Realtime](openai/README.en.md): GA output-audio events and 24 kHz PCM.
 - [Gemini Live](gemini/README.en.md): consume all audio parts; clear interrupted turns.

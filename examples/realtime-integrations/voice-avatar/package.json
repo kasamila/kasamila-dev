@@ -1,0 +1,22 @@
+{
+  "name": "kasamila-voice-avatar-examples",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.mjs ../livekit/packages/*/tests/*.test.mjs ../pipecat/packages/*/tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@elevenlabs/client": "1.45.0",
+    "@pipecat-ai/client-js": "1.20.0",
+    "@pipecat-ai/daily-transport": "1.9.0",
+    "@pipecat-ai/small-webrtc-transport": "1.12.1",
+    "livekit-client": "2.26.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

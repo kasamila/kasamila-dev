@@ -1,0 +1,32 @@
+{
+  "name": "@kasamila/pipecat",
+  "version": "0.1.0",
+  "description": "Bind pipecat agent audio to a Kasamila avatar in the browser",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "Apache-2.0",
+  "peerDependencies": {
+    "@pipecat-ai/client-js": "^1.20.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "lint": "node --check src/index.js && node --check src/runtime.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kasamila/kasamila-dev.git",
+    "directory": "examples/realtime-integrations/pipecat/packages/kasamila-pipecat"
+  }
+}

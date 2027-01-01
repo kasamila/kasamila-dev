@@ -1,0 +1,9 @@
+{
+  "name": "kasamila-livekit-agents",
+  "private": true,
+  "description": "Kasamila browser-rendered avatar integration for LiveKit Agents",
+  "scripts": {
+    "test": "node --test packages/kasamila-livekit/tests/*.test.mjs packages/agents-plugin-kasamila/tests/*.test.mjs",
+    "lint": "npm --prefix packages/kasamila-livekit run lint && npm --prefix packages/agents-plugin-kasamila run lint"
+  }
+}

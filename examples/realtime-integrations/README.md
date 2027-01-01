@@ -1,8 +1,10 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# 十三个语音平台接入与直播主持组件 · Kasamila SDK 3.1.7
+# 十三个语音平台接入与直播主持组件 · Kasamila SDK 3.1.7 / 3.1.9
 
-本目录提供 OpenAI、Gemini、Qwen、TEN 的本地麦克风 → 语音平台 → 实时数字人运行示例；LiveKit/Pipecat 为接入已有 Agent 的浏览器 RTC 适配器；豆包为官方 Demo 解包回调桥。不会替用户托管语音模型或 Agent 框架。
+[LiveKit 安装包](livekit/README.md) · [Pipecat 两种传输方式](pipecat/README.md) · [ElevenLabs Agents 英文教程](elevenlabs/docs/elevenlabs.md) · [运行示例](voice-avatar/README.md)
+
+本目录提供 OpenAI、Gemini、Qwen、TEN 的本地麦克风 → 语音平台 → 实时数字人运行示例；LiveKit 和 Pipecat 提供完整示例与可独立使用的浏览器适配器；豆包为官方 Demo 解包回调桥。不会替用户托管语音模型或 Agent 框架。
 
 ## 运行 PCM 示例
 
