@@ -46,7 +46,7 @@ curl --fail-with-body \
 - [七大实时语音平台接入](examples/realtime-integrations/README.md)
 - [Changelog](CHANGELOG.md)
 
-Kasamila 的新模板使用 V8.5。示例固定 Web SDK 3.1.7。可先在工作区试看，再按本文在应用中接入。完整示例和能力要求见 [V8.5 全头接入指南](https://www.kasamila.com/portal/docs/native-v8?lang=zh)。
+Kasamila 的新模板使用 V8.5。标准资源使用 Web SDK 3.1.7，支持托管的模板可用 3.1.9。可先在工作区试看，再按本文在应用中接入。完整示例和能力要求见 [V8.5 全头接入指南](https://www.kasamila.com/portal/docs/native-v8?lang=zh)。
 
 ## 运行浏览器样例
 
@@ -68,6 +68,8 @@ python scripts/package_template_hls.py --help
 Tests cover the audio-bridge contract. Complete live provider integrations require separate credentialed end-to-end tests.
 
 ## Platform integrations
+
+[LiveKit 安装包](examples/realtime-integrations/livekit/README.md) · [Pipecat 两种传输方式](examples/realtime-integrations/pipecat/README.md) · [ElevenLabs Agents 英文教程](examples/realtime-integrations/elevenlabs/docs/elevenlabs.md) · [运行示例](examples/realtime-integrations/voice-avatar/README.md)
 
 OpenAI、Gemini、Qwen、TEN、LiveKit Agents、Pipecat 和豆包的接入代码与中英文步骤已提供，见[实时语音样例](examples/realtime-integrations/README.md)（Node.js 22+）。
 包含云平台中继、框架 RTC 适配器和豆包官方 Demo 回调桥；离线协议测试不等于带凭据的七平台端到端认证。

@@ -42,7 +42,7 @@ Read `data.items[].avatar_id` and each item's `templates[].template_code`. Follo
 - [Integration examples and roadmap](docs/integration-examples.en.md)
 - [Release notes](CHANGELOG.md)
 
-New Kasamila templates use V8.5. The examples pin Web SDK 3.1.7. Preview in Workspace before integrating with your own application. See the [V8.5 full-head guide](https://www.kasamila.com/portal/docs/native-v8?lang=en).
+New Kasamila templates use V8.5. Standard delivery uses Web SDK 3.1.7. Supported managed templates use 3.1.9. Preview in Workspace before integrating with your own application. See the [V8.5 full-head guide](https://www.kasamila.com/portal/docs/native-v8?lang=en).
 
 ## Run the browser example
 
@@ -72,6 +72,8 @@ Repository CI tests the bridge contract and example syntax/dependencies. It does
 ## Platform adapters
 
 New: [Grok, ElevenLabs, existing Vapi assistants, Deepgram, Hume EVI and Dify knowledge-base voice](examples/realtime-integrations/voice-platforms/README.en.md). [OBS Browser Source / Streamlabs host](examples/realtime-integrations/obs-streamlabs/README.en.md) shares transparent output, audio input, queue, interruption, scene layouts and explicit session termination. [Multilingual blog sources](content/blog/README.md) provide fifteen actual language versions and machine-readable Markdown.
+
+[LiveKit plugin](examples/realtime-integrations/livekit/docs/avatar.md) · [Pipecat browser and Python packages](examples/realtime-integrations/pipecat/README.en.md) · [ElevenLabs Agents tutorial](examples/realtime-integrations/elevenlabs/docs/elevenlabs.md) · [Run a voice agent](examples/realtime-integrations/voice-avatar/README.md)
 
 OpenAI Realtime, Gemini Live, Qwen, TEN, LiveKit Agents, Pipecat and Doubao examples are now available in the [realtime integration suite](examples/realtime-integrations/README.en.md) (Node.js 22+).
 Cloud relays, RTC adapters and the official-demo Doubao hook have different setup requirements. Local contract tests do not claim credentialed provider end-to-end certification.

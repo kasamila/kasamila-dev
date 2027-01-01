@@ -76,3 +76,18 @@ test("Pipecat selects tracks().bot.audio, not local microphone", async () => {
   assert.deepEqual(tracks, ["bot"]);
   await unbind(); assert.equal(client.eventNames().length, 0);
 });
+
+test("SmallWebRTC adapter excludes the local mic when the bot slot is absent", async () => {
+  const client = new EventEmitter(), mic = {kind:"audio"}, agent = {kind:"audio"};
+  client.tracks = () => ({local:{audio:mic}});
+  const tracks = [];
+  const unbind = bindPipecat({client, transport:"webrtc",
+    RTVIEvent:{TrackStarted:"track", BotReady:"ready", TrackStopped:"stop"},
+    player:{async setMediaStreamTrack(t) {tracks.push(t);}, stop() {}}, onError: e => {throw e;}});
+  client.emit("track", mic);
+  client.emit("track", agent);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(tracks.length,1);
+  assert.equal(tracks[0],agent);
+  await unbind();
+});

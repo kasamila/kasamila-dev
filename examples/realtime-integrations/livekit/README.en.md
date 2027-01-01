@@ -1,6 +1,14 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# LiveKit Agents + Kasamila SDK 3.1.7
+# LiveKit Agents + Kasamila SDK 3.1.7 / 3.1.9
+
+## Installable agent and browser packages
+
+[Python](packages/livekit-plugins-kasamila/README.md) · [Node Agents](packages/agents-plugin-kasamila/README.md) · [Browser](packages/kasamila-livekit/README.md) · [Avatar guide](docs/avatar.md) · [Partner worksheet](PARTNER_FORM_DRAFT.md)
+
+Run the [named-agent example](../voice-avatar/README.md) for automatic dispatch, track discovery and cleanup. The source preview supports standard 3.1.7 and eligible managed 3.1.9 templates. Registry publication and official listing are pending.
+
+## Lightweight adapter for an existing player
 
 Integration path: RTC. [Shared setup and lifecycle](../README.en.md).
 

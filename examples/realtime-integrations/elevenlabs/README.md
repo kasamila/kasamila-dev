@@ -1,6 +1,14 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# ElevenLabs Voice Agent + Kasamila SDK 3.1.7
+# ElevenLabs Voice Agent + Kasamila SDK 3.1.7 / 3.1.9
+
+## 使用官方网页 SDK
+
+[英文教程](docs/elevenlabs.md) · [完整示例](../voice-avatar/README.md) · [音频与抢话处理](audio.mjs)
+
+按示例配置服务端密钥，选用 PCM16 输出，运行 `python server.py elevenlabs`。数字人就绪后才向 ElevenLabs 获取临时会话地址。网页按会话协商的采样率播放，支持打断与重新开始。
+
+## 原有服务端桥接示例
 
 服务端选择 PROVIDER=elevenlabs，配置 ELEVENLABS_API_KEY, ELEVENLABS_AGENT_ID 和共享 Kasamila 模板/媒体参数。
 

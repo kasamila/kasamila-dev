@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pipecat-kasamila"
+version = "0.1.0"
+description = "Kasamila browser avatar sessions for Pipecat Daily and SmallWebRTC"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = ["aiohttp>=3.9", "typing-extensions>=4.5"]
+authors = [{ name = "Kasamila" }]
+
+[project.optional-dependencies]
+server = ["fastapi>=0.115"]
+bot = ["pipecat-ai[runner,webrtc,silero,openai]>=1.4,<2", "python-dotenv"]
+daily = ["pipecat-ai[daily]>=1.4,<2"]
+
+[project.urls]
+Source = "https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-integrations/pipecat"
+Documentation = "https://www.kasamila.com/portal/docs/native-v8?lang=en"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pipecat_kasamila"]

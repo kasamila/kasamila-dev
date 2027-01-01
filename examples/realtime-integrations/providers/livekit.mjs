@@ -5,7 +5,9 @@ export function bindLiveKit({room, RoomEvent, player, agentIdentity, onError}) {
   let disposed = false;
   let serial = Promise.resolve();
   const attach = (track, _publication, participant) => {
-    if (track.kind !== "audio" || participant.identity !== agentIdentity) return;
+    if (track.kind !== "audio" || participant.identity !== agentIdentity ||
+        participant.isAgent === false || participant.attributes?.["lk.publish_on_behalf"] ||
+        _publication?.source === "screen_share_audio") return;
     serial = serial.then(async () => {
       if (disposed) return;
       activeTrack = track;
@@ -25,6 +27,6 @@ export function bindLiveKit({room, RoomEvent, player, agentIdentity, onError}) {
     room.off(RoomEvent.TrackSubscribed, attach);
     room.off(RoomEvent.TrackUnsubscribed, detach);
     await serial;
-    player.stop(); // does not unpublish/stop the upstream agent track
+    await player.stop(); // does not unpublish/stop the upstream agent track
   };
 }

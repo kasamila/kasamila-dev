@@ -1,6 +1,14 @@
 [English](README.en.md) | [简体中文](README.md)
 
-# ElevenLabs Voice Agent + Kasamila SDK 3.1.7
+# ElevenLabs Voice Agent + Kasamila SDK 3.1.7 / 3.1.9
+
+## Official browser SDK example
+
+[Tutorial](docs/elevenlabs.md) · [Run a call](../voice-avatar/README.md) · [PCM and interruption handling](audio.mjs)
+
+Use `python server.py elevenlabs` after configuring the local server. The sample uses the official browser SDK with signed WebSocket sessions and a single audio output.
+
+## Existing server bridge
 
 Select backend PROVIDER=elevenlabs, configure ELEVENLABS_API_KEY, ELEVENLABS_AGENT_ID and the shared Kasamila template/media settings.
 
