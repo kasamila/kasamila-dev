@@ -29,7 +29,7 @@ In PowerShell use `.\.venv\Scripts\Activate.ps1` and `Copy-Item .env.example .en
 | `KASAMILA_API_KEY` | Server key with Runtime creation access in the template's workspace |
 | `KASAMILA_AVATAR_ID` | Twelve digits from your catalog |
 | `KASAMILA_TEMPLATE_CODE` | Three digits, including leading zeros |
-| `KASAMILA_RESOURCE_BASE_URL` | Standard delivery uses SDK 3.1.7. Supply the HTTPS directory URL ending in `/` for this exact template and version. Allow the demo origin to read its encrypted assets. |
+| `KASAMILA_RESOURCE_BASE_URL` | Standard delivery uses SDK 3.1.7. Supply the HTTPS directory URL ending in `/` for this exact template and version. Allow the SDK player frame’s exact `Origin` on the media host. Use the demo page origin for the session. |
 | `KASAMILA_MANAGED_MEDIA` | Set to `1` **only** for templates with managed delivery enabled. Omit the directory. The server then requests SDK 3.1.9. |
 
 Allow the exact page origin on the key, including the port. Use `http://127.0.0.1:8788` for LiveKit and ElevenLabs, or `http://127.0.0.1:7860` for Pipecat. Restart after changing the environment and reload the document when changing Web SDK versions. See [V8.5 media setup](https://www.kasamila.com/portal/docs/native-v8?lang=en).

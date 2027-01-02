@@ -22,7 +22,11 @@ Set `KASAMILA_API_KEY`, `KASAMILA_AVATAR_ID` and `KASAMILA_TEMPLATE_CODE` on the
 python scripts/stage_v8.py "$KASAMILA_AVATAR_ID-$KASAMILA_TEMPLATE_CODE" --pipeline v8.5 --output ./media-head --cache ./private-cache
 ```
 
-The script requests `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5`. A single bundle contains both models and all three styles. Serve the verified output directory over HTTPS with cross-origin access. Keep the cache and API key private. Set `KASAMILA_RESOURCE_BASE_URL` to that directory with a trailing slash. Match `KASAMILA_OUTPUT_MODE` to the template (`original` or `transparent`). Allowlist `APP_ORIGIN` on the API key.
+The script requests `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5`. A single bundle contains both models and all three styles. Serve the verified output directory over HTTPS with cross-origin access. Keep the cache and API key private. Set `KASAMILA_RESOURCE_BASE_URL` to that directory with a trailing slash. Match `KASAMILA_OUTPUT_MODE` to the template (`original` or `transparent`).
+
+- **Session** — Set `APP_ORIGIN` and the API key allowlist to the app page origin, including the scheme, host and non-default port.
+- **Media CORS** — In DevTools → Network, inspect the request `Origin` on `<sha256>.json` and `objects/<sha256>`. The SDK player frame reads these files, even when your app hosts them. For `Origin: https://www.kasamila.com`, return `Access-Control-Allow-Origin: https://www.kasamila.com` on the media host and CDN, including 200 and 206 responses. `https://kasamila.com` is a separate origin. If supporting multiple origins, return one matching allowlisted value and `Vary: Origin`. Keep API keys and session tokens off the media host.
+- **SDK files** — The runtime manifest supplies the absolute `sdk.package_url` for `release.json`. Keep the original file and its checksum intact. Your app and media directory do not need a copy.
 
 ```sh
 export KASAMILA_RUNTIME_PIPELINE=v8.5 KASAMILA_SDK_VERSION=3.1.7 KASAMILA_V8_MODEL=flash

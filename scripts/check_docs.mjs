@@ -16,6 +16,13 @@ function visit(dir) {
 visit(root);
 for (const filename of files) {
   const body = fs.readFileSync(filename, "utf8");
+  const relative = path.relative(root, filename).split(path.sep).join("/");
+  assert.doesNotMatch(body, /CORS for your application origin|按业务来源配置 CORS|allow reads from the application|资源服务器要允许该来源读取文件|Allow the demo origin to read its encrypted assets/i, relative);
+  if (/^(?:docs\/(?:native-v8|api_v1_geometry_runtime_guide|kasamila_api_and_sdk_guide|geometry-runtime-web-example)|examples\/(?:geometry-runtime-web|realtime-integrations)\/README)(?:\.en)?\.md$/.test(relative)) {
+    for (const field of ["APP_ORIGIN", "Access-Control-Allow-Origin: https://www.kasamila.com", "Vary: Origin", "sdk.package_url"]) {
+      assert.ok(body.includes(field), relative + " missing " + field);
+    }
+  }
   for (const match of body.matchAll(/\]\(([^)\s]+)\)/g)) {
     if (/^(https?:|#)/.test(match[1])) continue;
     const target = path.resolve(path.dirname(filename), match[1].split("#")[0]);
