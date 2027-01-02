@@ -2,16 +2,25 @@
 
 # OpenAI Realtime API + Kasamila SDK 3.1.7
 
-方式：PCM。[公共初始化与计费生命周期](../README.md)。
+[本地示例](../README.md)默认使用 [`gpt-realtime-2.1`](https://developers.openai.com/api/docs/models/gpt-realtime-2.1) 进行语音对话。Node.js 中继把麦克风音频发给 OpenAI，只有助手返回的音频会驱动数字人。
 
-配置 `PROVIDER=openai`、后端 `OPENAI_API_KEY` 和账户可用的 `OPENAI_REALTIME_MODEL`，运行本地示例。示例使用 GA 会话格式、24kHz PCM 和 `response.output_audio.delta`，不是旧 beta 的音频事件。
+## 配置与升级
 
-如果已有 OpenAI WebRTC 应用，可直接将 ontrack 音轨给 `player.setMediaStreamTrack(event.track)`，会话允许 `rtc`，删除原来重复播放的 audio 元素。OpenAI 临时凭据与 Kasamila Token 分开，都由认证后端签发。
+按[公共运行步骤](../README.md)配置 Kasamila，在服务端的 `.env` 中填写 `OPENAI_API_KEY` 并使用以下设置。请确认项目有该模型的使用权限。
 
-`providers/openai.mjs` 是 GA 事件映射，后端自动发送 session.update。抢话由服务端 VAD speech_started 触发；只消费助手音频，不把麦克风 echo 返回给数字人。
+```dotenv
+PROVIDER=openai
+OPENAI_REALTIME_MODEL=gpt-realtime-2.1
+```
 
-## 验收
+[OpenAI 停用公告](https://developers.openai.com/api/docs/deprecations/)列出的旧模型 `gpt-realtime` 停用日期为 2027 年 1 月 20 日。已有项目请更新原来的 `.env` 或部署环境变量，再重启 `npm start`。保留已有密钥。模型配置为空或未设置时会使用新默认值。显式指定的其他模型仍然有效，需支持同一套 Realtime 协议。
 
-请验证多轮对话、用户抢话、平台断开、Token 到期和关闭时 Runtime 释放。密钥仅存服务端；样例协议测试不等于真实付费平台验收。
+## 音频和会话
 
-协议来源：[OpenAI Realtime API 官方资料](https://developers.openai.com/api/docs/guides/realtime-conversations)。核对日期：2026-09-27；实际模型/账号权限需开发者确认。
+[适配器](../providers/openai.mjs)在 WebSocket 连接和 `session.update` 中使用同一个模型。按 [OpenAI Realtime 协议](https://developers.openai.com/api/docs/guides/realtime-conversations/)收发 24 kHz 单声道 PCM16，默认音色为 `marin`。收到 `response.output_audio.delta` 时播放助手的语音。服务端 VAD 检测到用户开口后，`input_audio_buffer.speech_started` 会触发清空待播音频。
+
+已有 OpenAI WebRTC 应用可在 `ontrack` 中调用 `player.setMediaStreamTrack(event.track)`。Kasamila 会话需要允许 `rtc`，请移除重复播放音频的元素。OpenAI 临时凭据和 Kasamila Token 由认证后端分别签发，长期密钥只保存在服务端。
+
+## 验证
+
+在 `examples/realtime-integrations` 目录运行 `npm test`，检查默认值、自定义模型及音频事件。接入真实账号后，验证首轮回复、抢话、第二轮回复、断线、令牌到期和关闭时的资源释放。
