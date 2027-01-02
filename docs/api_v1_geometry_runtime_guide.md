@@ -6,7 +6,7 @@ Kasamila 的新模板使用 V8.5。示例固定 Web SDK 3.1.7。可先在工作�
 
 ## 浏览器示例
 
-运行 [examples/geometry-runtime-web](https://github.com/kasamila/kasamila-dev/tree/main/examples/geometry-runtime-web)。先从 `GET /api/v1/runtime/releases` 确认版本为 `supported`，能力包含 `v85-whole-head-v1`。示例后端使用 `v8SessionOptions` 声明所需能力。使用内容安全策略时，允许页面嵌入 SDK 所用的同源 iframe，并按实际部署来源设置脚本、连接、媒体和 Worker 权限。Worker 使用 Blob URL 时在所属文档的策略里允许 `worker-src blob:`。待机状态保留所选姿态和眼控。在 `onV8SpeechReady` 回调后播放语音。
+运行 [examples/geometry-runtime-web](https://github.com/kasamila/kasamila-dev/tree/main/examples/geometry-runtime-web)。先从 `GET /api/v1/runtime/releases` 确认版本为 `supported`，能力包含 `v85-whole-head-v1`。示例后端使用 `v8SessionOptions` 声明所需能力。使用内容安全策略时，允许页面嵌入 SDK 来源的播放器 iframe，并按实际部署来源设置脚本、连接、媒体和 Worker 权限。Worker 使用 Blob URL 时在所属文档的策略里允许 `worker-src blob:`。待机状态保留所选姿态和眼控。在 `onV8SpeechReady` 回调后播放语音。
 
 ## 选择模板和托管密文
 
@@ -16,11 +16,15 @@ Kasamila 的新模板使用 V8.5。示例固定 Web SDK 3.1.7。可先在工作�
 python scripts/stage_v8.py "$KASAMILA_AVATAR_ID-$KASAMILA_TEMPLATE_CODE" --pipeline v8.5 --cache ./private-cache --output ./media-head
 ```
 
-脚本通过 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` 下载资源，校验 `X-Content-SHA256`、`X-V8-Manifest-SHA256` 和密文对象。中断后沿用相同缓存，输出路径须为未使用的新目录。缓存必须留在站点目录之外。仅将已验证的目录交给受控的静态站点，按业务来源配置 CORS。将 `KASAMILA_RESOURCE_BASE_URL` 设为以斜杠结尾的 HTTPS 地址。无需单独请求语音包。
+脚本通过 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5` 下载资源，校验 `X-Content-SHA256`、`X-V8-Manifest-SHA256` 和密文对象。中断后沿用相同缓存，输出路径须为未使用的新目录。缓存必须留在站点目录之外。仅通过 HTTPS 托管已校验的目录。媒体 CORS 须允许播放器框架读取资源时实际发送的 `Origin`。将 `KASAMILA_RESOURCE_BASE_URL` 设为以斜杠结尾的 HTTPS 地址。无需单独请求语音包。
+
+- **会话授权** — `APP_ORIGIN` 和 API 密钥允许列表都填写业务页面的来源，包含协议、主机和非默认端口。
+- **媒体跨域** — 即使资源托管在业务站点，也是 SDK 播放器框架读取文件。在开发者工具的「网络」中查看 `<sha256>.json` 和 `objects/<sha256>` 请求头里的 `Origin`。若为 `https://www.kasamila.com`，媒体站和 CDN 的 200、206 响应均应返回 `Access-Control-Allow-Origin: https://www.kasamila.com`。`https://kasamila.com` 是另一个来源。支持多个来源时，每次只返回匹配允许列表的一个值，并设置 `Vary: Origin`。不要向媒体站发送 API 密钥或会话令牌。
+- **SDK 文件** — 运行时清单通过 `sdk.package_url` 提供 `release.json` 的绝对地址。保留文件原文和校验值，业务站和媒体目录无需复制此文件。
 
 ## 准备浏览器页面
 
-将 `APP_ORIGIN` 配置为业务页面的来源，包含协议、主机和非默认端口，在 API 密钥允许列表中登记完全相同的来源。资源地址须指向以斜杠结尾的目录。跨域时，资源服务器要允许该来源读取文件。不要把缓存目录、长期密钥或授权请求头发给资源托管方。
+资源地址须指向以斜杠结尾的目录。不要把缓存目录、长期密钥或授权请求头发给资源托管方。
 
 页面放置有实际宽度和高度的 `<kasamila-avatar>`。按模板的宽高比布局，预留空间。输出模式默认使用 `original`，只有当 `available_output_modes` 包含 `transparent` 时才请求透明输出。使用透明模板时，在浅色和深色背景上检查头发边缘与静止背景。
 

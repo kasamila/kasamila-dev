@@ -44,6 +44,10 @@ npm start
 
 使用已启用 V8.5 的环境。设置 KASAMILA_SDK_VERSION=3.1.7，将授权的加密角色包解压到应用自己的 HTTPS 目录，用 KASAMILA_RESOURCE_BASE_URL 指向该目录，末尾保留 /。服务端先查询发行清单，然后调用 POST /api/v1/runtime/sessions，申请 pcm_stream 和 rtc，绑定浏览器 Origin。浏览器使用 SDK 描述符、短期会话令牌和资源目录启动。默认风格为 Claire，情绪为 Neutral。API 密钥留在服务端。
 
+- **会话授权** — `APP_ORIGIN` 和 API 密钥允许列表都填写业务页面的来源，包含协议、主机和非默认端口。
+- **媒体跨域** — 即使资源托管在业务站点，也是 SDK 播放器框架读取文件。在开发者工具的「网络」中查看 `<sha256>.json` 和 `objects/<sha256>` 请求头里的 `Origin`。若为 `https://www.kasamila.com`，媒体站和 CDN 的 200、206 响应均应返回 `Access-Control-Allow-Origin: https://www.kasamila.com`。`https://kasamila.com` 是另一个来源。支持多个来源时，每次只返回匹配允许列表的一个值，并设置 `Vary: Origin`。不要向媒体站发送 API 密钥或会话令牌。
+- **SDK 文件** — 运行时清单通过 `sdk.package_url` 提供 `release.json` 的绝对地址。保留文件原文和校验值，业务站和媒体目录无需复制此文件。
+
 使用含逐帧抠像数据的加密角色包时，可设置 KASAMILA_OUTPUT_MODE=transparent。
 
 `stop()` 只停音频，**不停止 Runtime 计费**。结束必须调用 `destroy()` 或授权的结束会话接口。示例在失败、断连、离页时释放，单次最多十分钟；整进程崩溃仍依赖租约超时，不能承诺没有确认结束请求也立刻停止计费。

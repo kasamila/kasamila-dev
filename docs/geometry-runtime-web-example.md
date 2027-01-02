@@ -16,7 +16,11 @@
 python scripts/stage_v8.py "$env:KASAMILA_AVATAR_ID-$env:KASAMILA_TEMPLATE_CODE" --pipeline v8.5 --output ./media-head --cache ./private-cache
 ```
 
-脚本访问 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5`。同一包内含两档模型及三个风格。只将校验后的输出目录部署到支持跨域读取的 HTTPS 静态服务，保留私有缓存和密钥在服务端。将 `KASAMILA_RESOURCE_BASE_URL` 指向该目录，结尾保留斜线。按模板设置 `KASAMILA_OUTPUT_MODE` 为 `original` 或 `transparent`。将 `APP_ORIGIN` 加到 API Key 的来源名单中。
+脚本访问 `GET /api/v1/runtime/hosted-families/{avatar_id}/{template_code}?pipeline=v8.5`。同一包内含两档模型及三个风格。只将校验后的输出目录部署到支持跨域读取的 HTTPS 静态服务，保留私有缓存和密钥在服务端。将 `KASAMILA_RESOURCE_BASE_URL` 指向该目录，结尾保留斜线。按模板设置 `KASAMILA_OUTPUT_MODE` 为 `original` 或 `transparent`。
+
+- **会话授权** — `APP_ORIGIN` 和 API 密钥允许列表都填写业务页面的来源，包含协议、主机和非默认端口。
+- **媒体跨域** — 即使资源托管在业务站点，也是 SDK 播放器框架读取文件。在开发者工具的「网络」中查看 `<sha256>.json` 和 `objects/<sha256>` 请求头里的 `Origin`。若为 `https://www.kasamila.com`，媒体站和 CDN 的 200、206 响应均应返回 `Access-Control-Allow-Origin: https://www.kasamila.com`。`https://kasamila.com` 是另一个来源。支持多个来源时，每次只返回匹配允许列表的一个值，并设置 `Vary: Origin`。不要向媒体站发送 API 密钥或会话令牌。
+- **SDK 文件** — 运行时清单通过 `sdk.package_url` 提供 `release.json` 的绝对地址。保留文件原文和校验值，业务站和媒体目录无需复制此文件。
 
 ```powershell
 $env:KASAMILA_RUNTIME_PIPELINE="v8.5"

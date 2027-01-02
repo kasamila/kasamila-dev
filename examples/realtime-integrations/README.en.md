@@ -41,6 +41,10 @@ The user microphone goes only to the speech provider. Only the **assistant's out
 
 Use an environment with a published V8.5 role. Set KASAMILA_SDK_VERSION=3.1.7 and extract the encrypted distribution to your HTTPS server. Set KASAMILA_RESOURCE_BASE_URL to that directory including the trailing slash. The backend checks the release registry before requesting a session with pcm_stream, rtc and the browser Origin. The player receives the SDK descriptor, a short-lived session token and the resource URL. The defaults are Claire and Neutral. Keep the API key on the backend.
 
+- **Session** — Set `APP_ORIGIN` and the API key allowlist to the app page origin, including the scheme, host and non-default port.
+- **Media CORS** — In DevTools → Network, inspect the request `Origin` on `<sha256>.json` and `objects/<sha256>`. The SDK player frame reads these files, even when your app hosts them. For `Origin: https://www.kasamila.com`, return `Access-Control-Allow-Origin: https://www.kasamila.com` on the media host and CDN, including 200 and 206 responses. `https://kasamila.com` is a separate origin. If supporting multiple origins, return one matching allowlisted value and `Vary: Origin`. Keep API keys and session tokens off the media host.
+- **SDK files** — The runtime manifest supplies the absolute `sdk.package_url` for `release.json`. Keep the original file and its checksum intact. Your app and media directory do not need a copy.
+
 For transparent playback, select a role with a verified source matte and set KASAMILA_OUTPUT_MODE=transparent.
 
 `stop()` stops sound but does not stop Runtime billing. End/disconnect must call `destroy()` or the authorized session-end API. The sample releases on errors/disconnect/pagehide and limits each local session to ten minutes. If an entire browser/server process crashes, the normal lease expiry still applies; never promise immediate zero billing without a confirmed end request.
