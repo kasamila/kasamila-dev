@@ -36,7 +36,9 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run build
           npm test
-          python -m pip install -r requirements.txt pytest httpx ../livekit/packages/livekit-plugins-kasamila ../pipecat/packages/pipecat-kasamila
+          python -m pip install -r requirements.txt pytest httpx httpx2 ../livekit/packages/livekit-plugins-kasamila '../pipecat/packages/pipecat-kasamila[bot,daily]'
+          python -m pip check
+          python -c "from bot import daily_params; assert daily_params().audio_out_enabled"
           python sync.py --check
           python -m pytest -q tests
       - run: node scripts/check_docs.mjs

@@ -8,6 +8,8 @@
 
 从 [voice-avatar](../voice-avatar/README.md) 目录运行 `python -m pip install ../livekit/packages/livekit-plugins-kasamila`。按说明配置后分别启动 `python agent.py dev` 和 `python server.py livekit`。示例会自动调度智能体。只匹配有标记的智能体音轨，不重复播放。支持标准资源 3.1.7 和受管资源 3.1.9。当前可从源码安装，官方收录及包仓库发布待确认。
 
+[示例智能体](../voice-avatar/agent.py) 通过 LiveKit Inference 调用 `openai/gpt-6-luna`。语音识别与合成仍使用 Deepgram Nova-3 和 Cartesia Sonic-3。使用 1 月 1 日示例的项目请更新 `agent.py` 并重启智能体，无需单独配置 OpenAI 密钥。
+
 ## 已有播放器的轻量接法
 
 方式：RTC。[公共初始化与计费生命周期](../README.md)。

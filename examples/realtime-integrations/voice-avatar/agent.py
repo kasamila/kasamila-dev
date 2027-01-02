@@ -16,7 +16,7 @@ async def start_agent(ctx: JobContext):
     await ctx.connect()
     session = AgentSession(
         stt=inference.STT(model="deepgram/nova-3"),
-        llm=inference.LLM(model="openai/gpt-4.1-mini"),
+        llm=inference.LLM(model="openai/gpt-6-luna", reasoning="none"),
         tts=inference.TTS(model="cartesia/sonic-3"),
     )
     avatar = kasamila.AvatarSession()

@@ -3,4 +3,4 @@
 from .api import KasamilaAPI, KasamilaException
 
 __all__ = ["KasamilaAPI", "KasamilaException"]
-__version__ = "0.1.0"
+__version__ = "0.1.1"

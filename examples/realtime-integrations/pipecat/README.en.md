@@ -6,9 +6,11 @@
 
 [Server helper](packages/pipecat-kasamila/README.md) · [Browser package](packages/kasamila-pipecat/README.md) · [Pipeline](../voice-avatar/bot.py) · [Browser example](../voice-avatar/pipecat.js) · [Changelog](CHANGELOG.md) · [Submission draft](PIPECAT_SUBMISSION.md)
 
-From [voice-avatar](../voice-avatar/README.md) install `python -m pip install "../pipecat/packages/pipecat-kasamila[bot]"`. Follow the setup guide for the browser build and credentials. Run `python bot.py -t webrtc --host 127.0.0.1 --port 7860` and open `http://127.0.0.1:7860/avatar`. Daily needs the `[bot,daily]` extra and `-t daily`.
+Use Python 3.11+ for the bot. From [voice-avatar](../voice-avatar/README.md) install `python -m pip install --upgrade "../pipecat/packages/pipecat-kasamila[bot]"`. Follow the setup guide for the browser build and credentials. Run `python bot.py -t webrtc --host 127.0.0.1 --port 7860` and open `http://127.0.0.1:7860/avatar`. Daily needs the `[bot,daily]` extra and `-t daily`.
 
-Keep `transport.output()` after TTS in your Pipeline. Use `KasamilaAPI.create_session` in your authenticated backend and `attachPipecatAvatar` on the page before connecting. This is a source preview. Local checks used Pipecat 1.4.0, client-js 1.20.0, SmallWebRTC 1.12.1 and Daily transport 1.9.0. SmallWebRTC was tested with a local peer. Daily selection was tested with synthetic events. Live calls require separate provider credentials.
+If you copied the January 1 example, update `bot.py`, reinstall the extra and restart. Speech recognition uses `gpt-transcribe`. The bot sends GPT-6 Luna replies to `OpenAIRealtimeTTSService` with `gpt-realtime-2.1-mini` and the Alloy voice. Enable OpenAI Realtime access and allow outbound WebSocket connections to `api.openai.com`.
+
+Keep `transport.output()` after TTS in your Pipeline. Use `KasamilaAPI.create_session` in your authenticated backend and `attachPipecatAvatar` on the page before connecting. This is a source preview. Local checks used Pipecat 1.19.0, client-js 1.20.0, SmallWebRTC 1.12.1 and Daily transport 1.9.0. SmallWebRTC was tested with a local peer. Daily selection was tested with synthetic events. Live calls require separate provider credentials.
 
 ## Lightweight adapter for an existing player
 
