@@ -6,7 +6,9 @@
 
 [Python 包](packages/pipecat-kasamila/README.md) · [网页绑定](packages/kasamila-pipecat/README.md) · [机器人管线](../voice-avatar/bot.py) · [网页](../voice-avatar/pipecat.js) · [运行步骤](../voice-avatar/README.md) · [更新记录](CHANGELOG.md) · [社区提交说明](PIPECAT_SUBMISSION.md)
 
-进入 `../voice-avatar`，配置服务端环境变量。用 `python -m pip install "../pipecat/packages/pipecat-kasamila[bot]"` 安装本地包。运行 `python bot.py -t webrtc --host 127.0.0.1 --port 7860`，打开该端口的 `/avatar`。使用 Daily 时安装 `[bot,daily]`，改为 `-t daily`。原管线保留 `transport.output()`。本地验证使用 Pipecat 1.4.0 和 client-js 1.20.0。真实通话需要平台凭据。
+使用 Python 3.11 或更高版本，建议使用 3.12。进入 `../voice-avatar`，按[运行步骤](../voice-avatar/README.md)构建网页并配置服务端凭据。用 `python -m pip install --upgrade "../pipecat/packages/pipecat-kasamila[bot]"` 安装 Pipecat 1.19.0。运行 `python bot.py -t webrtc --host 127.0.0.1 --port 7860`，打开 `http://127.0.0.1:7860/avatar`。使用 Daily 时安装 `[bot,daily]` 并改用 `-t daily`。原管线保留 `transport.output()`。浏览器仍使用 client-js 1.20.0。
+
+**从 1 月 1 日的示例升级时**，请同时更新 `bot.py`、重新安装上述依赖并重启。示例通过 `gpt-transcribe` 识别语音，用 `gpt-6-luna` 回复，再由 `OpenAIRealtimeTTSService` 通过 WebSocket 调用 `gpt-realtime-2.1-mini` 合成语音，沿用 `alloy` 音色。需要开通 OpenAI Realtime 权限，并允许服务器向 `api.openai.com` 建立安全 WebSocket 连接。仅替换旧版 HTTP 合成接口中的模型名无法完成迁移。
 
 ## 已有播放器的轻量接法
 

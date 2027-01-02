@@ -14,7 +14,7 @@ from pipecat.runner.types import RunnerArguments
 from pipecat.runner.utils import create_transport
 from pipecat.services.openai.llm import OpenAILLMService
 from pipecat.services.openai.stt import OpenAISTTService
-from pipecat.services.openai.tts import OpenAITTSService
+from pipecat.services.openai.tts import OpenAIRealtimeTTSService
 from pipecat.transports.base_transport import TransportParams
 from pipecat.workers.runner import WorkerRunner
 
@@ -24,6 +24,27 @@ def daily_params():
     from pipecat.transports.daily.transport import DailyParams
 
     return DailyParams(audio_in_enabled=True, audio_out_enabled=True)
+
+
+def openai_services(api_key: str):
+    """Keep turn detection in Pipecat and use Realtime only to speak the reply."""
+    stt = OpenAISTTService(
+        api_key=api_key,
+        settings=OpenAISTTService.Settings(model="gpt-transcribe"),
+    )
+    llm = OpenAILLMService(
+        api_key=api_key,
+        settings=OpenAILLMService.Settings(
+            model="gpt-6-luna", extra={"reasoning_effort": "none"}
+        ),
+    )
+    tts = OpenAIRealtimeTTSService(
+        api_key=api_key,
+        settings=OpenAIRealtimeTTSService.Settings(
+            model="gpt-realtime-2.1-mini", voice="alloy"
+        ),
+    )
+    return stt, llm, tts
 
 
 async def bot(runner_args: RunnerArguments):
@@ -37,7 +58,7 @@ async def bot(runner_args: RunnerArguments):
             "daily": daily_params,
         },
     )
-    key = os.environ["OPENAI_API_KEY"]
+    stt, llm, tts = openai_services(os.environ["OPENAI_API_KEY"])
     context = LLMContext(
         [
             {
@@ -53,10 +74,10 @@ async def bot(runner_args: RunnerArguments):
         Pipeline(
             [
                 transport.input(),
-                OpenAISTTService(api_key=key),
+                stt,
                 user,
-                OpenAILLMService(api_key=key),
-                OpenAITTSService(api_key=key),
+                llm,
+                tts,
                 transport.output(),
                 assistant,
             ]

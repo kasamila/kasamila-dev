@@ -8,6 +8,8 @@
 
 Run the [named-agent example](../voice-avatar/README.md) for automatic dispatch, track discovery and cleanup. The source preview supports standard 3.1.7 and eligible managed 3.1.9 templates. Registry publication and official listing are pending.
 
+The [example agent](../voice-avatar/agent.py) uses `openai/gpt-6-luna` via LiveKit Inference. Deepgram Nova-3 and Cartesia Sonic-3 handle speech as before. If you copied the January 1 example, update `agent.py` and restart the agent. No separate OpenAI key is required.
+
 ## Lightweight adapter for an existing player
 
 Integration path: RTC. [Shared setup and lifecycle](../README.en.md).

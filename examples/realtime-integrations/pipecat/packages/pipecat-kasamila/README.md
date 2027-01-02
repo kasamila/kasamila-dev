@@ -2,6 +2,8 @@
 
 Use Kasamila with Pipecat. Your voice agent publishes audio as usual. The visitor's browser draws the avatar and plays the agent once.
 
+For the [OpenAI voice bot](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-integrations/voice-avatar) use Python 3.11+ and run `python -m pip install --upgrade ".[bot]"` from this package directory. Use `".[bot,daily]"` on hosts that support Daily. These extras pin Pipecat 1.19.0. Update `bot.py` along with the package to use Realtime speech synthesis.
+
 Install from the [source directory](https://github.com/kasamila/kasamila-dev/tree/main/examples/realtime-integrations/pipecat) with `python -m pip install .` inside this package. The distribution is a community preview. Use a server-side API key and the exact allowed page origin.
 
 ```python

@@ -36,7 +36,7 @@ Allow the exact page origin on the key, including the port. Use `http://127.0.0.
 
 ## LiveKit
 
-Set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` for one LiveKit Cloud project with Inference enabled. Install the local plugin and start the agent.
+Set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` for one LiveKit Cloud project with Inference enabled. The agent uses `openai/gpt-6-luna` via [LiveKit Inference](https://docs.livekit.io/agents/models/llm/openai/), with Deepgram Nova-3 and Cartesia Sonic-3. No separate OpenAI key is needed on this route. Install the local plugin and start the agent.
 
 ```sh
 python -m pip install ../livekit/packages/livekit-plugins-kasamila
@@ -47,17 +47,21 @@ In another terminal, activate the same environment in this directory and run `py
 
 ## Pipecat
 
-Set `OPENAI_API_KEY` for this example's speech recognition, LLM and speech synthesis. Use SmallWebRTC for a local call.
+Set `OPENAI_API_KEY` for an OpenAI project with transcription, chat and Realtime access. The bot uses Pipecat 1.19.0 with `gpt-transcribe`, `gpt-6-luna` and [OpenAIRealtimeTTSService](https://docs.pipecat.ai/api-reference/server/services/tts/openai) (`gpt-realtime-2.1-mini`, voice `alloy`). Allow outbound HTTPS and WebSocket connections to `api.openai.com`. Both examples set Luna's reasoning effort to `none` for short spoken turns.
+
+**Upgrading the January 1 example** — Update the example source, reinstall the bot extra below and restart the bot. For LiveKit, update `agent.py` and restart the agent. The [OpenAI retirement schedule](https://developers.openai.com/api/docs/deprecations/) lists January 6, 2027 for the old Speech API models and January 14 for GPT-4.1 and GPT-4.1 mini. The new TTS service uses a Realtime WebSocket. Changing only the model name on the old HTTP speech endpoint will fail. If exact wording matters, check the spoken output against the text.
+
+Use SmallWebRTC for a local call.
 
 ```sh
-python -m pip install "../pipecat/packages/pipecat-kasamila[bot]"
+python -m pip install --upgrade "../pipecat/packages/pipecat-kasamila[bot]"
 python bot.py -t webrtc --host 127.0.0.1 --port 7860 --allowed-origins http://127.0.0.1:7860
 ```
 
 For Daily, use a host supported by `daily-python`, set `DAILY_API_KEY` and run these commands instead.
 
 ```sh
-python -m pip install "../pipecat/packages/pipecat-kasamila[bot,daily]"
+python -m pip install --upgrade "../pipecat/packages/pipecat-kasamila[bot,daily]"
 python bot.py -t daily --host 127.0.0.1 --port 7860 --allowed-origins http://127.0.0.1:7860
 ```
 
@@ -84,10 +88,11 @@ The example builds from package source. To integrate elsewhere, install a Python
 
 ## Offline checks
 
-After installing the common requirements and JS dependencies, install both server helpers and run the contract tests. These tests use synthetic audio, local session fixtures and a temporary LiveKit signing key. They don't require provider accounts.
+After installing the common requirements and JS dependencies, install the server helpers with the Pipecat bot extra. Tests inspect serialized model requests, feed synthetic audio through a loopback WebSocket and check interruption handling. They use a temporary LiveKit signing key and require no provider accounts.
 
 ```sh
-python -m pip install ../livekit/packages/livekit-plugins-kasamila ../pipecat/packages/pipecat-kasamila pytest httpx
+python -m pip install ../livekit/packages/livekit-plugins-kasamila "../pipecat/packages/pipecat-kasamila[bot]" pytest httpx httpx2
+python -m pip check
 python sync.py --check
 python -m pytest -q tests
 npm test
