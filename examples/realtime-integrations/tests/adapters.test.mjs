@@ -1,7 +1,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {parseEnv} from "node:util";
 import {decodePcm16, AvatarAudioSink} from "../common/audio.mjs";
-import {openaiSession, openaiOutput} from "../providers/openai.mjs";
+import {openaiConnection, openaiOutput} from "../providers/openai.mjs";
 import {qwenOutput} from "../providers/qwen.mjs";
 import {geminiOutput} from "../providers/gemini.mjs";
 import {tenOutput} from "../providers/ten.mjs";
@@ -15,8 +17,30 @@ test("PCM decoder uses signed little endian and refuses malformed chunks", () =>
   assert.throws(() => decodePcm16("AA=="));
   assert.throws(() => decodePcm16("MP3 is not PCM"));
 });
+test("OpenAI starter and fallback agree on Realtime 2.1 and 24 kHz audio", () => {
+  const example = parseEnv(readFileSync(new URL("../.env.example", import.meta.url), "utf8"));
+  assert.equal(example.OPENAI_REALTIME_MODEL, "gpt-realtime-2.1");
+  for (const model of [undefined, "", "  ", example.OPENAI_REALTIME_MODEL]) {
+    const {url, update} = openaiConnection(model);
+    assert.equal(url, "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1");
+    assert.equal(update.type, "session.update");
+    assert.equal(update.session.type, "realtime");
+    assert.equal(update.session.model, "gpt-realtime-2.1");
+    assert.deepEqual(update.session.output_modalities, ["audio"]);
+    const {input, output} = update.session.audio;
+    assert.deepEqual(input.format, {type: "audio/pcm", rate: 24000});
+    assert.deepEqual(output.format, input.format);
+    assert.equal(input.turn_detection.type, "server_vad");
+    assert.equal(output.voice, "marin");
+  }
+});
+test("OpenAI model override is shared by the socket and session update", () => {
+  const {url, update} = openaiConnection("  custom+model  ");
+  assert.equal(new URL(url).searchParams.get("model"), "custom+model");
+  assert.equal(update.session.model, "custom+model");
+});
 test("OpenAI GA and Qwen events stay distinct", () => {
-  assert.equal(openaiSession("configured-model").session.audio.input.format.rate, 24000);
+  assert.deepEqual(openaiOutput({type: "input_audio_buffer.speech_started"}), [{type: "interrupt"}]);
   assert.equal(openaiOutput({type: "response.output_audio.delta", delta: audio})[0].sampleRate, 24000);
   assert.deepEqual(openaiOutput({type: "response.audio.delta", delta: audio}), []);
   assert.equal(qwenOutput({type: "response.audio.delta", delta: audio})[0].audio, audio);

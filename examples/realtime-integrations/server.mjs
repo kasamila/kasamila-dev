@@ -4,7 +4,7 @@ import {fileURLToPath} from "node:url";
 import {dirname, resolve, sep, extname} from "node:path";
 import {randomUUID, timingSafeEqual} from "node:crypto";
 import WebSocket, {WebSocketServer} from "ws";
-import {openaiSession, openaiOutput} from "./providers/openai.mjs";
+import {openaiConnection, openaiOutput} from "./providers/openai.mjs";
 import {qwenSession, qwenOutput} from "./providers/qwen.mjs";
 import {geminiOutput} from "./providers/gemini.mjs";
 import {tenOutput} from "./providers/ten.mjs";
@@ -231,7 +231,8 @@ async function connect(browser, state, channel) {
       if (closed) {upstream.close(); return;}
       ready = true;
     } else if (provider !== "bridge") {
-      const url = provider === "openai" ? "wss://api.openai.com/v1/realtime?model=" + encodeURIComponent(process.env.OPENAI_REALTIME_MODEL || "gpt-realtime")
+      const openai = provider === "openai" ? openaiConnection(process.env.OPENAI_REALTIME_MODEL) : null;
+      const url = openai ? openai.url
         : provider === "qwen" ? (process.env.QWEN_WS_URL || "wss://dashscope.aliyuncs.com/api-ws/v1/realtime") + "?model=" + encodeURIComponent(process.env.QWEN_REALTIME_MODEL || "qwen3-omni-flash-realtime")
         : process.env.TEN_WS_URL;
       const headers = provider === "ten" ? {} : {Authorization: "Bearer " + (provider === "openai" ? process.env.OPENAI_API_KEY : process.env.DASHSCOPE_API_KEY)};
@@ -244,7 +245,7 @@ async function connect(browser, state, channel) {
         try {
           const event = JSON.parse(bytes.toString());
           if (event.type === "session.created") {
-            upstream.send(JSON.stringify(provider === "openai" ? openaiSession(process.env.OPENAI_REALTIME_MODEL || "gpt-realtime") : qwenSession()));
+            upstream.send(JSON.stringify(openai ? openai.update : qwenSession()));
           }
           if (event.type === "session.updated") {ready = true; emit(browser, {type: "ready"});}
           const outputs = (provider === "openai" ? openaiOutput : provider === "qwen" ? qwenOutput : tenOutput)(event);

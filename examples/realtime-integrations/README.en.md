@@ -21,6 +21,8 @@ npm start
 # Open http://127.0.0.1:8790, then click Start and allow the microphone.
 ```
 
+The [OpenAI Realtime starter](openai/README.en.md) defaults to `gpt-realtime-2.1`. If you copied the previous default, set `OPENAI_REALTIME_MODEL=gpt-realtime-2.1` in your server's `.env` and restart the relay. Explicit model overrides still take precedence.
+
 Pick `PROVIDER=openai|gemini|qwen|ten|bridge`. Model and region availability depend on your provider account. Gemini requires an explicit model ID; the example never silently substitutes a model. Qwen targets the Qwen3-Omni Flash realtime schema, not the different Qwen3.5 schema. For TEN, start your existing official websocket-example graph first.
 
 The user microphone goes only to the speech provider. Only the **assistant's output** drives Kasamila. The SDK plays the output and derives mouth motion from the same audio clock. Do not play the same output through another audio element. PCM means raw mono signed little-endian PCM16, not WAV headers, MP3, Opus or float32.

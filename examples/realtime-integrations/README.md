@@ -19,6 +19,8 @@ npm start
 # 打开 http://127.0.0.1:8790，点击 Start，允许麦克风。
 ```
 
+默认使用 [OpenAI Realtime](openai/README.md) 的 `gpt-realtime-2.1`。已有项目请将服务端 `.env` 中的旧默认值更新为 `OPENAI_REALTIME_MODEL=gpt-realtime-2.1` 后重启。自选模型仍以显式配置为准。
+
 通过 `PROVIDER=openai|gemini|qwen|ten|bridge` 选择。Gemini 必须显式填写账户可用的模型；Qwen 示例明确使用 Qwen3-Omni Flash 协议，不能直接改为 Qwen3.5。TEN 先启动官方 websocket-example 图。
 
 用户麦克风只送语音系统，**仅 Agent 回复音频驱动数字人**。同一 SDK 音频时钟负责播放与口型，不能额外再放一遍声音。PCM 是单声道、小端、有符号 PCM16，不是 MP3、Opus、float32，也不带 WAV 文件头。
